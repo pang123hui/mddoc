@@ -1,0 +1,17 @@
+MdDoc WebView2 prototype host component notices
+
+Microsoft .NET 8 / Windows Desktop Runtime
+Copyright (c) .NET Foundation and Contributors.
+Runtime is a separately installed prerequisite, not bundled.
+.NET runtime license: https://github.com/dotnet/runtime/blob/main/LICENSE.TXT
+Windows Forms license: https://github.com/dotnet/winforms/blob/main/LICENSE.TXT
+
+Microsoft WebView2 SDK 1.0.4314.35
+SDK distribution terms are reproduced in WEBVIEW2-SDK-LICENSE.txt.
+The separately installed Edge WebView2 Runtime is not bundled; its own Microsoft terms apply.
+
+AngleSharp 1.10.1
+Copyright 2013-2026, AngleSharp. MIT license in ANGLESHARP-LICENSE.txt.
+
+Editor and Word notices remain in THIRD-PARTY-NOTICES.txt, ui/WORD-DOCX-LICENSE.txt, ui/WORD-MARKDOWN-IT-LICENSE.txt and the offline Help license collection.
+These notices describe dependencies, not an additional agreement accepted on your behalf.

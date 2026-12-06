@@ -1,0 +1,3194 @@
+{
+  "recordedDate": "2026-11-10",
+  "baselineCommit": "2b9a362",
+  "scope": "Source-only synthetic hidden Electron renderer diagnostics, not a packaged release or visible keyboard latency benchmark",
+  "fixture": {
+    "initialUTF16CodeUnits": 1048576,
+    "content": "x repeated",
+    "replacement": "String.fromCharCode(65+i).repeat(32)",
+    "offset": "1000+i*100",
+    "editCount": 40,
+    "pipeline": "textarea.setRangeText + synthetic input + await flush after every edit",
+    "historyReset": "Fresh MdDocHistory.create after synthetic initial load and flush; only the history factory is varied",
+    "settleMs": 700,
+    "order": "baseline/candidate, candidate/baseline, baseline/candidate; separate natural and forced-GC runs"
+  },
+  "units": {
+    "heap": "bytes",
+    "processMemory": "KiB as returned by Electron app.getAppMetrics",
+    "cumulativeCPUUsage": "seconds across browser/GPU/utility/renderer processes",
+    "inputMs": "synchronous setRangeText and input dispatch, excludes await flush",
+    "wallMs": "whole 40-edit input and flush loop",
+    "backingStorageSize": "CDP external string/ArrayBuffer backing storage, not JS usedSize or OS resident memory"
+  },
+  "limitations": [
+    "No controlled OS cache or unrelated background activity; three pairs only.",
+    "Natural private-memory and working-set results are noisy; no stable application RAM reduction or overall speedup claimed.",
+    "Forced GC measures reachability, not natural steady-state resident memory.",
+    "Mechanism timing also computes/asserts the delta before record and is not an isolated production edit benchmark.",
+    "Only 13..4096-unit deltas from >=65536-unit parents are copied. Larger deltas can still retain parents; logical history budget is not a heap bound.",
+    "No Electron upgrade, packaged executable validation, physical keyboard input, clipboard access or visible-window testing in these measurements."
+  ],
+  "pipeline": {
+    "kind": "actual-source-input-pipeline",
+    "hashes": {
+      "baseline": "6c388fa753d27c6a973806cc9ca1129b7da9a4dd322715e1761cae233d08224f",
+      "candidate": "cca8ff574f82a9b5126de982dd982b7bd4a0a2de9f1b86c6439ea78e95bf1b89"
+    },
+    "samples": [
+      {
+        "variant": "baseline",
+        "diagnosticGC": false,
+        "pair": 0,
+        "before": {
+          "heap": {
+            "usedSize": 22992772,
+            "totalSize": 41283584,
+            "embedderHeapUsedSize": 35609488,
+            "backingStorageSize": 10566198
+          },
+          "processes": [
+            {
+              "type": "Browser",
+              "memory": {
+                "workingSetSize": 135040,
+                "peakWorkingSetSize": 159988,
+                "privateBytes": 47552
+              },
+              "cpu": {
+                "cumulativeCPUUsage": 0.614778,
+                "percentCPUUsage": 0,
+                "idleWakeupsPerSecond": 0
+              }
+            },
+            {
+              "type": "GPU",
+              "memory": {
+                "workingSetSize": 140016,
+                "peakWorkingSetSize": 141512,
+                "privateBytes": 110652
+              },
+              "cpu": {
+                "cumulativeCPUUsage": 0.686118,
+                "percentCPUUsage": 0,
+                "idleWakeupsPerSecond": 0
+              }
+            },
+            {
+              "type": "Utility",
+              "memory": {
+                "workingSetSize": 83368,
+                "peakWorkingSetSize": 83368,
+                "privateBytes": 11728
+              },
+              "cpu": {
+                "cumulativeCPUUsage": 0.05625,
+                "percentCPUUsage": 0,
+                "idleWakeupsPerSecond": 0
+              }
+            },
+            {
+              "type": "Tab",
+              "memory": {
+                "workingSetSize": 259772,
+                "peakWorkingSetSize": 292108,
+                "privateBytes": 193804
+              },
+              "cpu": {
+                "cumulativeCPUUsage": 1.337469,
+                "percentCPUUsage": 0,
+                "idleWakeupsPerSecond": 0
+              }
+            }
+          ]
+        },
+        "edit": {
+          "wallMs": 732.7000000178814,
+          "inputMs": 111.30000004172325,
+          "stats": {
+            "undo": 40,
+            "redo": 0,
+            "bytes": 10240,
+            "trimmed": false,
+            "maxBytes": 8388608,
+            "maxEntries": 200
+          },
+          "length": 1048576
+        },
+        "immediate": {
+          "heap": {
+            "usedSize": 19655848,
+            "totalSize": 40497152,
+            "embedderHeapUsedSize": 143408040,
+            "backingStorageSize": 52455129
+          },
+          "processes": [
+            {
+              "type": "Browser",
+              "memory": {
+                "workingSetSize": 149868,
+                "peakWorkingSetSize": 159988,
+                "privateBytes": 65684
+              },
+              "cpu": {
+                "cumulativeCPUUsage": 0.694027,
+                "percentCPUUsage": 0.6702067561076268,
+                "idleWakeupsPerSecond": 0
+              }
+            },
+            {
+              "type": "GPU",
+              "memory": {
+                "workingSetSize": 140688,
+                "peakWorkingSetSize": 142060,
+                "privateBytes": 111024
+              },
+              "cpu": {
+                "cumulativeCPUUsage": 0.7147,
+                "percentCPUUsage": 0.24172476225013936,
+                "idleWakeupsPerSecond": 0
+              }
+            },
+            {
+              "type": "Utility",
+              "memory": {
+                "workingSetSize": 83368,
+                "peakWorkingSetSize": 83368,
+                "privateBytes": 11728
+              },
+              "cpu": {
+                "cumulativeCPUUsage": 0.05625,
+                "percentCPUUsage": 0,
+                "idleWakeupsPerSecond": 0
+              }
+            },
+            {
+              "type": "Tab",
+              "memory": {
+                "workingSetSize": 523800,
+                "peakWorkingSetSize": 528808,
+                "privateBytes": 467256
+              },
+              "cpu": {
+                "cumulativeCPUUsage": 2.085341,
+                "percentCPUUsage": 6.325050947363863,
+                "idleWakeupsPerSecond": 0
+              }
+            }
+          ]
+        },
+        "after": {
+          "heap": {
+            "usedSize": 19656600,
+            "totalSize": 40497152,
+            "embedderHeapUsedSize": 138232936,
+            "backingStorageSize": 52455129
+          },
+          "processes": [
+            {
+              "type": "Browser",
+              "memory": {
+                "workingSetSize": 152000,
+                "peakWorkingSetSize": 162260,
+                "privateBytes": 68044
+              },
+              "cpu": {
+                "cumulativeCPUUsage": 0.720442,
+                "percentCPUUsage": 0.22981299668839603,
+                "idleWakeupsPerSecond": 0
+              }
+            },
+            {
+              "type": "GPU",
+              "memory": {
+                "workingSetSize": 141008,
+                "peakWorkingSetSize": 142060,
+                "privateBytes": 113452
+              },
+              "cpu": {
+                "cumulativeCPUUsage": 0.734783,
+                "percentCPUUsage": 0.17472229568897119,
+                "idleWakeupsPerSecond": 0
+              }
+            },
+            {
+              "type": "Utility",
+              "memory": {
+                "workingSetSize": 84896,
+                "peakWorkingSetSize": 84896,
+                "privateBytes": 11948
+              },
+              "cpu": {
+                "cumulativeCPUUsage": 0.071423,
+                "percentCPUUsage": 0.13200451284392686,
+                "idleWakeupsPerSecond": 0
+              }
+            },
+            {
+              "type": "Tab",
+              "memory": {
+                "workingSetSize": 524044,
+                "peakWorkingSetSize": 532044,
+                "privateBytes": 467340
+              },
+              "cpu": {
+                "cumulativeCPUUsage": 2.126667,
+                "percentCPUUsage": 0.35953359985300587,
+                "idleWakeupsPerSecond": 0
+              }
+            }
+          ]
+        },
+        "verify": {
+          "undoExact": true,
+          "redoExact": true,
+          "stats": {
+            "undo": 40,
+            "redo": 0,
+            "bytes": 10240,
+            "trimmed": false,
+            "maxBytes": 8388608,
+            "maxEntries": 200
+          }
+        },
+        "completed": true
+      },
+      {
+        "variant": "candidate",
+        "diagnosticGC": false,
+        "pair": 0,
+        "before": {
+          "heap": {
+            "usedSize": 23133588,
+            "totalSize": 41545728,
+            "embedderHeapUsedSize": 35691976,
+            "backingStorageSize": 10566198
+          },
+          "processes": [
+            {
+              "type": "Browser",
+              "memory": {
+                "workingSetSize": 146380,
+                "peakWorkingSetSize": 173500,
+                "privateBytes": 49476
+              },
+              "cpu": {
+                "cumulativeCPUUsage": 0.579714,
+                "percentCPUUsage": 0,
+                "idleWakeupsPerSecond": 0
+              }
+            },
+            {
+              "type": "GPU",
+              "memory": {
+                "workingSetSize": 144792,
+                "peakWorkingSetSize": 146252,
+                "privateBytes": 107824
+              },
+              "cpu": {
+                "cumulativeCPUUsage": 0.686969,
+                "percentCPUUsage": 0,
+                "idleWakeupsPerSecond": 0
+              }
+            },
+            {
+              "type": "Utility",
+              "memory": {
+                "workingSetSize": 93584,
+                "peakWorkingSetSize": 93584,
+                "privateBytes": 11264
+              },
+              "cpu": {
+                "cumulativeCPUUsage": 0.055139,
+                "percentCPUUsage": 0,
+                "idleWakeupsPerSecond": 0
+              }
+            },
+            {
+              "type": "Tab",
+              "memory": {
+                "workingSetSize": 273464,
+                "peakWorkingSetSize": 305284,
+                "privateBytes": 196748
+              },
+              "cpu": {
+                "cumulativeCPUUsage": 1.387489,
+                "percentCPUUsage": 0,
+                "idleWakeupsPerSecond": 0
+              }
+            }
+          ]
+        },
+        "edit": {
+          "wallMs": 587.6999999880791,
+          "inputMs": 109.00000002980232,
+          "stats": {
+            "undo": 40,
+            "redo": 0,
+            "bytes": 10240,
+            "trimmed": false,
+            "maxBytes": 8388608,
+            "maxEntries": 200
+          },
+          "length": 1048576
+        },
+        "immediate": {
+          "heap": {
+            "usedSize": 19682876,
+            "totalSize": 40497152,
+            "embedderHeapUsedSize": 125266776,
+            "backingStorageSize": 44066514
+          },
+          "processes": [
+            {
+              "type": "Browser",
+              "memory": {
+                "workingSetSize": 159248,
+                "peakWorkingSetSize": 173500,
+                "privateBytes": 65248
+              },
+              "cpu": {
+                "cumulativeCPUUsage": 0.654114,
+                "percentCPUUsage": 0.7840637772651855,
+                "idleWakeupsPerSecond": 0
+              }
+            },
+            {
+              "type": "GPU",
+              "memory": {
+                "workingSetSize": 146148,
+                "peakWorkingSetSize": 147700,
+                "privateBytes": 115696
+              },
+              "cpu": {
+                "cumulativeCPUUsage": 0.719769,
+                "percentCPUUsage": 0.3456654396948702,
+                "idleWakeupsPerSecond": 0
+              }
+            },
+            {
+              "type": "Utility",
+              "memory": {
+                "workingSetSize": 93584,
+                "peakWorkingSetSize": 93584,
+                "privateBytes": 11264
+              },
+              "cpu": {
+                "cumulativeCPUUsage": 0.055139,
+                "percentCPUUsage": 0,
+                "idleWakeupsPerSecond": 0
+              }
+            },
+            {
+              "type": "Tab",
+              "memory": {
+                "workingSetSize": 501600,
+                "peakWorkingSetSize": 502544,
+                "privateBytes": 431480
+              },
+              "cpu": {
+                "cumulativeCPUUsage": 1.987874,
+                "percentCPUUsage": 6.327269653808345,
+                "idleWakeupsPerSecond": 0
+              }
+            }
+          ]
+        },
+        "after": {
+          "heap": {
+            "usedSize": 19683744,
+            "totalSize": 40497152,
+            "embedderHeapUsedSize": 145767592,
+            "backingStorageSize": 44066514
+          },
+          "processes": [
+            {
+              "type": "Browser",
+              "memory": {
+                "workingSetSize": 161868,
+                "peakWorkingSetSize": 173500,
+                "privateBytes": 67752
+              },
+              "cpu": {
+                "cumulativeCPUUsage": 0.686757,
+                "percentCPUUsage": 0.28707540665278325,
+                "idleWakeupsPerSecond": 0
+              }
+            },
+            {
+              "type": "GPU",
+              "memory": {
+                "workingSetSize": 146396,
+                "peakWorkingSetSize": 147700,
+                "privateBytes": 117260
+              },
+              "cpu": {
+                "cumulativeCPUUsage": 0.740772,
+                "percentCPUUsage": 0.18470865931220803,
+                "idleWakeupsPerSecond": 0
+              }
+            },
+            {
+              "type": "Utility",
+              "memory": {
+                "workingSetSize": 94456,
+                "peakWorkingSetSize": 94748,
+                "privateBytes": 11580
+              },
+              "cpu": {
+                "cumulativeCPUUsage": 0.071968,
+                "percentCPUUsage": 0.14800002532771245,
+                "idleWakeupsPerSecond": 0
+              }
+            },
+            {
+              "type": "Tab",
+              "memory": {
+                "workingSetSize": 531932,
+                "peakWorkingSetSize": 540092,
+                "privateBytes": 463948
+              },
+              "cpu": {
+                "cumulativeCPUUsage": 2.113743,
+                "percentCPUUsage": 1.1069338033024476,
+                "idleWakeupsPerSecond": 0
+              }
+            }
+          ]
+        },
+        "verify": {
+          "undoExact": true,
+          "redoExact": true,
+          "stats": {
+            "undo": 40,
+            "redo": 0,
+            "bytes": 10240,
+            "trimmed": false,
+            "maxBytes": 8388608,
+            "maxEntries": 200
+          }
+        },
+        "completed": true
+      },
+      {
+        "variant": "candidate",
+        "diagnosticGC": false,
+        "pair": 1,
+        "before": {
+          "heap": {
+            "usedSize": 23052796,
+            "totalSize": 40759296,
+            "embedderHeapUsedSize": 35691928,
+            "backingStorageSize": 10566198
+          },
+          "processes": [
+            {
+              "type": "Browser",
+              "memory": {
+                "workingSetSize": 146052,
+                "peakWorkingSetSize": 173180,
+                "privateBytes": 48012
+              },
+              "cpu": {
+                "cumulativeCPUUsage": 0.574847,
+                "percentCPUUsage": 0,
+                "idleWakeupsPerSecond": 0
+              }
+            },
+            {
+              "type": "GPU",
+              "memory": {
+                "workingSetSize": 143804,
+                "peakWorkingSetSize": 145284,
+                "privateBytes": 107892
+              },
+              "cpu": {
+                "cumulativeCPUUsage": 0.671516,
+                "percentCPUUsage": 0,
+                "idleWakeupsPerSecond": 0
+              }
+            },
+            {
+              "type": "Utility",
+              "memory": {
+                "workingSetSize": 93888,
+                "peakWorkingSetSize": 93888,
+                "privateBytes": 11472
+              },
+              "cpu": {
+                "cumulativeCPUUsage": 0.056098,
+                "percentCPUUsage": 0,
+                "idleWakeupsPerSecond": 0
+              }
+            },
+            {
+              "type": "Tab",
+              "memory": {
+                "workingSetSize": 274096,
+                "peakWorkingSetSize": 305928,
+                "privateBytes": 196616
+              },
+              "cpu": {
+                "cumulativeCPUUsage": 1.355488,
+                "percentCPUUsage": 0,
+                "idleWakeupsPerSecond": 0
+              }
+            }
+          ]
+        },
+        "edit": {
+          "wallMs": 726,
+          "inputMs": 114.90000012516975,
+          "stats": {
+            "undo": 40,
+            "redo": 0,
+            "bytes": 10240,
+            "trimmed": false,
+            "maxBytes": 8388608,
+            "maxEntries": 200
+          },
+          "length": 1048576
+        },
+        "immediate": {
+          "heap": {
+            "usedSize": 19696096,
+            "totalSize": 41021440,
+            "embedderHeapUsedSize": 145501688,
+            "backingStorageSize": 46163666
+          },
+          "processes": [
+            {
+              "type": "Browser",
+              "memory": {
+                "workingSetSize": 159388,
+                "peakWorkingSetSize": 173180,
+                "privateBytes": 63872
+              },
+              "cpu": {
+                "cumulativeCPUUsage": 0.663481,
+                "percentCPUUsage": 0.73622051429946,
+                "idleWakeupsPerSecond": 0
+              }
+            },
+            {
+              "type": "GPU",
+              "memory": {
+                "workingSetSize": 145304,
+                "peakWorkingSetSize": 146872,
+                "privateBytes": 115704
+              },
+              "cpu": {
+                "cumulativeCPUUsage": 0.714198,
+                "percentCPUUsage": 0.35453511228301937,
+                "idleWakeupsPerSecond": 0
+              }
+            },
+            {
+              "type": "Utility",
+              "memory": {
+                "workingSetSize": 93888,
+                "peakWorkingSetSize": 93888,
+                "privateBytes": 11472
+              },
+              "cpu": {
+                "cumulativeCPUUsage": 0.056098,
+                "percentCPUUsage": 0,
+                "idleWakeupsPerSecond": 0
+              }
+            },
+            {
+              "type": "Tab",
+              "memory": {
+                "workingSetSize": 537172,
+                "peakWorkingSetSize": 542212,
+                "privateBytes": 469096
+              },
+              "cpu": {
+                "cumulativeCPUUsage": 2.097373,
+                "percentCPUUsage": 6.162507077183162,
+                "idleWakeupsPerSecond": 0
+              }
+            }
+          ]
+        },
+        "after": {
+          "heap": {
+            "usedSize": 19696920,
+            "totalSize": 41021440,
+            "embedderHeapUsedSize": 145501688,
+            "backingStorageSize": 46163666
+          },
+          "processes": [
+            {
+              "type": "Browser",
+              "memory": {
+                "workingSetSize": 161808,
+                "peakWorkingSetSize": 173180,
+                "privateBytes": 66592
+              },
+              "cpu": {
+                "cumulativeCPUUsage": 0.689028,
+                "percentCPUUsage": 0.22678899382280293,
+                "idleWakeupsPerSecond": 0
+              }
+            },
+            {
+              "type": "GPU",
+              "memory": {
+                "workingSetSize": 145552,
+                "peakWorkingSetSize": 146872,
+                "privateBytes": 117208
+              },
+              "cpu": {
+                "cumulativeCPUUsage": 0.73055,
+                "percentCPUUsage": 0.14516674289577824,
+                "idleWakeupsPerSecond": 0
+              }
+            },
+            {
+              "type": "Utility",
+              "memory": {
+                "workingSetSize": 94808,
+                "peakWorkingSetSize": 95860,
+                "privateBytes": 11848
+              },
+              "cpu": {
+                "cumulativeCPUUsage": 0.077742,
+                "percentCPUUsage": 0.1921476216449626,
+                "idleWakeupsPerSecond": 0
+              }
+            },
+            {
+              "type": "Tab",
+              "memory": {
+                "workingSetSize": 536216,
+                "peakWorkingSetSize": 544376,
+                "privateBytes": 468036
+              },
+              "cpu": {
+                "cumulativeCPUUsage": 2.133069,
+                "percentCPUUsage": 0.3168966570314553,
+                "idleWakeupsPerSecond": 0
+              }
+            }
+          ]
+        },
+        "verify": {
+          "undoExact": true,
+          "redoExact": true,
+          "stats": {
+            "undo": 40,
+            "redo": 0,
+            "bytes": 10240,
+            "trimmed": false,
+            "maxBytes": 8388608,
+            "maxEntries": 200
+          }
+        },
+        "completed": true
+      },
+      {
+        "variant": "baseline",
+        "diagnosticGC": false,
+        "pair": 1,
+        "before": {
+          "heap": {
+            "usedSize": 23101624,
+            "totalSize": 40497152,
+            "embedderHeapUsedSize": 35691256,
+            "backingStorageSize": 10566198
+          },
+          "processes": [
+            {
+              "type": "Browser",
+              "memory": {
+                "workingSetSize": 146900,
+                "peakWorkingSetSize": 173444,
+                "privateBytes": 49388
+              },
+              "cpu": {
+                "cumulativeCPUUsage": 0.540141,
+                "percentCPUUsage": 0,
+                "idleWakeupsPerSecond": 0
+              }
+            },
+            {
+              "type": "GPU",
+              "memory": {
+                "workingSetSize": 144804,
+                "peakWorkingSetSize": 146172,
+                "privateBytes": 109656
+              },
+              "cpu": {
+                "cumulativeCPUUsage": 0.645251,
+                "percentCPUUsage": 0,
+                "idleWakeupsPerSecond": 0
+              }
+            },
+            {
+              "type": "Utility",
+              "memory": {
+                "workingSetSize": 97052,
+                "peakWorkingSetSize": 97052,
+                "privateBytes": 12128
+              },
+              "cpu": {
+                "cumulativeCPUUsage": 0.082281,
+                "percentCPUUsage": 0,
+                "idleWakeupsPerSecond": 0
+              }
+            },
+            {
+              "type": "Tab",
+              "memory": {
+                "workingSetSize": 271208,
+                "peakWorkingSetSize": 303004,
+                "privateBytes": 193556
+              },
+              "cpu": {
+                "cumulativeCPUUsage": 1.296145,
+                "percentCPUUsage": 0,
+                "idleWakeupsPerSecond": 0
+              }
+            }
+          ]
+        },
+        "edit": {
+          "wallMs": 549.6000000238419,
+          "inputMs": 101.00000005960464,
+          "stats": {
+            "undo": 40,
+            "redo": 0,
+            "bytes": 10240,
+            "trimmed": false,
+            "maxBytes": 8388608,
+            "maxEntries": 200
+          },
+          "length": 1048576
+        },
+        "immediate": {
+          "heap": {
+            "usedSize": 19661744,
+            "totalSize": 40235008,
+            "embedderHeapUsedSize": 125255480,
+            "backingStorageSize": 52455122
+          },
+          "processes": [
+            {
+              "type": "Browser",
+              "memory": {
+                "workingSetSize": 159764,
+                "peakWorkingSetSize": 173444,
+                "privateBytes": 65236
+              },
+              "cpu": {
+                "cumulativeCPUUsage": 0.606997,
+                "percentCPUUsage": 0.7528204869506311,
+                "idleWakeupsPerSecond": 0
+              }
+            },
+            {
+              "type": "GPU",
+              "memory": {
+                "workingSetSize": 146196,
+                "peakWorkingSetSize": 147796,
+                "privateBytes": 115988
+              },
+              "cpu": {
+                "cumulativeCPUUsage": 0.676832,
+                "percentCPUUsage": 0.3556169025960338,
+                "idleWakeupsPerSecond": 0
+              }
+            },
+            {
+              "type": "Utility",
+              "memory": {
+                "workingSetSize": 97052,
+                "peakWorkingSetSize": 97052,
+                "privateBytes": 12128
+              },
+              "cpu": {
+                "cumulativeCPUUsage": 0.082281,
+                "percentCPUUsage": 0,
+                "idleWakeupsPerSecond": 0
+              }
+            },
+            {
+              "type": "Tab",
+              "memory": {
+                "workingSetSize": 505708,
+                "peakWorkingSetSize": 510748,
+                "privateBytes": 435516
+              },
+              "cpu": {
+                "cumulativeCPUUsage": 1.858473,
+                "percentCPUUsage": 6.3321231994378735,
+                "idleWakeupsPerSecond": 0
+              }
+            }
+          ]
+        },
+        "after": {
+          "heap": {
+            "usedSize": 19662612,
+            "totalSize": 40235008,
+            "embedderHeapUsedSize": 125255480,
+            "backingStorageSize": 52455122
+          },
+          "processes": [
+            {
+              "type": "Browser",
+              "memory": {
+                "workingSetSize": 161828,
+                "peakWorkingSetSize": 174188,
+                "privateBytes": 67560
+              },
+              "cpu": {
+                "cumulativeCPUUsage": 0.62468,
+                "percentCPUUsage": 0.1542838257014186,
+                "idleWakeupsPerSecond": 0
+              }
+            },
+            {
+              "type": "GPU",
+              "memory": {
+                "workingSetSize": 146548,
+                "peakWorkingSetSize": 147796,
+                "privateBytes": 118284
+              },
+              "cpu": {
+                "cumulativeCPUUsage": 0.693649,
+                "percentCPUUsage": 0.14673024599238052,
+                "idleWakeupsPerSecond": 0
+              }
+            },
+            {
+              "type": "Utility",
+              "memory": {
+                "workingSetSize": 97052,
+                "peakWorkingSetSize": 97052,
+                "privateBytes": 12128
+              },
+              "cpu": {
+                "cumulativeCPUUsage": 0.082281,
+                "percentCPUUsage": 0,
+                "idleWakeupsPerSecond": 0
+              }
+            },
+            {
+              "type": "Tab",
+              "memory": {
+                "workingSetSize": 505708,
+                "peakWorkingSetSize": 513948,
+                "privateBytes": 435476
+              },
+              "cpu": {
+                "cumulativeCPUUsage": 1.894527,
+                "percentCPUUsage": 0.31457526841941413,
+                "idleWakeupsPerSecond": 0
+              }
+            }
+          ]
+        },
+        "verify": {
+          "undoExact": true,
+          "redoExact": true,
+          "stats": {
+            "undo": 40,
+            "redo": 0,
+            "bytes": 10240,
+            "trimmed": false,
+            "maxBytes": 8388608,
+            "maxEntries": 200
+          }
+        },
+        "completed": true
+      },
+      {
+        "variant": "baseline",
+        "diagnosticGC": false,
+        "pair": 2,
+        "before": {
+          "heap": {
+            "usedSize": 23085580,
+            "totalSize": 40759296,
+            "embedderHeapUsedSize": 35693240,
+            "backingStorageSize": 10566198
+          },
+          "processes": [
+            {
+              "type": "Browser",
+              "memory": {
+                "workingSetSize": 147280,
+                "peakWorkingSetSize": 173532,
+                "privateBytes": 50064
+              },
+              "cpu": {
+                "cumulativeCPUUsage": 0.52197,
+                "percentCPUUsage": 0,
+                "idleWakeupsPerSecond": 0
+              }
+            },
+            {
+              "type": "GPU",
+              "memory": {
+                "workingSetSize": 144168,
+                "peakWorkingSetSize": 145684,
+                "privateBytes": 109008
+              },
+              "cpu": {
+                "cumulativeCPUUsage": 0.612814,
+                "percentCPUUsage": 0,
+                "idleWakeupsPerSecond": 0
+              }
+            },
+            {
+              "type": "Utility",
+              "memory": {
+                "workingSetSize": 94560,
+                "peakWorkingSetSize": 95636,
+                "privateBytes": 11796
+              },
+              "cpu": {
+                "cumulativeCPUUsage": 0.069864,
+                "percentCPUUsage": 0,
+                "idleWakeupsPerSecond": 0
+              }
+            },
+            {
+              "type": "Tab",
+              "memory": {
+                "workingSetSize": 271464,
+                "peakWorkingSetSize": 303572,
+                "privateBytes": 193756
+              },
+              "cpu": {
+                "cumulativeCPUUsage": 1.197106,
+                "percentCPUUsage": 0,
+                "idleWakeupsPerSecond": 0
+              }
+            }
+          ]
+        },
+        "edit": {
+          "wallMs": 623.5,
+          "inputMs": 102.59999999403954,
+          "stats": {
+            "undo": 40,
+            "redo": 0,
+            "bytes": 10240,
+            "trimmed": false,
+            "maxBytes": 8388608,
+            "maxEntries": 200
+          },
+          "length": 1048576
+        },
+        "immediate": {
+          "heap": {
+            "usedSize": 19642036,
+            "totalSize": 40759296,
+            "embedderHeapUsedSize": 173097328,
+            "backingStorageSize": 52455122
+          },
+          "processes": [
+            {
+              "type": "Browser",
+              "memory": {
+                "workingSetSize": 160092,
+                "peakWorkingSetSize": 173532,
+                "privateBytes": 65980
+              },
+              "cpu": {
+                "cumulativeCPUUsage": 0.589083,
+                "percentCPUUsage": 0.6679324736620849,
+                "idleWakeupsPerSecond": 0
+              }
+            },
+            {
+              "type": "GPU",
+              "memory": {
+                "workingSetSize": 145684,
+                "peakWorkingSetSize": 146844,
+                "privateBytes": 116896
+              },
+              "cpu": {
+                "cumulativeCPUUsage": 0.643635,
+                "percentCPUUsage": 0.30674254367107756,
+                "idleWakeupsPerSecond": 0
+              }
+            },
+            {
+              "type": "Utility",
+              "memory": {
+                "workingSetSize": 94560,
+                "peakWorkingSetSize": 95636,
+                "privateBytes": 11796
+              },
+              "cpu": {
+                "cumulativeCPUUsage": 0.070879,
+                "percentCPUUsage": 0.010101737936832987,
+                "idleWakeupsPerSecond": 0
+              }
+            },
+            {
+              "type": "Tab",
+              "memory": {
+                "workingSetSize": 571744,
+                "peakWorkingSetSize": 572764,
+                "privateBytes": 511280
+              },
+              "cpu": {
+                "cumulativeCPUUsage": 1.827606,
+                "percentCPUUsage": 6.275040446890366,
+                "idleWakeupsPerSecond": 0
+              }
+            }
+          ]
+        },
+        "after": {
+          "heap": {
+            "usedSize": 19642904,
+            "totalSize": 40759296,
+            "embedderHeapUsedSize": 188591016,
+            "backingStorageSize": 52455122
+          },
+          "processes": [
+            {
+              "type": "Browser",
+              "memory": {
+                "workingSetSize": 162172,
+                "peakWorkingSetSize": 173532,
+                "privateBytes": 68324
+              },
+              "cpu": {
+                "cumulativeCPUUsage": 0.607233,
+                "percentCPUUsage": 0.16100245539832805,
+                "idleWakeupsPerSecond": 0
+              }
+            },
+            {
+              "type": "GPU",
+              "memory": {
+                "workingSetSize": 145880,
+                "peakWorkingSetSize": 146844,
+                "privateBytes": 118472
+              },
+              "cpu": {
+                "cumulativeCPUUsage": 0.659669,
+                "percentCPUUsage": 0.1422335546998636,
+                "idleWakeupsPerSecond": 0
+              }
+            },
+            {
+              "type": "Utility",
+              "memory": {
+                "workingSetSize": 97200,
+                "peakWorkingSetSize": 97200,
+                "privateBytes": 12240
+              },
+              "cpu": {
+                "cumulativeCPUUsage": 0.079531,
+                "percentCPUUsage": 0.07674970158807658,
+                "idleWakeupsPerSecond": 0
+              }
+            },
+            {
+              "type": "Tab",
+              "memory": {
+                "workingSetSize": 603192,
+                "peakWorkingSetSize": 611404,
+                "privateBytes": 544928
+              },
+              "cpu": {
+                "cumulativeCPUUsage": 1.9418,
+                "percentCPUUsage": 1.0129846259530717,
+                "idleWakeupsPerSecond": 0
+              }
+            }
+          ]
+        },
+        "verify": {
+          "undoExact": true,
+          "redoExact": true,
+          "stats": {
+            "undo": 40,
+            "redo": 0,
+            "bytes": 10240,
+            "trimmed": false,
+            "maxBytes": 8388608,
+            "maxEntries": 200
+          }
+        },
+        "completed": true
+      },
+      {
+        "variant": "candidate",
+        "diagnosticGC": false,
+        "pair": 2,
+        "before": {
+          "heap": {
+            "usedSize": 23071512,
+            "totalSize": 41283584,
+            "embedderHeapUsedSize": 35607552,
+            "backingStorageSize": 10566198
+          },
+          "processes": [
+            {
+              "type": "Browser",
+              "memory": {
+                "workingSetSize": 144856,
+                "peakWorkingSetSize": 169692,
+                "privateBytes": 46332
+              },
+              "cpu": {
+                "cumulativeCPUUsage": 0.526859,
+                "percentCPUUsage": 0,
+                "idleWakeupsPerSecond": 0
+              }
+            },
+            {
+              "type": "GPU",
+              "memory": {
+                "workingSetSize": 144580,
+                "peakWorkingSetSize": 146092,
+                "privateBytes": 107272
+              },
+              "cpu": {
+                "cumulativeCPUUsage": 0.614818,
+                "percentCPUUsage": 0,
+                "idleWakeupsPerSecond": 0
+              }
+            },
+            {
+              "type": "Utility",
+              "memory": {
+                "workingSetSize": 97204,
+                "peakWorkingSetSize": 98256,
+                "privateBytes": 12236
+              },
+              "cpu": {
+                "cumulativeCPUUsage": 0.091344,
+                "percentCPUUsage": 0,
+                "idleWakeupsPerSecond": 0
+              }
+            },
+            {
+              "type": "Tab",
+              "memory": {
+                "workingSetSize": 271320,
+                "peakWorkingSetSize": 302576,
+                "privateBytes": 194220
+              },
+              "cpu": {
+                "cumulativeCPUUsage": 1.172126,
+                "percentCPUUsage": 0,
+                "idleWakeupsPerSecond": 0
+              }
+            }
+          ]
+        },
+        "edit": {
+          "wallMs": 585.0999999940395,
+          "inputMs": 94.80000004172325,
+          "stats": {
+            "undo": 40,
+            "redo": 0,
+            "bytes": 10240,
+            "trimmed": false,
+            "maxBytes": 8388608,
+            "maxEntries": 200
+          },
+          "length": 1048576
+        },
+        "immediate": {
+          "heap": {
+            "usedSize": 19684304,
+            "totalSize": 40235008,
+            "embedderHeapUsedSize": 143087376,
+            "backingStorageSize": 44066521
+          },
+          "processes": [
+            {
+              "type": "Browser",
+              "memory": {
+                "workingSetSize": 159660,
+                "peakWorkingSetSize": 169692,
+                "privateBytes": 64156
+              },
+              "cpu": {
+                "cumulativeCPUUsage": 0.587159,
+                "percentCPUUsage": 0.6393606986781032,
+                "idleWakeupsPerSecond": 0
+              }
+            },
+            {
+              "type": "GPU",
+              "memory": {
+                "workingSetSize": 144580,
+                "peakWorkingSetSize": 146092,
+                "privateBytes": 107272
+              },
+              "cpu": {
+                "cumulativeCPUUsage": 0.628213,
+                "percentCPUUsage": 0.1420336461219248,
+                "idleWakeupsPerSecond": 0
+              }
+            },
+            {
+              "type": "Utility",
+              "memory": {
+                "workingSetSize": 97204,
+                "peakWorkingSetSize": 98256,
+                "privateBytes": 12236
+              },
+              "cpu": {
+                "cumulativeCPUUsage": 0.091344,
+                "percentCPUUsage": 0,
+                "idleWakeupsPerSecond": 0
+              }
+            },
+            {
+              "type": "Tab",
+              "memory": {
+                "workingSetSize": 526240,
+                "peakWorkingSetSize": 531264,
+                "privateBytes": 458296
+              },
+              "cpu": {
+                "cumulativeCPUUsage": 1.771765,
+                "percentCPUUsage": 6.358304703736692,
+                "idleWakeupsPerSecond": 0
+              }
+            }
+          ]
+        },
+        "after": {
+          "heap": {
+            "usedSize": 19685100,
+            "totalSize": 40235008,
+            "embedderHeapUsedSize": 143087376,
+            "backingStorageSize": 44066521
+          },
+          "processes": [
+            {
+              "type": "Browser",
+              "memory": {
+                "workingSetSize": 161748,
+                "peakWorkingSetSize": 174108,
+                "privateBytes": 66512
+              },
+              "cpu": {
+                "cumulativeCPUUsage": 0.603815,
+                "percentCPUUsage": 0.1467491055493999,
+                "idleWakeupsPerSecond": 0
+              }
+            },
+            {
+              "type": "GPU",
+              "memory": {
+                "workingSetSize": 145700,
+                "peakWorkingSetSize": 146092,
+                "privateBytes": 113200
+              },
+              "cpu": {
+                "cumulativeCPUUsage": 0.646611,
+                "percentCPUUsage": 0.16209600227804882,
+                "idleWakeupsPerSecond": 0
+              }
+            },
+            {
+              "type": "Utility",
+              "memory": {
+                "workingSetSize": 97204,
+                "peakWorkingSetSize": 98256,
+                "privateBytes": 12236
+              },
+              "cpu": {
+                "cumulativeCPUUsage": 0.091344,
+                "percentCPUUsage": 0,
+                "idleWakeupsPerSecond": 0
+              }
+            },
+            {
+              "type": "Tab",
+              "memory": {
+                "workingSetSize": 525464,
+                "peakWorkingSetSize": 533460,
+                "privateBytes": 457484
+              },
+              "cpu": {
+                "cumulativeCPUUsage": 1.806618,
+                "percentCPUUsage": 0.3070718597314282,
+                "idleWakeupsPerSecond": 0
+              }
+            }
+          ]
+        },
+        "verify": {
+          "undoExact": true,
+          "redoExact": true,
+          "stats": {
+            "undo": 40,
+            "redo": 0,
+            "bytes": 10240,
+            "trimmed": false,
+            "maxBytes": 8388608,
+            "maxEntries": 200
+          }
+        },
+        "completed": true
+      },
+      {
+        "variant": "baseline",
+        "diagnosticGC": true,
+        "pair": 0,
+        "before": {
+          "heap": {
+            "usedSize": 17909324,
+            "totalSize": 19787776,
+            "embedderHeapUsedSize": 13855696,
+            "backingStorageSize": 10420345
+          },
+          "processes": [
+            {
+              "type": "Browser",
+              "memory": {
+                "workingSetSize": 144424,
+                "peakWorkingSetSize": 169900,
+                "privateBytes": 45844
+              },
+              "cpu": {
+                "cumulativeCPUUsage": 0.621423,
+                "percentCPUUsage": 0,
+                "idleWakeupsPerSecond": 0
+              }
+            },
+            {
+              "type": "GPU",
+              "memory": {
+                "workingSetSize": 144480,
+                "peakWorkingSetSize": 145776,
+                "privateBytes": 108424
+              },
+              "cpu": {
+                "cumulativeCPUUsage": 0.65949,
+                "percentCPUUsage": 0,
+                "idleWakeupsPerSecond": 0
+              }
+            },
+            {
+              "type": "Utility",
+              "memory": {
+                "workingSetSize": 97192,
+                "peakWorkingSetSize": 98240,
+                "privateBytes": 12260
+              },
+              "cpu": {
+                "cumulativeCPUUsage": 0.095735,
+                "percentCPUUsage": 0,
+                "idleWakeupsPerSecond": 0
+              }
+            },
+            {
+              "type": "Tab",
+              "memory": {
+                "workingSetSize": 237928,
+                "peakWorkingSetSize": 305804,
+                "privateBytes": 157604
+              },
+              "cpu": {
+                "cumulativeCPUUsage": 1.422948,
+                "percentCPUUsage": 0,
+                "idleWakeupsPerSecond": 0
+              }
+            }
+          ]
+        },
+        "edit": {
+          "wallMs": 690.7999999821186,
+          "inputMs": 114.00000014901161,
+          "stats": {
+            "undo": 40,
+            "redo": 0,
+            "bytes": 10240,
+            "trimmed": false,
+            "maxBytes": 8388608,
+            "maxEntries": 200
+          },
+          "length": 1048576
+        },
+        "immediate": {
+          "heap": {
+            "usedSize": 18274944,
+            "totalSize": 20312064,
+            "embedderHeapUsedSize": 121841648,
+            "backingStorageSize": 52363388
+          },
+          "processes": [
+            {
+              "type": "Browser",
+              "memory": {
+                "workingSetSize": 159644,
+                "peakWorkingSetSize": 169900,
+                "privateBytes": 64312
+              },
+              "cpu": {
+                "cumulativeCPUUsage": 0.700259,
+                "percentCPUUsage": 0.7078090635760429,
+                "idleWakeupsPerSecond": 0
+              }
+            },
+            {
+              "type": "GPU",
+              "memory": {
+                "workingSetSize": 144712,
+                "peakWorkingSetSize": 145776,
+                "privateBytes": 109204
+              },
+              "cpu": {
+                "cumulativeCPUUsage": 0.679531,
+                "percentCPUUsage": 0.17991831182560933,
+                "idleWakeupsPerSecond": 0
+              }
+            },
+            {
+              "type": "Utility",
+              "memory": {
+                "workingSetSize": 97192,
+                "peakWorkingSetSize": 98240,
+                "privateBytes": 12260
+              },
+              "cpu": {
+                "cumulativeCPUUsage": 0.095735,
+                "percentCPUUsage": 0,
+                "idleWakeupsPerSecond": 0
+              }
+            },
+            {
+              "type": "Tab",
+              "memory": {
+                "workingSetSize": 479944,
+                "peakWorkingSetSize": 480960,
+                "privateBytes": 409264
+              },
+              "cpu": {
+                "cumulativeCPUUsage": 2.118086,
+                "percentCPUUsage": 6.240421283960902,
+                "idleWakeupsPerSecond": 0
+              }
+            }
+          ]
+        },
+        "after": {
+          "heap": {
+            "usedSize": 18023904,
+            "totalSize": 18739200,
+            "embedderHeapUsedSize": 13408720,
+            "backingStorageSize": 52363388
+          },
+          "processes": [
+            {
+              "type": "Browser",
+              "memory": {
+                "workingSetSize": 161712,
+                "peakWorkingSetSize": 172012,
+                "privateBytes": 66636
+              },
+              "cpu": {
+                "cumulativeCPUUsage": 0.717534,
+                "percentCPUUsage": 0.14250817019344483,
+                "idleWakeupsPerSecond": 0
+              }
+            },
+            {
+              "type": "GPU",
+              "memory": {
+                "workingSetSize": 144716,
+                "peakWorkingSetSize": 145776,
+                "privateBytes": 110536
+              },
+              "cpu": {
+                "cumulativeCPUUsage": 0.694998,
+                "percentCPUUsage": 0.1276067517477348,
+                "idleWakeupsPerSecond": 0
+              }
+            },
+            {
+              "type": "Utility",
+              "memory": {
+                "workingSetSize": 97192,
+                "peakWorkingSetSize": 98240,
+                "privateBytes": 12260
+              },
+              "cpu": {
+                "cumulativeCPUUsage": 0.095735,
+                "percentCPUUsage": 0,
+                "idleWakeupsPerSecond": 0
+              }
+            },
+            {
+              "type": "Tab",
+              "memory": {
+                "workingSetSize": 291360,
+                "peakWorkingSetSize": 519528,
+                "privateBytes": 211092
+              },
+              "cpu": {
+                "cumulativeCPUUsage": 2.332806,
+                "percentCPUUsage": 1.771561033049778,
+                "idleWakeupsPerSecond": 0
+              }
+            }
+          ]
+        },
+        "verify": {
+          "undoExact": true,
+          "redoExact": true,
+          "stats": {
+            "undo": 40,
+            "redo": 0,
+            "bytes": 10240,
+            "trimmed": false,
+            "maxBytes": 8388608,
+            "maxEntries": 200
+          }
+        },
+        "completed": true
+      },
+      {
+        "variant": "candidate",
+        "diagnosticGC": true,
+        "pair": 0,
+        "before": {
+          "heap": {
+            "usedSize": 17904068,
+            "totalSize": 19787776,
+            "embedderHeapUsedSize": 16317872,
+            "backingStorageSize": 10420345
+          },
+          "processes": [
+            {
+              "type": "Browser",
+              "memory": {
+                "workingSetSize": 146684,
+                "peakWorkingSetSize": 173740,
+                "privateBytes": 48068
+              },
+              "cpu": {
+                "cumulativeCPUUsage": 0.522928,
+                "percentCPUUsage": 0,
+                "idleWakeupsPerSecond": 0
+              }
+            },
+            {
+              "type": "GPU",
+              "memory": {
+                "workingSetSize": 144544,
+                "peakWorkingSetSize": 146400,
+                "privateBytes": 108524
+              },
+              "cpu": {
+                "cumulativeCPUUsage": 0.625491,
+                "percentCPUUsage": 0,
+                "idleWakeupsPerSecond": 0
+              }
+            },
+            {
+              "type": "Utility",
+              "memory": {
+                "workingSetSize": 97140,
+                "peakWorkingSetSize": 98192,
+                "privateBytes": 12196
+              },
+              "cpu": {
+                "cumulativeCPUUsage": 0.087037,
+                "percentCPUUsage": 0,
+                "idleWakeupsPerSecond": 0
+              }
+            },
+            {
+              "type": "Tab",
+              "memory": {
+                "workingSetSize": 240008,
+                "peakWorkingSetSize": 298348,
+                "privateBytes": 160452
+              },
+              "cpu": {
+                "cumulativeCPUUsage": 1.339389,
+                "percentCPUUsage": 0,
+                "idleWakeupsPerSecond": 0
+              }
+            }
+          ]
+        },
+        "edit": {
+          "wallMs": 484.7000000178814,
+          "inputMs": 96.90000012516975,
+          "stats": {
+            "undo": 40,
+            "redo": 0,
+            "bytes": 10240,
+            "trimmed": false,
+            "maxBytes": 8388608,
+            "maxEntries": 200
+          },
+          "length": 1048576
+        },
+        "immediate": {
+          "heap": {
+            "usedSize": 18243600,
+            "totalSize": 19001344,
+            "embedderHeapUsedSize": 84084272,
+            "backingStorageSize": 34537596
+          },
+          "processes": [
+            {
+              "type": "Browser",
+              "memory": {
+                "workingSetSize": 159608,
+                "peakWorkingSetSize": 173740,
+                "privateBytes": 63924
+              },
+              "cpu": {
+                "cumulativeCPUUsage": 0.584984,
+                "percentCPUUsage": 0.7930373832731169,
+                "idleWakeupsPerSecond": 0
+              }
+            },
+            {
+              "type": "GPU",
+              "memory": {
+                "workingSetSize": 145348,
+                "peakWorkingSetSize": 146944,
+                "privateBytes": 114484
+              },
+              "cpu": {
+                "cumulativeCPUUsage": 0.65257,
+                "percentCPUUsage": 0.3460493708518547,
+                "idleWakeupsPerSecond": 0
+              }
+            },
+            {
+              "type": "Utility",
+              "memory": {
+                "workingSetSize": 97140,
+                "peakWorkingSetSize": 98192,
+                "privateBytes": 12196
+              },
+              "cpu": {
+                "cumulativeCPUUsage": 0.087037,
+                "percentCPUUsage": 0,
+                "idleWakeupsPerSecond": 0
+              }
+            },
+            {
+              "type": "Tab",
+              "memory": {
+                "workingSetSize": 403112,
+                "peakWorkingSetSize": 404136,
+                "privateBytes": 330520
+              },
+              "cpu": {
+                "cumulativeCPUUsage": 1.838412,
+                "percentCPUUsage": 6.3771407803318105,
+                "idleWakeupsPerSecond": 0
+              }
+            }
+          ]
+        },
+        "after": {
+          "heap": {
+            "usedSize": 18034028,
+            "totalSize": 18477056,
+            "embedderHeapUsedSize": 13400296,
+            "backingStorageSize": 10420348
+          },
+          "processes": [
+            {
+              "type": "Browser",
+              "memory": {
+                "workingSetSize": 161680,
+                "peakWorkingSetSize": 174040,
+                "privateBytes": 66260
+              },
+              "cpu": {
+                "cumulativeCPUUsage": 0.602634,
+                "percentCPUUsage": 0.14745058358685365,
+                "idleWakeupsPerSecond": 0
+              }
+            },
+            {
+              "type": "GPU",
+              "memory": {
+                "workingSetSize": 145476,
+                "peakWorkingSetSize": 146944,
+                "privateBytes": 116704
+              },
+              "cpu": {
+                "cumulativeCPUUsage": 0.672266,
+                "percentCPUUsage": 0.16454667457987798,
+                "idleWakeupsPerSecond": 0
+              }
+            },
+            {
+              "type": "Utility",
+              "memory": {
+                "workingSetSize": 97140,
+                "peakWorkingSetSize": 98192,
+                "privateBytes": 12196
+              },
+              "cpu": {
+                "cumulativeCPUUsage": 0.087037,
+                "percentCPUUsage": 0,
+                "idleWakeupsPerSecond": 0
+              }
+            },
+            {
+              "type": "Tab",
+              "memory": {
+                "workingSetSize": 246812,
+                "peakWorkingSetSize": 441768,
+                "privateBytes": 166228
+              },
+              "cpu": {
+                "cumulativeCPUUsage": 2.048035,
+                "percentCPUUsage": 1.7512598330470583,
+                "idleWakeupsPerSecond": 0
+              }
+            }
+          ]
+        },
+        "verify": {
+          "undoExact": true,
+          "redoExact": true,
+          "stats": {
+            "undo": 40,
+            "redo": 0,
+            "bytes": 10240,
+            "trimmed": false,
+            "maxBytes": 8388608,
+            "maxEntries": 200
+          }
+        },
+        "completed": true
+      },
+      {
+        "variant": "candidate",
+        "diagnosticGC": true,
+        "pair": 1,
+        "before": {
+          "heap": {
+            "usedSize": 17904784,
+            "totalSize": 19525632,
+            "embedderHeapUsedSize": 16322296,
+            "backingStorageSize": 10420345
+          },
+          "processes": [
+            {
+              "type": "Browser",
+              "memory": {
+                "workingSetSize": 147156,
+                "peakWorkingSetSize": 174288,
+                "privateBytes": 49564
+              },
+              "cpu": {
+                "cumulativeCPUUsage": 0.520977,
+                "percentCPUUsage": 0,
+                "idleWakeupsPerSecond": 0
+              }
+            },
+            {
+              "type": "GPU",
+              "memory": {
+                "workingSetSize": 144864,
+                "peakWorkingSetSize": 146676,
+                "privateBytes": 109556
+              },
+              "cpu": {
+                "cumulativeCPUUsage": 0.58735,
+                "percentCPUUsage": 0,
+                "idleWakeupsPerSecond": 0
+              }
+            },
+            {
+              "type": "Utility",
+              "memory": {
+                "workingSetSize": 97248,
+                "peakWorkingSetSize": 98296,
+                "privateBytes": 12236
+              },
+              "cpu": {
+                "cumulativeCPUUsage": 0.084944,
+                "percentCPUUsage": 0,
+                "idleWakeupsPerSecond": 0
+              }
+            },
+            {
+              "type": "Tab",
+              "memory": {
+                "workingSetSize": 239436,
+                "peakWorkingSetSize": 303320,
+                "privateBytes": 159504
+              },
+              "cpu": {
+                "cumulativeCPUUsage": 1.267952,
+                "percentCPUUsage": 0,
+                "idleWakeupsPerSecond": 0
+              }
+            }
+          ]
+        },
+        "edit": {
+          "wallMs": 427,
+          "inputMs": 89.2999999821186,
+          "stats": {
+            "undo": 40,
+            "redo": 0,
+            "bytes": 10240,
+            "trimmed": false,
+            "maxBytes": 8388608,
+            "maxEntries": 200
+          },
+          "length": 1048576
+        },
+        "immediate": {
+          "heap": {
+            "usedSize": 18218724,
+            "totalSize": 19525632,
+            "embedderHeapUsedSize": 84064464,
+            "backingStorageSize": 31391868
+          },
+          "processes": [
+            {
+              "type": "Browser",
+              "memory": {
+                "workingSetSize": 159860,
+                "peakWorkingSetSize": 174288,
+                "privateBytes": 65332
+              },
+              "cpu": {
+                "cumulativeCPUUsage": 0.579993,
+                "percentCPUUsage": 0.8548642785626878,
+                "idleWakeupsPerSecond": 0
+              }
+            },
+            {
+              "type": "GPU",
+              "memory": {
+                "workingSetSize": 145656,
+                "peakWorkingSetSize": 147292,
+                "privateBytes": 115468
+              },
+              "cpu": {
+                "cumulativeCPUUsage": 0.611132,
+                "percentCPUUsage": 0.3444885311479513,
+                "idleWakeupsPerSecond": 0
+              }
+            },
+            {
+              "type": "Utility",
+              "memory": {
+                "workingSetSize": 97248,
+                "peakWorkingSetSize": 98296,
+                "privateBytes": 12236
+              },
+              "cpu": {
+                "cumulativeCPUUsage": 0.084944,
+                "percentCPUUsage": 0,
+                "idleWakeupsPerSecond": 0
+              }
+            },
+            {
+              "type": "Tab",
+              "memory": {
+                "workingSetSize": 396240,
+                "peakWorkingSetSize": 397244,
+                "privateBytes": 322996
+              },
+              "cpu": {
+                "cumulativeCPUUsage": 1.707279,
+                "percentCPUUsage": 6.363841003272548,
+                "idleWakeupsPerSecond": 0
+              }
+            }
+          ]
+        },
+        "after": {
+          "heap": {
+            "usedSize": 18025712,
+            "totalSize": 18477056,
+            "embedderHeapUsedSize": 13404808,
+            "backingStorageSize": 10420348
+          },
+          "processes": [
+            {
+              "type": "Browser",
+              "memory": {
+                "workingSetSize": 161928,
+                "peakWorkingSetSize": 174288,
+                "privateBytes": 67660
+              },
+              "cpu": {
+                "cumulativeCPUUsage": 0.596402,
+                "percentCPUUsage": 0.13857454599502755,
+                "idleWakeupsPerSecond": 0
+              }
+            },
+            {
+              "type": "GPU",
+              "memory": {
+                "workingSetSize": 146004,
+                "peakWorkingSetSize": 147292,
+                "privateBytes": 117536
+              },
+              "cpu": {
+                "cumulativeCPUUsage": 0.62771,
+                "percentCPUUsage": 0.14000383748001877,
+                "idleWakeupsPerSecond": 0
+              }
+            },
+            {
+              "type": "Utility",
+              "memory": {
+                "workingSetSize": 97248,
+                "peakWorkingSetSize": 98296,
+                "privateBytes": 12236
+              },
+              "cpu": {
+                "cumulativeCPUUsage": 0.084944,
+                "percentCPUUsage": 0,
+                "idleWakeupsPerSecond": 0
+              }
+            },
+            {
+              "type": "Tab",
+              "memory": {
+                "workingSetSize": 245444,
+                "peakWorkingSetSize": 434796,
+                "privateBytes": 164220
+              },
+              "cpu": {
+                "cumulativeCPUUsage": 1.896962,
+                "percentCPUUsage": 1.6019008337049199,
+                "idleWakeupsPerSecond": 0
+              }
+            }
+          ]
+        },
+        "verify": {
+          "undoExact": true,
+          "redoExact": true,
+          "stats": {
+            "undo": 40,
+            "redo": 0,
+            "bytes": 10240,
+            "trimmed": false,
+            "maxBytes": 8388608,
+            "maxEntries": 200
+          }
+        },
+        "completed": true
+      },
+      {
+        "variant": "baseline",
+        "diagnosticGC": true,
+        "pair": 1,
+        "before": {
+          "heap": {
+            "usedSize": 17912660,
+            "totalSize": 19263488,
+            "embedderHeapUsedSize": 16318152,
+            "backingStorageSize": 10420345
+          },
+          "processes": [
+            {
+              "type": "Browser",
+              "memory": {
+                "workingSetSize": 146712,
+                "peakWorkingSetSize": 173832,
+                "privateBytes": 48216
+              },
+              "cpu": {
+                "cumulativeCPUUsage": 0.530513,
+                "percentCPUUsage": 0,
+                "idleWakeupsPerSecond": 0
+              }
+            },
+            {
+              "type": "GPU",
+              "memory": {
+                "workingSetSize": 144516,
+                "peakWorkingSetSize": 146020,
+                "privateBytes": 109828
+              },
+              "cpu": {
+                "cumulativeCPUUsage": 0.598785,
+                "percentCPUUsage": 0,
+                "idleWakeupsPerSecond": 0
+              }
+            },
+            {
+              "type": "Utility",
+              "memory": {
+                "workingSetSize": 97196,
+                "peakWorkingSetSize": 98280,
+                "privateBytes": 12212
+              },
+              "cpu": {
+                "cumulativeCPUUsage": 0.082918,
+                "percentCPUUsage": 0,
+                "idleWakeupsPerSecond": 0
+              }
+            },
+            {
+              "type": "Tab",
+              "memory": {
+                "workingSetSize": 239608,
+                "peakWorkingSetSize": 303312,
+                "privateBytes": 159120
+              },
+              "cpu": {
+                "cumulativeCPUUsage": 1.271824,
+                "percentCPUUsage": 0,
+                "idleWakeupsPerSecond": 0
+              }
+            }
+          ]
+        },
+        "edit": {
+          "wallMs": 547.1999999880791,
+          "inputMs": 89.7000000178814,
+          "stats": {
+            "undo": 40,
+            "redo": 0,
+            "bytes": 10240,
+            "trimmed": false,
+            "maxBytes": 8388608,
+            "maxEntries": 200
+          },
+          "length": 1048576
+        },
+        "immediate": {
+          "heap": {
+            "usedSize": 18283424,
+            "totalSize": 19263488,
+            "embedderHeapUsedSize": 149636392,
+            "backingStorageSize": 52363388
+          },
+          "processes": [
+            {
+              "type": "Browser",
+              "memory": {
+                "workingSetSize": 159576,
+                "peakWorkingSetSize": 173832,
+                "privateBytes": 64064
+              },
+              "cpu": {
+                "cumulativeCPUUsage": 0.588765,
+                "percentCPUUsage": 0.6604882615139844,
+                "idleWakeupsPerSecond": 0
+              }
+            },
+            {
+              "type": "GPU",
+              "memory": {
+                "workingSetSize": 146100,
+                "peakWorkingSetSize": 147524,
+                "privateBytes": 117780
+              },
+              "cpu": {
+                "cumulativeCPUUsage": 0.627331,
+                "percentCPUUsage": 0.3236789779427506,
+                "idleWakeupsPerSecond": 0
+              }
+            },
+            {
+              "type": "Utility",
+              "memory": {
+                "workingSetSize": 97196,
+                "peakWorkingSetSize": 98280,
+                "privateBytes": 12212
+              },
+              "cpu": {
+                "cumulativeCPUUsage": 0.082918,
+                "percentCPUUsage": 0,
+                "idleWakeupsPerSecond": 0
+              }
+            },
+            {
+              "type": "Tab",
+              "memory": {
+                "workingSetSize": 522792,
+                "peakWorkingSetSize": 523808,
+                "privateBytes": 455276
+              },
+              "cpu": {
+                "cumulativeCPUUsage": 1.828437,
+                "percentCPUUsage": 6.311411800136793,
+                "idleWakeupsPerSecond": 0
+              }
+            }
+          ]
+        },
+        "after": {
+          "heap": {
+            "usedSize": 18025164,
+            "totalSize": 18477056,
+            "embedderHeapUsedSize": 13400968,
+            "backingStorageSize": 52363388
+          },
+          "processes": [
+            {
+              "type": "Browser",
+              "memory": {
+                "workingSetSize": 161640,
+                "peakWorkingSetSize": 173832,
+                "privateBytes": 66392
+              },
+              "cpu": {
+                "cumulativeCPUUsage": 0.603762,
+                "percentCPUUsage": 0.12425844297882213,
+                "idleWakeupsPerSecond": 0
+              }
+            },
+            {
+              "type": "GPU",
+              "memory": {
+                "workingSetSize": 146476,
+                "peakWorkingSetSize": 147524,
+                "privateBytes": 120072
+              },
+              "cpu": {
+                "cumulativeCPUUsage": 0.644681,
+                "percentCPUUsage": 0.14374901405575374,
+                "idleWakeupsPerSecond": 0
+              }
+            },
+            {
+              "type": "Utility",
+              "memory": {
+                "workingSetSize": 97196,
+                "peakWorkingSetSize": 98280,
+                "privateBytes": 12212
+              },
+              "cpu": {
+                "cumulativeCPUUsage": 0.082918,
+                "percentCPUUsage": 0,
+                "idleWakeupsPerSecond": 0
+              }
+            },
+            {
+              "type": "Tab",
+              "memory": {
+                "workingSetSize": 286060,
+                "peakWorkingSetSize": 562388,
+                "privateBytes": 205120
+              },
+              "cpu": {
+                "cumulativeCPUUsage": 2.025898,
+                "percentCPUUsage": 1.6360085768636783,
+                "idleWakeupsPerSecond": 0
+              }
+            }
+          ]
+        },
+        "verify": {
+          "undoExact": true,
+          "redoExact": true,
+          "stats": {
+            "undo": 40,
+            "redo": 0,
+            "bytes": 10240,
+            "trimmed": false,
+            "maxBytes": 8388608,
+            "maxEntries": 200
+          }
+        },
+        "completed": true
+      },
+      {
+        "variant": "baseline",
+        "diagnosticGC": true,
+        "pair": 2,
+        "before": {
+          "heap": {
+            "usedSize": 17900148,
+            "totalSize": 19525632,
+            "embedderHeapUsedSize": 16317896,
+            "backingStorageSize": 10420345
+          },
+          "processes": [
+            {
+              "type": "Browser",
+              "memory": {
+                "workingSetSize": 149724,
+                "peakWorkingSetSize": 176764,
+                "privateBytes": 52008
+              },
+              "cpu": {
+                "cumulativeCPUUsage": 0.491497,
+                "percentCPUUsage": 0,
+                "idleWakeupsPerSecond": 0
+              }
+            },
+            {
+              "type": "GPU",
+              "memory": {
+                "workingSetSize": 145252,
+                "peakWorkingSetSize": 146740,
+                "privateBytes": 108296
+              },
+              "cpu": {
+                "cumulativeCPUUsage": 0.565125,
+                "percentCPUUsage": 0,
+                "idleWakeupsPerSecond": 0
+              }
+            },
+            {
+              "type": "Utility",
+              "memory": {
+                "workingSetSize": 97296,
+                "peakWorkingSetSize": 98336,
+                "privateBytes": 12340
+              },
+              "cpu": {
+                "cumulativeCPUUsage": 0.084709,
+                "percentCPUUsage": 0,
+                "idleWakeupsPerSecond": 0
+              }
+            },
+            {
+              "type": "Tab",
+              "memory": {
+                "workingSetSize": 242596,
+                "peakWorkingSetSize": 304720,
+                "privateBytes": 162388
+              },
+              "cpu": {
+                "cumulativeCPUUsage": 1.2226,
+                "percentCPUUsage": 0,
+                "idleWakeupsPerSecond": 0
+              }
+            }
+          ]
+        },
+        "edit": {
+          "wallMs": 420.5,
+          "inputMs": 90.89999988675117,
+          "stats": {
+            "undo": 40,
+            "redo": 0,
+            "bytes": 10240,
+            "trimmed": false,
+            "maxBytes": 8388608,
+            "maxEntries": 200
+          },
+          "length": 1048576
+        },
+        "immediate": {
+          "heap": {
+            "usedSize": 18223476,
+            "totalSize": 20049920,
+            "embedderHeapUsedSize": 98233576,
+            "backingStorageSize": 52363388
+          },
+          "processes": [
+            {
+              "type": "Browser",
+              "memory": {
+                "workingSetSize": 162424,
+                "peakWorkingSetSize": 176764,
+                "privateBytes": 67840
+              },
+              "cpu": {
+                "cumulativeCPUUsage": 0.549784,
+                "percentCPUUsage": 0.8571778998192907,
+                "idleWakeupsPerSecond": 0
+              }
+            },
+            {
+              "type": "GPU",
+              "memory": {
+                "workingSetSize": 146332,
+                "peakWorkingSetSize": 147912,
+                "privateBytes": 115716
+              },
+              "cpu": {
+                "cumulativeCPUUsage": 0.593077,
+                "percentCPUUsage": 0.41105979072891935,
+                "idleWakeupsPerSecond": 0
+              }
+            },
+            {
+              "type": "Utility",
+              "memory": {
+                "workingSetSize": 97296,
+                "peakWorkingSetSize": 98336,
+                "privateBytes": 12340
+              },
+              "cpu": {
+                "cumulativeCPUUsage": 0.084709,
+                "percentCPUUsage": 0,
+                "idleWakeupsPerSecond": 0
+              }
+            },
+            {
+              "type": "Tab",
+              "memory": {
+                "workingSetSize": 442260,
+                "peakWorkingSetSize": 443280,
+                "privateBytes": 367912
+              },
+              "cpu": {
+                "cumulativeCPUUsage": 1.656283,
+                "percentCPUUsage": 6.373941798941799,
+                "idleWakeupsPerSecond": 0
+              }
+            }
+          ]
+        },
+        "after": {
+          "heap": {
+            "usedSize": 18021128,
+            "totalSize": 19001344,
+            "embedderHeapUsedSize": 25307016,
+            "backingStorageSize": 52363388
+          },
+          "processes": [
+            {
+              "type": "Browser",
+              "memory": {
+                "workingSetSize": 164492,
+                "peakWorkingSetSize": 176852,
+                "privateBytes": 70168
+              },
+              "cpu": {
+                "cumulativeCPUUsage": 0.56626,
+                "percentCPUUsage": 0.13543265455894132,
+                "idleWakeupsPerSecond": 0
+              }
+            },
+            {
+              "type": "GPU",
+              "memory": {
+                "workingSetSize": 146436,
+                "peakWorkingSetSize": 147912,
+                "privateBytes": 117204
+              },
+              "cpu": {
+                "cumulativeCPUUsage": 0.608953,
+                "percentCPUUsage": 0.13050443300772438,
+                "idleWakeupsPerSecond": 0
+              }
+            },
+            {
+              "type": "Utility",
+              "memory": {
+                "workingSetSize": 97296,
+                "peakWorkingSetSize": 98336,
+                "privateBytes": 12340
+              },
+              "cpu": {
+                "cumulativeCPUUsage": 0.084709,
+                "percentCPUUsage": 0,
+                "idleWakeupsPerSecond": 0
+              }
+            },
+            {
+              "type": "Tab",
+              "memory": {
+                "workingSetSize": 312648,
+                "peakWorkingSetSize": 481988,
+                "privateBytes": 232356
+              },
+              "cpu": {
+                "cumulativeCPUUsage": 1.854067,
+                "percentCPUUsage": 1.62637406011328,
+                "idleWakeupsPerSecond": 0
+              }
+            }
+          ]
+        },
+        "verify": {
+          "undoExact": true,
+          "redoExact": true,
+          "stats": {
+            "undo": 40,
+            "redo": 0,
+            "bytes": 10240,
+            "trimmed": false,
+            "maxBytes": 8388608,
+            "maxEntries": 200
+          }
+        },
+        "completed": true
+      },
+      {
+        "variant": "candidate",
+        "diagnosticGC": true,
+        "pair": 2,
+        "before": {
+          "heap": {
+            "usedSize": 17894512,
+            "totalSize": 19787776,
+            "embedderHeapUsedSize": 16317896,
+            "backingStorageSize": 10420345
+          },
+          "processes": [
+            {
+              "type": "Browser",
+              "memory": {
+                "workingSetSize": 146728,
+                "peakWorkingSetSize": 173844,
+                "privateBytes": 49100
+              },
+              "cpu": {
+                "cumulativeCPUUsage": 0.501249,
+                "percentCPUUsage": 0,
+                "idleWakeupsPerSecond": 0
+              }
+            },
+            {
+              "type": "GPU",
+              "memory": {
+                "workingSetSize": 146220,
+                "peakWorkingSetSize": 148064,
+                "privateBytes": 111704
+              },
+              "cpu": {
+                "cumulativeCPUUsage": 0.579598,
+                "percentCPUUsage": 0,
+                "idleWakeupsPerSecond": 0
+              }
+            },
+            {
+              "type": "Utility",
+              "memory": {
+                "workingSetSize": 97136,
+                "peakWorkingSetSize": 98200,
+                "privateBytes": 12208
+              },
+              "cpu": {
+                "cumulativeCPUUsage": 0.086226,
+                "percentCPUUsage": 0,
+                "idleWakeupsPerSecond": 0
+              }
+            },
+            {
+              "type": "Tab",
+              "memory": {
+                "workingSetSize": 239944,
+                "peakWorkingSetSize": 302052,
+                "privateBytes": 159880
+              },
+              "cpu": {
+                "cumulativeCPUUsage": 1.235132,
+                "percentCPUUsage": 0,
+                "idleWakeupsPerSecond": 0
+              }
+            }
+          ]
+        },
+        "edit": {
+          "wallMs": 405.80000001192093,
+          "inputMs": 83.00000011920929,
+          "stats": {
+            "undo": 40,
+            "redo": 0,
+            "bytes": 10240,
+            "trimmed": false,
+            "maxBytes": 8388608,
+            "maxEntries": 200
+          },
+          "length": 1048576
+        },
+        "immediate": {
+          "heap": {
+            "usedSize": 18217044,
+            "totalSize": 19787776,
+            "embedderHeapUsedSize": 97682136,
+            "backingStorageSize": 32440444
+          },
+          "processes": [
+            {
+              "type": "Browser",
+              "memory": {
+                "workingSetSize": 159652,
+                "peakWorkingSetSize": 173844,
+                "privateBytes": 65172
+              },
+              "cpu": {
+                "cumulativeCPUUsage": 0.554322,
+                "percentCPUUsage": 0.8092172672049962,
+                "idleWakeupsPerSecond": 0
+              }
+            },
+            {
+              "type": "GPU",
+              "memory": {
+                "workingSetSize": 147268,
+                "peakWorkingSetSize": 148872,
+                "privateBytes": 118264
+              },
+              "cpu": {
+                "cumulativeCPUUsage": 0.602359,
+                "percentCPUUsage": 0.3470307910734673,
+                "idleWakeupsPerSecond": 0
+              }
+            },
+            {
+              "type": "Utility",
+              "memory": {
+                "workingSetSize": 97136,
+                "peakWorkingSetSize": 98200,
+                "privateBytes": 12208
+              },
+              "cpu": {
+                "cumulativeCPUUsage": 0.086226,
+                "percentCPUUsage": 0,
+                "idleWakeupsPerSecond": 0
+              }
+            },
+            {
+              "type": "Tab",
+              "memory": {
+                "workingSetSize": 423000,
+                "peakWorkingSetSize": 423956,
+                "privateBytes": 349408
+              },
+              "cpu": {
+                "cumulativeCPUUsage": 1.648981,
+                "percentCPUUsage": 6.3090277015539895,
+                "idleWakeupsPerSecond": 0
+              }
+            }
+          ]
+        },
+        "after": {
+          "heap": {
+            "usedSize": 18024584,
+            "totalSize": 19001344,
+            "embedderHeapUsedSize": 25332000,
+            "backingStorageSize": 10420348
+          },
+          "processes": [
+            {
+              "type": "Browser",
+              "memory": {
+                "workingSetSize": 161720,
+                "peakWorkingSetSize": 174080,
+                "privateBytes": 67504
+              },
+              "cpu": {
+                "cumulativeCPUUsage": 0.571157,
+                "percentCPUUsage": 0.1384138520735357,
+                "idleWakeupsPerSecond": 0
+              }
+            },
+            {
+              "type": "GPU",
+              "memory": {
+                "workingSetSize": 147384,
+                "peakWorkingSetSize": 148872,
+                "privateBytes": 119748
+              },
+              "cpu": {
+                "cumulativeCPUUsage": 0.62101,
+                "percentCPUUsage": 0.15334845742189762,
+                "idleWakeupsPerSecond": 0
+              }
+            },
+            {
+              "type": "Utility",
+              "memory": {
+                "workingSetSize": 97136,
+                "peakWorkingSetSize": 98200,
+                "privateBytes": 12208
+              },
+              "cpu": {
+                "cumulativeCPUUsage": 0.086226,
+                "percentCPUUsage": 0,
+                "idleWakeupsPerSecond": 0
+              }
+            },
+            {
+              "type": "Tab",
+              "memory": {
+                "workingSetSize": 262228,
+                "peakWorkingSetSize": 461648,
+                "privateBytes": 181308
+              },
+              "cpu": {
+                "cumulativeCPUUsage": 1.866563,
+                "percentCPUUsage": 1.7890878975294073,
+                "idleWakeupsPerSecond": 0
+              }
+            }
+          ]
+        },
+        "verify": {
+          "undoExact": true,
+          "redoExact": true,
+          "stats": {
+            "undo": 40,
+            "redo": 0,
+            "bytes": 10240,
+            "trimmed": false,
+            "maxBytes": 8388608,
+            "maxEntries": 200
+          }
+        },
+        "completed": true
+      }
+    ]
+  },
+  "mechanism": {
+    "versions": {
+      "node": "24.22.2",
+      "acorn": "8.18.0",
+      "ada": "4.0.0",
+      "amaro": "1.1.11",
+      "ares": "1.34.9",
+      "brotli": "1.2.0",
+      "cldr": "48.0",
+      "icu": "78.2",
+      "llhttp": "9.4.3",
+      "merve": "1.2.2",
+      "modules": "150",
+      "napi": "10",
+      "nbytes": "0.1.4",
+      "ncrypto": "0.0.1",
+      "nghttp2": "1.70.0",
+      "nghttp3": "",
+      "ngtcp2": "",
+      "openssl": "0.0.0",
+      "simdjson": "4.6.11",
+      "simdutf": "7.7.0",
+      "sqlite": "3.53.4",
+      "tz": "2026e",
+      "undici": "7.30.1",
+      "unicode": "17.0",
+      "uv": "1.52.1",
+      "uvwasi": "0.0.23",
+      "v8": "15.6.75.27-electron.0",
+      "zlib": "1.3.2.1-motley",
+      "zstd": "1.6.0",
+      "electron": "45.2.3",
+      "chrome": "156.0.8078.80"
+    },
+    "sourceSHA": "6c388fa753d27c6a973806cc9ca1129b7da9a4dd322715e1761cae233d08224f",
+    "candidateSHA": "cca8ff574f82a9b5126de982dd982b7bd4a0a2de9f1b86c6439ea78e95bf1b89",
+    "results": [
+      {
+        "n": 65536,
+        "len": 13,
+        "copy": false,
+        "wallMs": 4.799999982118607,
+        "stats": {
+          "undo": 40,
+          "redo": 0,
+          "bytes": 7200,
+          "trimmed": false,
+          "maxBytes": 2097152,
+          "maxEntries": 200
+        },
+        "heapDelta": 2720700,
+        "exact": true
+      },
+      {
+        "n": 65536,
+        "len": 13,
+        "copy": true,
+        "wallMs": 3.800000011920929,
+        "stats": {
+          "undo": 40,
+          "redo": 0,
+          "bytes": 7200,
+          "trimmed": false,
+          "maxBytes": 2097152,
+          "maxEntries": 200
+        },
+        "heapDelta": 94916,
+        "exact": true
+      },
+      {
+        "n": 65536,
+        "len": 32,
+        "copy": false,
+        "wallMs": 4.699999988079071,
+        "stats": {
+          "undo": 40,
+          "redo": 0,
+          "bytes": 10240,
+          "trimmed": false,
+          "maxBytes": 2097152,
+          "maxEntries": 200
+        },
+        "heapDelta": 2720700,
+        "exact": true
+      },
+      {
+        "n": 65536,
+        "len": 32,
+        "copy": true,
+        "wallMs": 3.600000023841858,
+        "stats": {
+          "undo": 40,
+          "redo": 0,
+          "bytes": 10240,
+          "trimmed": false,
+          "maxBytes": 2097152,
+          "maxEntries": 200
+        },
+        "heapDelta": 99384,
+        "exact": true
+      },
+      {
+        "n": 65536,
+        "len": 64,
+        "copy": false,
+        "wallMs": 4.799999982118607,
+        "stats": {
+          "undo": 40,
+          "redo": 0,
+          "bytes": 15360,
+          "trimmed": false,
+          "maxBytes": 2097152,
+          "maxEntries": 200
+        },
+        "heapDelta": 2720700,
+        "exact": true
+      },
+      {
+        "n": 65536,
+        "len": 64,
+        "copy": true,
+        "wallMs": 3.5,
+        "stats": {
+          "undo": 40,
+          "redo": 0,
+          "bytes": 15360,
+          "trimmed": false,
+          "maxBytes": 2097152,
+          "maxEntries": 200
+        },
+        "heapDelta": 101944,
+        "exact": true
+      },
+      {
+        "n": 65536,
+        "len": 4096,
+        "copy": false,
+        "wallMs": 4.0999999940395355,
+        "stats": {
+          "undo": 40,
+          "redo": 0,
+          "bytes": 660480,
+          "trimmed": false,
+          "maxBytes": 2097152,
+          "maxEntries": 200
+        },
+        "heapDelta": 2720700,
+        "exact": true
+      },
+      {
+        "n": 65536,
+        "len": 4096,
+        "copy": true,
+        "wallMs": 6.399999976158142,
+        "stats": {
+          "undo": 40,
+          "redo": 0,
+          "bytes": 660480,
+          "trimmed": false,
+          "maxBytes": 2097152,
+          "maxEntries": 200
+        },
+        "heapDelta": 425936,
+        "exact": true
+      },
+      {
+        "n": 1048576,
+        "len": 13,
+        "copy": false,
+        "wallMs": 17.799999982118607,
+        "stats": {
+          "undo": 40,
+          "redo": 0,
+          "bytes": 7200,
+          "trimmed": false,
+          "maxBytes": 2097152,
+          "maxEntries": 200
+        },
+        "heapDelta": 43024680,
+        "exact": true
+      },
+      {
+        "n": 1048576,
+        "len": 13,
+        "copy": true,
+        "wallMs": 13.300000011920929,
+        "stats": {
+          "undo": 40,
+          "redo": 0,
+          "bytes": 7200,
+          "trimmed": false,
+          "maxBytes": 2097152,
+          "maxEntries": 200
+        },
+        "heapDelta": 1082812,
+        "exact": true
+      },
+      {
+        "n": 1048576,
+        "len": 32,
+        "copy": false,
+        "wallMs": 19.600000023841858,
+        "stats": {
+          "undo": 40,
+          "redo": 0,
+          "bytes": 10240,
+          "trimmed": false,
+          "maxBytes": 2097152,
+          "maxEntries": 200
+        },
+        "heapDelta": 43024680,
+        "exact": true
+      },
+      {
+        "n": 1048576,
+        "len": 32,
+        "copy": true,
+        "wallMs": 13.800000011920929,
+        "stats": {
+          "undo": 40,
+          "redo": 0,
+          "bytes": 10240,
+          "trimmed": false,
+          "maxBytes": 2097152,
+          "maxEntries": 200
+        },
+        "heapDelta": 1084092,
+        "exact": true
+      },
+      {
+        "n": 1048576,
+        "len": 64,
+        "copy": false,
+        "wallMs": 18.30000001192093,
+        "stats": {
+          "undo": 40,
+          "redo": 0,
+          "bytes": 15360,
+          "trimmed": false,
+          "maxBytes": 2097152,
+          "maxEntries": 200
+        },
+        "heapDelta": 43024680,
+        "exact": true
+      },
+      {
+        "n": 1048576,
+        "len": 64,
+        "copy": true,
+        "wallMs": 12.700000017881393,
+        "stats": {
+          "undo": 40,
+          "redo": 0,
+          "bytes": 15360,
+          "trimmed": false,
+          "maxBytes": 2097152,
+          "maxEntries": 200
+        },
+        "heapDelta": 1089860,
+        "exact": true
+      },
+      {
+        "n": 1048576,
+        "len": 4096,
+        "copy": false,
+        "wallMs": 17.400000005960464,
+        "stats": {
+          "undo": 40,
+          "redo": 0,
+          "bytes": 660480,
+          "trimmed": false,
+          "maxBytes": 2097152,
+          "maxEntries": 200
+        },
+        "heapDelta": 43024680,
+        "exact": true
+      },
+      {
+        "n": 1048576,
+        "len": 4096,
+        "copy": true,
+        "wallMs": 15.599999994039536,
+        "stats": {
+          "undo": 40,
+          "redo": 0,
+          "bytes": 660480,
+          "trimmed": false,
+          "maxBytes": 2097152,
+          "maxEntries": 200
+        },
+        "heapDelta": 1413448,
+        "exact": true
+      }
+    ]
+  },
+  "summary": {
+    "rows": [
+      {
+        "variant": "baseline",
+        "gc": false,
+        "pair": 0,
+        "wallMs": 732.7000000178814,
+        "inputMs": 111.30000004172325,
+        "cpuSeconds": 0.8557030000000001,
+        "rendererCPUSeconds": 0.7478720000000001,
+        "usedHeapDelta": -3336172,
+        "backingDelta": 41888931,
+        "privateDeltaKiB": 297048,
+        "rendererPrivateDeltaKiB": 273536,
+        "workingSetDeltaKiB": 283752,
+        "undo": true,
+        "redo": true
+      },
+      {
+        "variant": "candidate",
+        "gc": false,
+        "pair": 0,
+        "wallMs": 587.6999999880791,
+        "inputMs": 109.00000002980232,
+        "cpuSeconds": 0.7075849999999999,
+        "rendererCPUSeconds": 0.600385,
+        "usedHeapDelta": -3449844,
+        "backingDelta": 33500316,
+        "privateDeltaKiB": 295228,
+        "rendererPrivateDeltaKiB": 267200,
+        "workingSetDeltaKiB": 276432,
+        "undo": true,
+        "redo": true
+      },
+      {
+        "variant": "candidate",
+        "gc": false,
+        "pair": 1,
+        "wallMs": 726,
+        "inputMs": 114.90000012516975,
+        "cpuSeconds": 0.8732009999999999,
+        "rendererCPUSeconds": 0.7418850000000001,
+        "usedHeapDelta": -3355876,
+        "backingDelta": 35597468,
+        "privateDeltaKiB": 299692,
+        "rendererPrivateDeltaKiB": 271420,
+        "workingSetDeltaKiB": 280544,
+        "undo": true,
+        "redo": true
+      },
+      {
+        "variant": "baseline",
+        "gc": false,
+        "pair": 1,
+        "wallMs": 549.6000000238419,
+        "inputMs": 101.00000005960464,
+        "cpuSeconds": 0.6607649999999996,
+        "rendererCPUSeconds": 0.5623279999999999,
+        "usedHeapDelta": -3439012,
+        "backingDelta": 41888924,
+        "privateDeltaKiB": 268720,
+        "rendererPrivateDeltaKiB": 241920,
+        "workingSetDeltaKiB": 251172,
+        "undo": true,
+        "redo": true
+      },
+      {
+        "variant": "baseline",
+        "gc": false,
+        "pair": 2,
+        "wallMs": 623.5,
+        "inputMs": 102.59999999403954,
+        "cpuSeconds": 0.7294490000000002,
+        "rendererCPUSeconds": 0.6305000000000001,
+        "usedHeapDelta": -3442676,
+        "backingDelta": 41888924,
+        "privateDeltaKiB": 379340,
+        "rendererPrivateDeltaKiB": 351172,
+        "workingSetDeltaKiB": 350972,
+        "undo": true,
+        "redo": true
+      },
+      {
+        "variant": "candidate",
+        "gc": false,
+        "pair": 2,
+        "wallMs": 585.0999999940395,
+        "inputMs": 94.80000004172325,
+        "cpuSeconds": 0.6733339999999997,
+        "rendererCPUSeconds": 0.599639,
+        "usedHeapDelta": -3386412,
+        "backingDelta": 33500323,
+        "privateDeltaKiB": 289372,
+        "rendererPrivateDeltaKiB": 263264,
+        "workingSetDeltaKiB": 272156,
+        "undo": true,
+        "redo": true
+      },
+      {
+        "variant": "baseline",
+        "gc": true,
+        "pair": 0,
+        "wallMs": 690.7999999821186,
+        "inputMs": 114.00000014901161,
+        "cpuSeconds": 0.7940149999999995,
+        "rendererCPUSeconds": 0.6951379999999998,
+        "usedHeapDelta": 114580,
+        "backingDelta": 41943043,
+        "privateDeltaKiB": 76392,
+        "rendererPrivateDeltaKiB": 53488,
+        "workingSetDeltaKiB": 70956,
+        "undo": true,
+        "redo": true
+      },
+      {
+        "variant": "candidate",
+        "gc": true,
+        "pair": 0,
+        "wallMs": 484.7000000178814,
+        "inputMs": 96.90000012516975,
+        "cpuSeconds": 0.588158,
+        "rendererCPUSeconds": 0.499023,
+        "usedHeapDelta": 129960,
+        "backingDelta": 3,
+        "privateDeltaKiB": 32148,
+        "rendererPrivateDeltaKiB": 5776,
+        "workingSetDeltaKiB": 22732,
+        "undo": true,
+        "redo": true
+      },
+      {
+        "variant": "candidate",
+        "gc": true,
+        "pair": 1,
+        "wallMs": 427,
+        "inputMs": 89.2999999821186,
+        "cpuSeconds": 0.522125,
+        "rendererCPUSeconds": 0.439327,
+        "usedHeapDelta": 120928,
+        "backingDelta": 3,
+        "privateDeltaKiB": 30792,
+        "rendererPrivateDeltaKiB": 4716,
+        "workingSetDeltaKiB": 21920,
+        "undo": true,
+        "redo": true
+      },
+      {
+        "variant": "baseline",
+        "gc": true,
+        "pair": 1,
+        "wallMs": 547.1999999880791,
+        "inputMs": 89.7000000178814,
+        "cpuSeconds": 0.6434109999999995,
+        "rendererCPUSeconds": 0.556613,
+        "usedHeapDelta": 112504,
+        "backingDelta": 41943043,
+        "privateDeltaKiB": 74420,
+        "rendererPrivateDeltaKiB": 46000,
+        "workingSetDeltaKiB": 63340,
+        "undo": true,
+        "redo": true
+      },
+      {
+        "variant": "baseline",
+        "gc": true,
+        "pair": 2,
+        "wallMs": 420.5,
+        "inputMs": 90.89999988675117,
+        "cpuSeconds": 0.5199219999999998,
+        "rendererCPUSeconds": 0.43368300000000004,
+        "usedHeapDelta": 120980,
+        "backingDelta": 41943043,
+        "privateDeltaKiB": 97036,
+        "rendererPrivateDeltaKiB": 69968,
+        "workingSetDeltaKiB": 86004,
+        "undo": true,
+        "redo": true
+      },
+      {
+        "variant": "candidate",
+        "gc": true,
+        "pair": 2,
+        "wallMs": 405.80000001192093,
+        "inputMs": 83.00000011920929,
+        "cpuSeconds": 0.4896830000000003,
+        "rendererCPUSeconds": 0.41384900000000013,
+        "usedHeapDelta": 130072,
+        "backingDelta": 3,
+        "privateDeltaKiB": 47876,
+        "rendererPrivateDeltaKiB": 21428,
+        "workingSetDeltaKiB": 38440,
+        "undo": true,
+        "redo": true
+      }
+    ],
+    "medians": [
+      {
+        "gc": false,
+        "variant": "baseline",
+        "n": 3,
+        "wallMs": 623.5,
+        "inputMs": 102.59999999403954,
+        "cpuSeconds": 0.7294490000000002,
+        "rendererCPUSeconds": 0.6305000000000001,
+        "usedHeapDelta": -3439012,
+        "backingDelta": 41888924,
+        "privateDeltaKiB": 297048,
+        "rendererPrivateDeltaKiB": 273536,
+        "workingSetDeltaKiB": 283752
+      },
+      {
+        "gc": false,
+        "variant": "candidate",
+        "n": 3,
+        "wallMs": 587.6999999880791,
+        "inputMs": 109.00000002980232,
+        "cpuSeconds": 0.7075849999999999,
+        "rendererCPUSeconds": 0.600385,
+        "usedHeapDelta": -3386412,
+        "backingDelta": 33500323,
+        "privateDeltaKiB": 295228,
+        "rendererPrivateDeltaKiB": 267200,
+        "workingSetDeltaKiB": 276432
+      },
+      {
+        "gc": true,
+        "variant": "baseline",
+        "n": 3,
+        "wallMs": 547.1999999880791,
+        "inputMs": 90.89999988675117,
+        "cpuSeconds": 0.6434109999999995,
+        "rendererCPUSeconds": 0.556613,
+        "usedHeapDelta": 114580,
+        "backingDelta": 41943043,
+        "privateDeltaKiB": 76392,
+        "rendererPrivateDeltaKiB": 53488,
+        "workingSetDeltaKiB": 70956
+      },
+      {
+        "gc": true,
+        "variant": "candidate",
+        "n": 3,
+        "wallMs": 427,
+        "inputMs": 89.2999999821186,
+        "cpuSeconds": 0.522125,
+        "rendererCPUSeconds": 0.439327,
+        "usedHeapDelta": 129960,
+        "backingDelta": 3,
+        "privateDeltaKiB": 32148,
+        "rendererPrivateDeltaKiB": 5776,
+        "workingSetDeltaKiB": 22732
+      }
+    ]
+  }
+}

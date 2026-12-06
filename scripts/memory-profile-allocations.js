@@ -1,0 +1,33 @@
+'use strict';
+// Diagnostic only: generated public fixture, frozen source, isolated hidden app.
+// Default: node scripts/memory-profile-allocations.js --label=current
+// Historical baseline, if that snapshot is available:
+// --app=test-output/rich-performance-linear-lute-100k-confirm-1794105646489/snapshot --label=baseline --gc
+// --app is absolute or repository-relative. --gc is diagnostic, never a benchmark optimization.
+const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
+const root=path.resolve(__dirname,'..'),{_electron:electron}=require('playwright');
+const arg=key=>process.argv.find(value=>value.startsWith(key+'='))?.slice(key.length+1);
+const appRoot=path.resolve(root,arg('--app')||'.'),label=(arg('--label')||'current').replace(/[^a-z0-9_-]/gi,'_');
+const forcedGC=process.argv.includes('--gc'),samplingInterval=65536,naturalWaitMs=8000;
+const out=path.join(root,'test-output',`memory-profile-allocations-${label}-${Date.now()}`);fs.mkdirSync(out,{recursive:true});
+const snapshot=path.join(out,'snapshot');fs.mkdirSync(snapshot);fs.cpSync(path.join(appRoot,'src'),path.join(snapshot,'src'),{recursive:true});fs.copyFileSync(path.join(appRoot,'package.json'),path.join(snapshot,'package.json'));
+const fixture=path.join(out,'dense-1MiB.md');let text='# Rich performance fixture\n\n',i=0;
+while(Buffer.byteLength(text)<1024*1024)text+=`## Section ${i++}\n\n`+'Stable benchmarkneedle text with **bold**, `code` and [local anchor](#section). '.repeat(7)+'\n\n> A quoted paragraph.\n\n- First item\n- Second item\n\n| Name | Value |\n| --- | --- |\n| Alpha | Stable |\n\n```js\nconst answer = 42;\n```\n\n';fs.writeFileSync(fixture,text);
+const hash=file=>crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
+const sourceSha256=Object.fromEntries(['main.js','preload.js','ui/index.html','ui/renderer.js','ui/line-status.js','ui/table-layout.js','ui/document-history.js','ui/serialization-cache.js','ui/vendor/vditor/dist/index.min.js','ui/vendor/vditor/dist/js/lute/lute.min.js','ui/vendor/vditor/dist/js/highlight.js/highlight.min.js','ui/vendor/vditor/dist/js/highlight.js/third-languages.js'].map(file=>[file,fs.existsSync(path.join(snapshot,'src',file))?hash(path.join(snapshot,'src',file)):null]));
+const report={label,timestamp:new Date().toISOString(),platform:process.platform,arch:process.arch,electronVersion:require('electron/package.json').version,packageSha256:hash(path.join(snapshot,'package.json')),sourceSha256,rendererSha256:sourceSha256['ui/renderer.js'],luteSha256:sourceSha256['ui/vendor/vditor/dist/js/lute/lute.min.js'],vditorSha256:sourceSha256['ui/vendor/vditor/dist/index.min.js'],serializationCacheSha256:sourceSha256['ui/serialization-cache.js'],fixtureSha256:hash(fixture),bytes:fs.statSync(fixture).size,samplingInterval,naturalWaitMs,forcedGC,stages:[],method:'Diagnostic allocation sampling, 64KiB interval, frozen source, fresh hidden Electron and isolated MDDOC_TEST_DATA. Generated public fixture. Natural 8-second reading precedes optional --gc, labeled separately. Reports contain memory counts, source hashes and allocation call stacks, not document or heap-object contents. This is not a timing benchmark.'};
+if(report.fixtureSha256!=='8d420c3f453fd66b7221fee798fa285cf0e8802d179780f847b3037d07f92536')throw Error('Fixture generator drifted from the established 1MiB sample');
+const save=()=>fs.writeFileSync(path.join(out,'report.json'),JSON.stringify(report,null,2));
+async function bounded(p,name,ms=90000){let timer;try{return await Promise.race([p,new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error(name+' timed out')),ms);})]);}finally{clearTimeout(timer);}}
+let app;
+(async()=>{console.log('OUTPUT',out);save();try{
+ app=await electron.launch({args:[snapshot,fixture],env:{...process.env,MDDOC_TEST_DATA:path.join(out,'data'),MDDOC_TEST_HIDDEN:'1'},timeout:30000});const page=await app.firstWindow();await app.evaluate(({BrowserWindow})=>BrowserWindow.getAllWindows()[0].webContents.setBackgroundThrottling(false));await page.waitForFunction(()=>window.appReady);const cdp=await page.context().newCDPSession(page);
+ await page.evaluate(()=>{window.__scripts={};const append=document.head.appendChild.bind(document.head);document.head.appendChild=function(node){if(node.tagName==='SCRIPT'){const key=node.src.split('/').pop(),row=__scripts[key]||={appends:0,loads:0,errors:0};row.appends++;node.addEventListener('load',()=>row.loads++);node.addEventListener('error',()=>row.errors++);}return append(node);};});
+ async function measure(name){const stage={name,heap:await cdp.send('Runtime.getHeapUsage'),dom:await cdp.send('Memory.getDOMCounters'),scripts:await page.evaluate(()=>__scripts),processes:await app.evaluate(({app})=>app.getAppMetrics().map(p=>({type:p.type,memory:p.memory})))};stage.aggregate={workingSetKB:stage.processes.reduce((n,p)=>n+p.memory.workingSetSize,0),privateBytesKB:stage.processes.reduce((n,p)=>n+p.memory.privateBytes,0)};report.stages.push(stage);save();console.log(JSON.stringify(stage));}
+ await cdp.send('HeapProfiler.startSampling',{samplingInterval});await bounded(page.evaluate(async()=>{await toggleSource(false);mdEditor.vditor.ir.element.getBoundingClientRect();}),'hydrate');await page.waitForTimeout(naturalWaitMs);await measure('rich-8s-natural');
+ if(forcedGC){await cdp.send('HeapProfiler.collectGarbage');await page.waitForTimeout(1000);await measure('rich-forced-gc');}
+ const {profile}=await cdp.send('HeapProfiler.stopSampling');fs.writeFileSync(path.join(out,'allocations.json'),JSON.stringify(profile));const rows=[];
+ function walk(n,parents){rows.push({self:n.selfSize,name:n.callFrame.functionName,url:n.callFrame.url.split('/').slice(-3).join('/'),line:n.callFrame.lineNumber,parents:parents.slice(-5)});for(const c of n.children||[])walk(c,parents.concat(n.callFrame.functionName||n.callFrame.url.split('/').pop()));}
+ walk(profile.head,[]);report.topAllocations=rows.sort((a,b)=>b.self-a.self).slice(0,30);report.completed=true;save();console.log(JSON.stringify(report,null,2));
+ }catch(error){report.error=error.message;save();console.error(error.message);process.exitCode=1;}finally{if(app){try{await bounded(app.evaluate(({BrowserWindow})=>BrowserWindow.getAllWindows().forEach(w=>w.destroy())),'destroy',5000);await bounded(app.close(),'close',5000);}catch{app.process().kill();}}console.log('REPORT',path.join(out,'report.json'));}
+})();

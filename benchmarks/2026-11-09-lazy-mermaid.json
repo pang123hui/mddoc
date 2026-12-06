@@ -1,0 +1,284 @@
+{
+  "methodology": "Three fresh processes and separate new profiles per fixture. Hidden windows; background throttling disabled for reproducible timers. OS file cache uncontrolled: not a true cold-cache boot. Wall time launch to appReady. Settle 1.5 s, sample all app.getAppMetrics processes, then 1 s idle CPU sample. Electron memory KB values summed across processes; working sets include shared pages and can double-count, not unique physical footprint. privateBytes is reported committed private memory, not resident/private working set. CPU percent is summed Electron percentCPUUsage, not normalized to one machine total. Tiny fixture Help license open is incremental in-session, not startup A/B. No forced GC.",
+  "limitations": "Sequential same-machine actual portable builds, old then new; no randomized interleaving, OS cold cache or background control. Changes include layout and metadata as well as lazy Mermaid. No causal claim for full observed difference.",
+  "cpu": "11th Gen Intel(R) Core(TM) i5-11400 @ 2.60GHz",
+  "cases": [
+    {
+      "name": "tiny",
+      "before": {
+        "startupMs": 4624.749100000001,
+        "privateMiB": 301.453125,
+        "workingSetMiB": 1296.27734375,
+        "idleCPU": 0.1559498696143442
+      },
+      "after": {
+        "startupMs": 4532.580800000002,
+        "privateMiB": 285.984375,
+        "workingSetMiB": 1278.42578125,
+        "idleCPU": 0.11063410132338265
+      }
+    },
+    {
+      "name": "100KiB",
+      "before": {
+        "startupMs": 4932.5265,
+        "privateMiB": 424.7734375,
+        "workingSetMiB": 1415.6796875,
+        "idleCPU": 0.10249308895123296
+      },
+      "after": {
+        "startupMs": 5733.660499999998,
+        "privateMiB": 405.61328125,
+        "workingSetMiB": 1399.44140625,
+        "idleCPU": 0.10944534169038168
+      }
+    },
+    {
+      "name": "1MiB",
+      "before": {
+        "startupMs": 4195.929000000004,
+        "privateMiB": 405.01953125,
+        "workingSetMiB": 1400.6328125,
+        "idleCPU": 0.11481086927479825
+      },
+      "after": {
+        "startupMs": 3780.2869999999966,
+        "privateMiB": 398.9921875,
+        "workingSetMiB": 1392.64453125,
+        "idleCPU": 0.08301723336266915
+      }
+    }
+  ],
+  "samples": [
+    {
+      "version": "0.3.3",
+      "timestamp": "2026-11-09T06:28:41.163Z",
+      "asarSha256": "989de4b1e206888baeae6eee7f8951956b9045fb56a3c5784a7edec933d7e25b",
+      "rows": [
+        {
+          "name": "tiny",
+          "sample": 1,
+          "bytes": 46,
+          "completed": true,
+          "errors": [],
+          "mode": "rich",
+          "openReadyMs": 7197.1178,
+          "privateBytesKB": 308688,
+          "workingSetKB": 1327388,
+          "cpuPercent": 0.1322026153458487
+        },
+        {
+          "name": "tiny",
+          "sample": 2,
+          "bytes": 46,
+          "completed": true,
+          "errors": [],
+          "mode": "rich",
+          "openReadyMs": 4624.749100000001,
+          "privateBytesKB": 302228,
+          "workingSetKB": 1323692,
+          "cpuPercent": 0.1559498696143442
+        },
+        {
+          "name": "tiny",
+          "sample": 3,
+          "bytes": 46,
+          "completed": true,
+          "errors": [],
+          "mode": "rich",
+          "openReadyMs": 4129.851899999998,
+          "privateBytesKB": 313708,
+          "workingSetKB": 1329736,
+          "cpuPercent": 0.15703699208959465
+        },
+        {
+          "name": "100KiB",
+          "sample": 1,
+          "bytes": 103426,
+          "completed": true,
+          "errors": [],
+          "mode": "rich",
+          "openReadyMs": 4932.5265,
+          "privateBytesKB": 436068,
+          "workingSetKB": 1449656,
+          "cpuPercent": 0.10249308895123296
+        },
+        {
+          "name": "100KiB",
+          "sample": 2,
+          "bytes": 103426,
+          "completed": true,
+          "errors": [],
+          "mode": "rich",
+          "openReadyMs": 4358.611400000002,
+          "privateBytesKB": 423796,
+          "workingSetKB": 1443648,
+          "cpuPercent": 0.14738953247139727
+        },
+        {
+          "name": "100KiB",
+          "sample": 3,
+          "bytes": 103426,
+          "completed": true,
+          "errors": [],
+          "mode": "rich",
+          "openReadyMs": 5358.4490000000005,
+          "privateBytesKB": 434968,
+          "workingSetKB": 1452956,
+          "cpuPercent": 0.09424096503261889
+        },
+        {
+          "name": "1MiB",
+          "sample": 1,
+          "bytes": 1049469,
+          "completed": true,
+          "errors": [],
+          "mode": "source",
+          "openReadyMs": 4441.921500000004,
+          "privateBytesKB": 414740,
+          "workingSetKB": 1434248,
+          "cpuPercent": 0.12233217095470977
+        },
+        {
+          "name": "1MiB",
+          "sample": 2,
+          "bytes": 1049469,
+          "completed": true,
+          "errors": [],
+          "mode": "source",
+          "openReadyMs": 4034.441200000001,
+          "privateBytesKB": 414264,
+          "workingSetKB": 1433872,
+          "cpuPercent": 0.11481086927479825
+        },
+        {
+          "name": "1MiB",
+          "sample": 3,
+          "bytes": 1049469,
+          "completed": true,
+          "errors": [],
+          "mode": "source",
+          "openReadyMs": 4195.929000000004,
+          "privateBytesKB": 422328,
+          "workingSetKB": 1437608,
+          "cpuPercent": 0.11210381805177587
+        }
+      ]
+    },
+    {
+      "version": "0.3.4",
+      "timestamp": "2026-11-09T06:33:52.980Z",
+      "asarSha256": "36e5d04eab3ba092b422fa574e2e101e1faf908c44cb6e29ca12c5d8f2160c77",
+      "rows": [
+        {
+          "name": "tiny",
+          "sample": 1,
+          "bytes": 46,
+          "completed": true,
+          "errors": [],
+          "mode": "rich",
+          "openReadyMs": 5698.7781,
+          "privateBytesKB": 292848,
+          "workingSetKB": 1309704,
+          "cpuPercent": 0.13731613180365176
+        },
+        {
+          "name": "tiny",
+          "sample": 2,
+          "bytes": 46,
+          "completed": true,
+          "errors": [],
+          "mode": "rich",
+          "openReadyMs": 4532.580800000002,
+          "privateBytesKB": 293432,
+          "workingSetKB": 1309108,
+          "cpuPercent": 0.08428134589142794
+        },
+        {
+          "name": "tiny",
+          "sample": 3,
+          "bytes": 46,
+          "completed": true,
+          "errors": [],
+          "mode": "rich",
+          "openReadyMs": 3214.4833,
+          "privateBytesKB": 279316,
+          "workingSetKB": 1301068,
+          "cpuPercent": 0.11063410132338265
+        },
+        {
+          "name": "100KiB",
+          "sample": 1,
+          "bytes": 103426,
+          "completed": true,
+          "errors": [],
+          "mode": "rich",
+          "openReadyMs": 5733.660499999998,
+          "privateBytesKB": 415348,
+          "workingSetKB": 1433028,
+          "cpuPercent": 0.10944534169038168
+        },
+        {
+          "name": "100KiB",
+          "sample": 2,
+          "bytes": 103426,
+          "completed": true,
+          "errors": [],
+          "mode": "rich",
+          "openReadyMs": 6197.482699999993,
+          "privateBytesKB": 418004,
+          "workingSetKB": 1435756,
+          "cpuPercent": 0.09672112440309148
+        },
+        {
+          "name": "100KiB",
+          "sample": 3,
+          "bytes": 103426,
+          "completed": true,
+          "errors": [],
+          "mode": "rich",
+          "openReadyMs": 5264.7802999999985,
+          "privateBytesKB": 409828,
+          "workingSetKB": 1430768,
+          "cpuPercent": 0.1358823404528625
+        },
+        {
+          "name": "1MiB",
+          "sample": 1,
+          "bytes": 1049469,
+          "completed": true,
+          "errors": [],
+          "mode": "source",
+          "openReadyMs": 4148.950499999999,
+          "privateBytesKB": 413188,
+          "workingSetKB": 1427848,
+          "cpuPercent": 0.08786444819900126
+        },
+        {
+          "name": "1MiB",
+          "sample": 2,
+          "bytes": 1049469,
+          "completed": true,
+          "errors": [],
+          "mode": "source",
+          "openReadyMs": 3780.2869999999966,
+          "privateBytesKB": 408568,
+          "workingSetKB": 1426068,
+          "cpuPercent": 0.08301723336266915
+        },
+        {
+          "name": "1MiB",
+          "sample": 3,
+          "bytes": 1049469,
+          "completed": true,
+          "errors": [],
+          "mode": "source",
+          "openReadyMs": 3304.1367000000027,
+          "privateBytesKB": 403960,
+          "workingSetKB": 1423908,
+          "cpuPercent": 0.08187523841355718
+        }
+      ]
+    }
+  ]
+}

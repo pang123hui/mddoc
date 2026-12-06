@@ -1,0 +1,33 @@
+# Rebuilt dependencies and distribution output
+node_modules/
+src/ui/vendor/
+# Generated portable runtime and archives stay local.
+/dist/
+
+# Local application data and generated verification artifacts
+data/
+test-output/
+*.log
+*.bak
+*.tmp
+
+# Machine-local configuration and credentials
+.env
+.env.*
+!.env.example
+.npmrc
+.ssh/
+.aws/
+*.pem
+*.p12
+*.pfx
+*.key
+id_rsa
+id_ed25519
+
+# Editor and operating-system state
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+Desktop.ini

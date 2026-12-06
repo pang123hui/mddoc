@@ -1,0 +1,1205 @@
+{
+  "schemaVersion": 1,
+  "kind": "current-source-single-Lute-variable-first-edit-comparison",
+  "recordDate": "2026-11-12",
+  "recordTimeZone": "UTC+08:00",
+  "measuredAt": "2026-11-11T17:29:10.674Z",
+  "applicationVersion": "0.3.12",
+  "sourceCommit": "c271394273ed38f05dc9f502e10366a1f980d31c",
+  "environment": {
+    "cpu": "12th Gen Intel(R) Core(TM) i5-12600K",
+    "logicalCpus": 16,
+    "os": "10.0.26300",
+    "node": "v24.16.0",
+    "electron": "45.2.3",
+    "packaged": false
+  },
+  "scope": "Current application source and identical dependencies/assets; only generated Lute differs. A is not a complete 0.3.11 application. This is not a two-release EXE comparison, startup benchmark, or visible keyboard/IME latency measurement.",
+  "sourceIdentity": {
+    "upstreamLuteSha256": "53b61b051a3dfd9ee5a5010c873233679e139d8e62c49da08b4c2f2c195587cb",
+    "rendererSha256": "0e87ca056918e92c96b0fc9ea1e9b5ba3d1101f09db21536ad2fbcfa14d7ea9d",
+    "commonSnapshotFileCount": 570,
+    "commonSnapshotManifestSha256": "ae991ac7d1e1f692381947636f1baa4b2b4f69cce5bd0408ced854eb32527096",
+    "manifestDefinition": "SHA256 of JSON.stringify(sorted [forward-slash relative filename, content SHA256] pairs), excluding generated Lute. Filenames sorted by localeCompare with en locale.",
+    "onlyDifferingSnapshotFile": "src/ui/vendor/vditor/dist/js/lute/lute.min.js",
+    "variants": {
+      "A": {
+        "description": "Prior removeWbr-only adapter; new colon-absence guard absent",
+        "patchSourceCommit": "0f3941768505d67cba5002ac26f058360fe4cace",
+        "patchSourcePath": "scripts/lute-performance-patch.js",
+        "patchGitBlobSha256": "3f7d372bc556631af1cb370d9e579014aa2ef51c1a33cdac9deeaf4517b2e707",
+        "generatedLuteSha256": "3a5be2b1470a4cd35c280514d6bf05b7c72762e8484460932f73c8b142696ec2"
+      },
+      "B": {
+        "description": "Current removeWbr adapter plus colon-absence guard",
+        "patchSourceCommit": "c271394273ed38f05dc9f502e10366a1f980d31c",
+        "patchSourcePath": "scripts/lute-performance-patch.js",
+        "patchGitBlobSha256": "b597a2994667c0cabfa0d4a29aeb8b713b14a51930b1985ef7c309d687a4a40d",
+        "generatedLuteSha256": "cc0b11509aaa7cc09df27639537eafaef3b3437958a86cdfc7b44b3644863a4e"
+      }
+    },
+    "timingHarnessSha256": "a044a440a699f273106c20b4765f7b9cbaac990be4091d25156ec574d202c362",
+    "correctedDiagnosticHarnessSha256": "ae65b64ad67e840f14a64a5b3922b50721238f96acea88b5a7067f7d80f3aa9a"
+  },
+  "methodology": {
+    "schedule": [
+      [
+        "A",
+        "B"
+      ],
+      [
+        "B",
+        "A"
+      ],
+      [
+        "A",
+        "B"
+      ],
+      [
+        "B",
+        "A"
+      ],
+      [
+        "A",
+        "B"
+      ],
+      [
+        "B",
+        "A"
+      ]
+    ],
+    "randomized": false,
+    "pairs": 6,
+    "samplesPerVariant": 6,
+    "freshProcessAndProfileEachSample": true,
+    "hiddenWindows": true,
+    "backgroundThrottlingDisabled": true,
+    "settleBeforeEditMs": 2500,
+    "extraWarmup": false,
+    "firstEdit": "Select start of first paragraph, execCommand insertText X, await application flush, explicit rich-element geometry read, then next task. No preceding find, mode roundtrip or trial edit.",
+    "initialization": "Normal application opening/rendering executes before measurement; this is first edit after normal initialization, not an uninitialized serializer.",
+    "cachePolicy": "No cache bypass in timing runs. Verify exactly one IRDOM2Md call and one miss, with zero hits, for each first edit.",
+    "timingInstrumentation": "Function wrappers after settling; no CPU Profiler or parser scan counters during the 12 timing samples.",
+    "cpuDeltaDefinition": "Sum of matched Electron process cumulativeCPUUsage deltas around first edit, in seconds. Includes controller IPC/background work between samples; not isolated serializer CPU or instantaneous CPU percent.",
+    "summaryDefinition": "Medians use average of middle two for n=6. Standard deviation uses n-1. Per-pair delta is B minus A. No significance or equivalence threshold was predeclared.",
+    "limitations": [
+      "Fixed balanced AB/BA order, not random assignment.",
+      "OS disk cache and other desktop background activity were not controlled; no forced GC.",
+      "Instrumented synthetic hidden-window input is not physical keyboard-to-painted-frame latency.",
+      "Six pairs are insufficient to prove zero regression or generalize across document types."
+    ],
+    "selection": "All 12 timing attempts retained, with no failures, exclusions or retries. Diagnostic runs are separate and excluded from timing/CPU comparisons."
+  },
+  "fixture": {
+    "name": "dense100KiB",
+    "bytes": 102868,
+    "sha256": "1b8a42bb556fb0bfd7dd43e77f1ac65230b881cc79679dbfb6df9d19e38844cb",
+    "composition": "Repeated headings, paragraphs with bold/inline code/local anchor, blockquote, list, table and fenced JavaScript; identical to the dense100KiB release baseline fixture."
+  },
+  "equivalence": {
+    "allOriginalMarkdownIdentical": true,
+    "richDOMElementsBeforeEdit": 19722,
+    "allMeasuredRichDOMInnerHTMLIdentical": true,
+    "serializerInput": {
+      "inputChars": 1107780,
+      "inputSha256": "a5fd51374bd3dfeb9e161b8c12787c9b663e93ae0e9d585cd3fe00766501549e",
+      "outputChars": 103883,
+      "outputSha256": "a3f4f20f5fc4d8f81032ddbf85ef9f440c1816eb51611229c70ae4bb7b3328f1"
+    },
+    "allSerializerOutputsIdentical": true,
+    "inputProvenance": "Vditor getValue IR branch passes e.ir.element.innerHTML directly to VditorIRDOM2Md (src/ui/vendor/vditor/dist/index.min.js line 33). Each sample records the actual argument, not a regenerated fixture.",
+    "cacheMissDeltaEachSample": 1,
+    "cacheHitDeltaEachSample": 0
+  },
+  "samples": [
+    {
+      "sequence": 1,
+      "pair": 1,
+      "positionInPair": 1,
+      "variant": "A",
+      "mode": "rich",
+      "richDOMElementsBeforeEdit": 19722,
+      "hidden": true,
+      "isolatedProfileVerified": true,
+      "isolatedSessionVerified": true,
+      "firstEdit": {
+        "applied": true,
+        "inputMs": 28.5,
+        "flushMs": 214.60000002384186,
+        "totalMs": 243.9000000357628,
+        "dirty": true,
+        "conversionCost": {
+          "count": 1,
+          "ms": 206.69999998807907
+        },
+        "getValueCost": {
+          "count": 1,
+          "ms": 212.60000002384186
+        },
+        "cacheBefore": {
+          "hits": 0,
+          "misses": 1452,
+          "cachedCharacters": 411,
+          "cachedInputCharacters": 382,
+          "cachedOutputCharacters": 29,
+          "maxCharacters": 16777216
+        },
+        "cacheAfter": {
+          "hits": 0,
+          "misses": 1453,
+          "cachedCharacters": 1211663,
+          "cachedInputCharacters": 1107780,
+          "cachedOutputCharacters": 103883,
+          "maxCharacters": 16777216
+        },
+        "cacheMissDelta": 1,
+        "cacheHitDelta": 0,
+        "conversion": {
+          "inputChars": 1107780,
+          "inputSha256": "a5fd51374bd3dfeb9e161b8c12787c9b663e93ae0e9d585cd3fe00766501549e",
+          "outputChars": 103883,
+          "outputSha256": "a3f4f20f5fc4d8f81032ddbf85ef9f440c1816eb51611229c70ae4bb7b3328f1"
+        }
+      },
+      "processCpuDeltaSeconds": 0.33800700000000017,
+      "cdpPerformanceDelta": {
+        "LayoutCount": 4,
+        "RecalcStyleCount": 5,
+        "LayoutDuration": 0.005496,
+        "RecalcStyleDuration": 0.000738,
+        "ScriptDuration": 0.023021,
+        "TaskDuration": 0.251895
+      },
+      "completed": true,
+      "pageErrorCount": 0,
+      "cleanup": {
+        "normalCloseCompleted": true,
+        "exitConfirmed": true,
+        "forcedTerminationRequested": false,
+        "exitCode": 0
+      }
+    },
+    {
+      "sequence": 2,
+      "pair": 1,
+      "positionInPair": 2,
+      "variant": "B",
+      "mode": "rich",
+      "richDOMElementsBeforeEdit": 19722,
+      "hidden": true,
+      "isolatedProfileVerified": true,
+      "isolatedSessionVerified": true,
+      "firstEdit": {
+        "applied": true,
+        "inputMs": 28.099999964237213,
+        "flushMs": 224.10000002384186,
+        "totalMs": 253.0999999642372,
+        "dirty": true,
+        "conversionCost": {
+          "count": 1,
+          "ms": 215.5
+        },
+        "getValueCost": {
+          "count": 1,
+          "ms": 222.20000004768372
+        },
+        "cacheBefore": {
+          "hits": 0,
+          "misses": 1452,
+          "cachedCharacters": 411,
+          "cachedInputCharacters": 382,
+          "cachedOutputCharacters": 29,
+          "maxCharacters": 16777216
+        },
+        "cacheAfter": {
+          "hits": 0,
+          "misses": 1453,
+          "cachedCharacters": 1211663,
+          "cachedInputCharacters": 1107780,
+          "cachedOutputCharacters": 103883,
+          "maxCharacters": 16777216
+        },
+        "cacheMissDelta": 1,
+        "cacheHitDelta": 0,
+        "conversion": {
+          "inputChars": 1107780,
+          "inputSha256": "a5fd51374bd3dfeb9e161b8c12787c9b663e93ae0e9d585cd3fe00766501549e",
+          "outputChars": 103883,
+          "outputSha256": "a3f4f20f5fc4d8f81032ddbf85ef9f440c1816eb51611229c70ae4bb7b3328f1"
+        }
+      },
+      "processCpuDeltaSeconds": 0.3450569999999996,
+      "cdpPerformanceDelta": {
+        "LayoutCount": 4,
+        "RecalcStyleCount": 5,
+        "LayoutDuration": 0.006334,
+        "RecalcStyleDuration": 0.000899,
+        "ScriptDuration": 0.021634,
+        "TaskDuration": 0.260952
+      },
+      "completed": true,
+      "pageErrorCount": 0,
+      "cleanup": {
+        "normalCloseCompleted": true,
+        "exitConfirmed": true,
+        "forcedTerminationRequested": false,
+        "exitCode": 0
+      }
+    },
+    {
+      "sequence": 3,
+      "pair": 2,
+      "positionInPair": 1,
+      "variant": "B",
+      "mode": "rich",
+      "richDOMElementsBeforeEdit": 19722,
+      "hidden": true,
+      "isolatedProfileVerified": true,
+      "isolatedSessionVerified": true,
+      "firstEdit": {
+        "applied": true,
+        "inputMs": 28.100000023841858,
+        "flushMs": 217,
+        "totalMs": 246.10000002384186,
+        "dirty": true,
+        "conversionCost": {
+          "count": 1,
+          "ms": 210.30000001192093
+        },
+        "getValueCost": {
+          "count": 1,
+          "ms": 215.5
+        },
+        "cacheBefore": {
+          "hits": 0,
+          "misses": 1452,
+          "cachedCharacters": 411,
+          "cachedInputCharacters": 382,
+          "cachedOutputCharacters": 29,
+          "maxCharacters": 16777216
+        },
+        "cacheAfter": {
+          "hits": 0,
+          "misses": 1453,
+          "cachedCharacters": 1211663,
+          "cachedInputCharacters": 1107780,
+          "cachedOutputCharacters": 103883,
+          "maxCharacters": 16777216
+        },
+        "cacheMissDelta": 1,
+        "cacheHitDelta": 0,
+        "conversion": {
+          "inputChars": 1107780,
+          "inputSha256": "a5fd51374bd3dfeb9e161b8c12787c9b663e93ae0e9d585cd3fe00766501549e",
+          "outputChars": 103883,
+          "outputSha256": "a3f4f20f5fc4d8f81032ddbf85ef9f440c1816eb51611229c70ae4bb7b3328f1"
+        }
+      },
+      "processCpuDeltaSeconds": 0.33969599999999966,
+      "cdpPerformanceDelta": {
+        "LayoutCount": 4,
+        "RecalcStyleCount": 5,
+        "LayoutDuration": 0.005192,
+        "RecalcStyleDuration": 0.000706,
+        "ScriptDuration": 0.022934,
+        "TaskDuration": 0.253805
+      },
+      "completed": true,
+      "pageErrorCount": 0,
+      "cleanup": {
+        "normalCloseCompleted": true,
+        "exitConfirmed": true,
+        "forcedTerminationRequested": false,
+        "exitCode": 0
+      }
+    },
+    {
+      "sequence": 4,
+      "pair": 2,
+      "positionInPair": 2,
+      "variant": "A",
+      "mode": "rich",
+      "richDOMElementsBeforeEdit": 19722,
+      "hidden": true,
+      "isolatedProfileVerified": true,
+      "isolatedSessionVerified": true,
+      "firstEdit": {
+        "applied": true,
+        "inputMs": 26.5,
+        "flushMs": 215.5,
+        "totalMs": 243,
+        "dirty": true,
+        "conversionCost": {
+          "count": 1,
+          "ms": 208.0999999642372
+        },
+        "getValueCost": {
+          "count": 1,
+          "ms": 213.89999997615814
+        },
+        "cacheBefore": {
+          "hits": 0,
+          "misses": 1452,
+          "cachedCharacters": 411,
+          "cachedInputCharacters": 382,
+          "cachedOutputCharacters": 29,
+          "maxCharacters": 16777216
+        },
+        "cacheAfter": {
+          "hits": 0,
+          "misses": 1453,
+          "cachedCharacters": 1211663,
+          "cachedInputCharacters": 1107780,
+          "cachedOutputCharacters": 103883,
+          "maxCharacters": 16777216
+        },
+        "cacheMissDelta": 1,
+        "cacheHitDelta": 0,
+        "conversion": {
+          "inputChars": 1107780,
+          "inputSha256": "a5fd51374bd3dfeb9e161b8c12787c9b663e93ae0e9d585cd3fe00766501549e",
+          "outputChars": 103883,
+          "outputSha256": "a3f4f20f5fc4d8f81032ddbf85ef9f440c1816eb51611229c70ae4bb7b3328f1"
+        }
+      },
+      "processCpuDeltaSeconds": 0.3344079999999999,
+      "cdpPerformanceDelta": {
+        "LayoutCount": 4,
+        "RecalcStyleCount": 5,
+        "LayoutDuration": 0.005575,
+        "RecalcStyleDuration": 0.000731,
+        "ScriptDuration": 0.020993,
+        "TaskDuration": 0.249781
+      },
+      "completed": true,
+      "pageErrorCount": 0,
+      "cleanup": {
+        "normalCloseCompleted": true,
+        "exitConfirmed": true,
+        "forcedTerminationRequested": false,
+        "exitCode": 0
+      }
+    },
+    {
+      "sequence": 5,
+      "pair": 3,
+      "positionInPair": 1,
+      "variant": "A",
+      "mode": "rich",
+      "richDOMElementsBeforeEdit": 19722,
+      "hidden": true,
+      "isolatedProfileVerified": true,
+      "isolatedSessionVerified": true,
+      "firstEdit": {
+        "applied": true,
+        "inputMs": 29.100000023841858,
+        "flushMs": 218.60000002384186,
+        "totalMs": 248.60000002384186,
+        "dirty": true,
+        "conversionCost": {
+          "count": 1,
+          "ms": 211.30000001192093
+        },
+        "getValueCost": {
+          "count": 1,
+          "ms": 216.80000001192093
+        },
+        "cacheBefore": {
+          "hits": 0,
+          "misses": 1452,
+          "cachedCharacters": 411,
+          "cachedInputCharacters": 382,
+          "cachedOutputCharacters": 29,
+          "maxCharacters": 16777216
+        },
+        "cacheAfter": {
+          "hits": 0,
+          "misses": 1453,
+          "cachedCharacters": 1211663,
+          "cachedInputCharacters": 1107780,
+          "cachedOutputCharacters": 103883,
+          "maxCharacters": 16777216
+        },
+        "cacheMissDelta": 1,
+        "cacheHitDelta": 0,
+        "conversion": {
+          "inputChars": 1107780,
+          "inputSha256": "a5fd51374bd3dfeb9e161b8c12787c9b663e93ae0e9d585cd3fe00766501549e",
+          "outputChars": 103883,
+          "outputSha256": "a3f4f20f5fc4d8f81032ddbf85ef9f440c1816eb51611229c70ae4bb7b3328f1"
+        }
+      },
+      "processCpuDeltaSeconds": 0.33994100000000005,
+      "cdpPerformanceDelta": {
+        "LayoutCount": 4,
+        "RecalcStyleCount": 5,
+        "LayoutDuration": 0.005498,
+        "RecalcStyleDuration": 0.000728,
+        "ScriptDuration": 0.023731,
+        "TaskDuration": 0.25506100000000004
+      },
+      "completed": true,
+      "pageErrorCount": 0,
+      "cleanup": {
+        "normalCloseCompleted": true,
+        "exitConfirmed": true,
+        "forcedTerminationRequested": false,
+        "exitCode": 0
+      }
+    },
+    {
+      "sequence": 6,
+      "pair": 3,
+      "positionInPair": 2,
+      "variant": "B",
+      "mode": "rich",
+      "richDOMElementsBeforeEdit": 19722,
+      "hidden": true,
+      "isolatedProfileVerified": true,
+      "isolatedSessionVerified": true,
+      "firstEdit": {
+        "applied": true,
+        "inputMs": 27.5,
+        "flushMs": 214.19999998807907,
+        "totalMs": 242.60000002384186,
+        "dirty": true,
+        "conversionCost": {
+          "count": 1,
+          "ms": 207.20000004768372
+        },
+        "getValueCost": {
+          "count": 1,
+          "ms": 212.9000000357628
+        },
+        "cacheBefore": {
+          "hits": 0,
+          "misses": 1452,
+          "cachedCharacters": 411,
+          "cachedInputCharacters": 382,
+          "cachedOutputCharacters": 29,
+          "maxCharacters": 16777216
+        },
+        "cacheAfter": {
+          "hits": 0,
+          "misses": 1453,
+          "cachedCharacters": 1211663,
+          "cachedInputCharacters": 1107780,
+          "cachedOutputCharacters": 103883,
+          "maxCharacters": 16777216
+        },
+        "cacheMissDelta": 1,
+        "cacheHitDelta": 0,
+        "conversion": {
+          "inputChars": 1107780,
+          "inputSha256": "a5fd51374bd3dfeb9e161b8c12787c9b663e93ae0e9d585cd3fe00766501549e",
+          "outputChars": 103883,
+          "outputSha256": "a3f4f20f5fc4d8f81032ddbf85ef9f440c1816eb51611229c70ae4bb7b3328f1"
+        }
+      },
+      "processCpuDeltaSeconds": 0.3338720000000003,
+      "cdpPerformanceDelta": {
+        "LayoutCount": 4,
+        "RecalcStyleCount": 5,
+        "LayoutDuration": 0.005623,
+        "RecalcStyleDuration": 0.000811,
+        "ScriptDuration": 0.021957,
+        "TaskDuration": 0.24997199999999997
+      },
+      "completed": true,
+      "pageErrorCount": 0,
+      "cleanup": {
+        "normalCloseCompleted": true,
+        "exitConfirmed": true,
+        "forcedTerminationRequested": false,
+        "exitCode": 0
+      }
+    },
+    {
+      "sequence": 7,
+      "pair": 4,
+      "positionInPair": 1,
+      "variant": "B",
+      "mode": "rich",
+      "richDOMElementsBeforeEdit": 19722,
+      "hidden": true,
+      "isolatedProfileVerified": true,
+      "isolatedSessionVerified": true,
+      "firstEdit": {
+        "applied": true,
+        "inputMs": 27.600000023841858,
+        "flushMs": 210,
+        "totalMs": 238.5,
+        "dirty": true,
+        "conversionCost": {
+          "count": 1,
+          "ms": 202.39999997615814
+        },
+        "getValueCost": {
+          "count": 1,
+          "ms": 208
+        },
+        "cacheBefore": {
+          "hits": 0,
+          "misses": 1452,
+          "cachedCharacters": 411,
+          "cachedInputCharacters": 382,
+          "cachedOutputCharacters": 29,
+          "maxCharacters": 16777216
+        },
+        "cacheAfter": {
+          "hits": 0,
+          "misses": 1453,
+          "cachedCharacters": 1211663,
+          "cachedInputCharacters": 1107780,
+          "cachedOutputCharacters": 103883,
+          "maxCharacters": 16777216
+        },
+        "cacheMissDelta": 1,
+        "cacheHitDelta": 0,
+        "conversion": {
+          "inputChars": 1107780,
+          "inputSha256": "a5fd51374bd3dfeb9e161b8c12787c9b663e93ae0e9d585cd3fe00766501549e",
+          "outputChars": 103883,
+          "outputSha256": "a3f4f20f5fc4d8f81032ddbf85ef9f440c1816eb51611229c70ae4bb7b3328f1"
+        }
+      },
+      "processCpuDeltaSeconds": 0.3293369999999998,
+      "cdpPerformanceDelta": {
+        "LayoutCount": 4,
+        "RecalcStyleCount": 5,
+        "LayoutDuration": 0.005664,
+        "RecalcStyleDuration": 0.000777,
+        "ScriptDuration": 0.022144,
+        "TaskDuration": 0.245476
+      },
+      "completed": true,
+      "pageErrorCount": 0,
+      "cleanup": {
+        "normalCloseCompleted": true,
+        "exitConfirmed": true,
+        "forcedTerminationRequested": false,
+        "exitCode": 0
+      }
+    },
+    {
+      "sequence": 8,
+      "pair": 4,
+      "positionInPair": 2,
+      "variant": "A",
+      "mode": "rich",
+      "richDOMElementsBeforeEdit": 19722,
+      "hidden": true,
+      "isolatedProfileVerified": true,
+      "isolatedSessionVerified": true,
+      "firstEdit": {
+        "applied": true,
+        "inputMs": 31.399999976158142,
+        "flushMs": 204.30000001192093,
+        "totalMs": 236.69999998807907,
+        "dirty": true,
+        "conversionCost": {
+          "count": 1,
+          "ms": 197
+        },
+        "getValueCost": {
+          "count": 1,
+          "ms": 202.5999999642372
+        },
+        "cacheBefore": {
+          "hits": 0,
+          "misses": 1452,
+          "cachedCharacters": 411,
+          "cachedInputCharacters": 382,
+          "cachedOutputCharacters": 29,
+          "maxCharacters": 16777216
+        },
+        "cacheAfter": {
+          "hits": 0,
+          "misses": 1453,
+          "cachedCharacters": 1211663,
+          "cachedInputCharacters": 1107780,
+          "cachedOutputCharacters": 103883,
+          "maxCharacters": 16777216
+        },
+        "cacheMissDelta": 1,
+        "cacheHitDelta": 0,
+        "conversion": {
+          "inputChars": 1107780,
+          "inputSha256": "a5fd51374bd3dfeb9e161b8c12787c9b663e93ae0e9d585cd3fe00766501549e",
+          "outputChars": 103883,
+          "outputSha256": "a3f4f20f5fc4d8f81032ddbf85ef9f440c1816eb51611229c70ae4bb7b3328f1"
+        }
+      },
+      "processCpuDeltaSeconds": 0.33450999999999964,
+      "cdpPerformanceDelta": {
+        "LayoutCount": 4,
+        "RecalcStyleCount": 5,
+        "LayoutDuration": 0.006186,
+        "RecalcStyleDuration": 0.000722,
+        "ScriptDuration": 0.025134,
+        "TaskDuration": 0.24506999999999998
+      },
+      "completed": true,
+      "pageErrorCount": 0,
+      "cleanup": {
+        "normalCloseCompleted": true,
+        "exitConfirmed": true,
+        "forcedTerminationRequested": false,
+        "exitCode": 0
+      }
+    },
+    {
+      "sequence": 9,
+      "pair": 5,
+      "positionInPair": 1,
+      "variant": "A",
+      "mode": "rich",
+      "richDOMElementsBeforeEdit": 19722,
+      "hidden": true,
+      "isolatedProfileVerified": true,
+      "isolatedSessionVerified": true,
+      "firstEdit": {
+        "applied": true,
+        "inputMs": 30.099999964237213,
+        "flushMs": 211.19999998807907,
+        "totalMs": 242.19999998807907,
+        "dirty": true,
+        "conversionCost": {
+          "count": 1,
+          "ms": 204.60000002384186
+        },
+        "getValueCost": {
+          "count": 1,
+          "ms": 209.5
+        },
+        "cacheBefore": {
+          "hits": 0,
+          "misses": 1452,
+          "cachedCharacters": 411,
+          "cachedInputCharacters": 382,
+          "cachedOutputCharacters": 29,
+          "maxCharacters": 16777216
+        },
+        "cacheAfter": {
+          "hits": 0,
+          "misses": 1453,
+          "cachedCharacters": 1211663,
+          "cachedInputCharacters": 1107780,
+          "cachedOutputCharacters": 103883,
+          "maxCharacters": 16777216
+        },
+        "cacheMissDelta": 1,
+        "cacheHitDelta": 0,
+        "conversion": {
+          "inputChars": 1107780,
+          "inputSha256": "a5fd51374bd3dfeb9e161b8c12787c9b663e93ae0e9d585cd3fe00766501549e",
+          "outputChars": 103883,
+          "outputSha256": "a3f4f20f5fc4d8f81032ddbf85ef9f440c1816eb51611229c70ae4bb7b3328f1"
+        }
+      },
+      "processCpuDeltaSeconds": 0.3390760000000004,
+      "cdpPerformanceDelta": {
+        "LayoutCount": 4,
+        "RecalcStyleCount": 5,
+        "LayoutDuration": 0.005814,
+        "RecalcStyleDuration": 0.000805,
+        "ScriptDuration": 0.024177,
+        "TaskDuration": 0.249136
+      },
+      "completed": true,
+      "pageErrorCount": 0,
+      "cleanup": {
+        "normalCloseCompleted": true,
+        "exitConfirmed": true,
+        "forcedTerminationRequested": false,
+        "exitCode": 0
+      }
+    },
+    {
+      "sequence": 10,
+      "pair": 5,
+      "positionInPair": 2,
+      "variant": "B",
+      "mode": "rich",
+      "richDOMElementsBeforeEdit": 19722,
+      "hidden": true,
+      "isolatedProfileVerified": true,
+      "isolatedSessionVerified": true,
+      "firstEdit": {
+        "applied": true,
+        "inputMs": 27.600000023841858,
+        "flushMs": 208.80000001192093,
+        "totalMs": 237.4000000357628,
+        "dirty": true,
+        "conversionCost": {
+          "count": 1,
+          "ms": 199
+        },
+        "getValueCost": {
+          "count": 1,
+          "ms": 206.0999999642372
+        },
+        "cacheBefore": {
+          "hits": 0,
+          "misses": 1452,
+          "cachedCharacters": 411,
+          "cachedInputCharacters": 382,
+          "cachedOutputCharacters": 29,
+          "maxCharacters": 16777216
+        },
+        "cacheAfter": {
+          "hits": 0,
+          "misses": 1453,
+          "cachedCharacters": 1211663,
+          "cachedInputCharacters": 1107780,
+          "cachedOutputCharacters": 103883,
+          "maxCharacters": 16777216
+        },
+        "cacheMissDelta": 1,
+        "cacheHitDelta": 0,
+        "conversion": {
+          "inputChars": 1107780,
+          "inputSha256": "a5fd51374bd3dfeb9e161b8c12787c9b663e93ae0e9d585cd3fe00766501549e",
+          "outputChars": 103883,
+          "outputSha256": "a3f4f20f5fc4d8f81032ddbf85ef9f440c1816eb51611229c70ae4bb7b3328f1"
+        }
+      },
+      "processCpuDeltaSeconds": 0.32893500000000003,
+      "cdpPerformanceDelta": {
+        "LayoutCount": 4,
+        "RecalcStyleCount": 5,
+        "LayoutDuration": 0.005199,
+        "RecalcStyleDuration": 0.001069,
+        "ScriptDuration": 0.022579,
+        "TaskDuration": 0.24544400000000002
+      },
+      "completed": true,
+      "pageErrorCount": 0,
+      "cleanup": {
+        "normalCloseCompleted": true,
+        "exitConfirmed": true,
+        "forcedTerminationRequested": false,
+        "exitCode": 0
+      }
+    },
+    {
+      "sequence": 11,
+      "pair": 6,
+      "positionInPair": 1,
+      "variant": "B",
+      "mode": "rich",
+      "richDOMElementsBeforeEdit": 19722,
+      "hidden": true,
+      "isolatedProfileVerified": true,
+      "isolatedSessionVerified": true,
+      "firstEdit": {
+        "applied": true,
+        "inputMs": 29.80000001192093,
+        "flushMs": 216,
+        "totalMs": 246.89999997615814,
+        "dirty": true,
+        "conversionCost": {
+          "count": 1,
+          "ms": 207.80000001192093
+        },
+        "getValueCost": {
+          "count": 1,
+          "ms": 213.19999998807907
+        },
+        "cacheBefore": {
+          "hits": 0,
+          "misses": 1452,
+          "cachedCharacters": 411,
+          "cachedInputCharacters": 382,
+          "cachedOutputCharacters": 29,
+          "maxCharacters": 16777216
+        },
+        "cacheAfter": {
+          "hits": 0,
+          "misses": 1453,
+          "cachedCharacters": 1211663,
+          "cachedInputCharacters": 1107780,
+          "cachedOutputCharacters": 103883,
+          "maxCharacters": 16777216
+        },
+        "cacheMissDelta": 1,
+        "cacheHitDelta": 0,
+        "conversion": {
+          "inputChars": 1107780,
+          "inputSha256": "a5fd51374bd3dfeb9e161b8c12787c9b663e93ae0e9d585cd3fe00766501549e",
+          "outputChars": 103883,
+          "outputSha256": "a3f4f20f5fc4d8f81032ddbf85ef9f440c1816eb51611229c70ae4bb7b3328f1"
+        }
+      },
+      "processCpuDeltaSeconds": 0.33955100000000027,
+      "cdpPerformanceDelta": {
+        "LayoutCount": 4,
+        "RecalcStyleCount": 5,
+        "LayoutDuration": 0.005694,
+        "RecalcStyleDuration": 0.000848,
+        "ScriptDuration": 0.024263,
+        "TaskDuration": 0.253576
+      },
+      "completed": true,
+      "pageErrorCount": 0,
+      "cleanup": {
+        "normalCloseCompleted": true,
+        "exitConfirmed": true,
+        "forcedTerminationRequested": false,
+        "exitCode": 0
+      }
+    },
+    {
+      "sequence": 12,
+      "pair": 6,
+      "positionInPair": 2,
+      "variant": "A",
+      "mode": "rich",
+      "richDOMElementsBeforeEdit": 19722,
+      "hidden": true,
+      "isolatedProfileVerified": true,
+      "isolatedSessionVerified": true,
+      "firstEdit": {
+        "applied": true,
+        "inputMs": 29.100000023841858,
+        "flushMs": 210.19999998807907,
+        "totalMs": 240.10000002384186,
+        "dirty": true,
+        "conversionCost": {
+          "count": 1,
+          "ms": 202.80000001192093
+        },
+        "getValueCost": {
+          "count": 1,
+          "ms": 208.19999998807907
+        },
+        "cacheBefore": {
+          "hits": 0,
+          "misses": 1452,
+          "cachedCharacters": 411,
+          "cachedInputCharacters": 382,
+          "cachedOutputCharacters": 29,
+          "maxCharacters": 16777216
+        },
+        "cacheAfter": {
+          "hits": 0,
+          "misses": 1453,
+          "cachedCharacters": 1211663,
+          "cachedInputCharacters": 1107780,
+          "cachedOutputCharacters": 103883,
+          "maxCharacters": 16777216
+        },
+        "cacheMissDelta": 1,
+        "cacheHitDelta": 0,
+        "conversion": {
+          "inputChars": 1107780,
+          "inputSha256": "a5fd51374bd3dfeb9e161b8c12787c9b663e93ae0e9d585cd3fe00766501549e",
+          "outputChars": 103883,
+          "outputSha256": "a3f4f20f5fc4d8f81032ddbf85ef9f440c1816eb51611229c70ae4bb7b3328f1"
+        }
+      },
+      "processCpuDeltaSeconds": 0.33219100000000035,
+      "cdpPerformanceDelta": {
+        "LayoutCount": 4,
+        "RecalcStyleCount": 5,
+        "LayoutDuration": 0.005603,
+        "RecalcStyleDuration": 0.000726,
+        "ScriptDuration": 0.02339,
+        "TaskDuration": 0.246571
+      },
+      "completed": true,
+      "pageErrorCount": 0,
+      "cleanup": {
+        "normalCloseCompleted": true,
+        "exitConfirmed": true,
+        "forcedTerminationRequested": false,
+        "exitCode": 0
+      }
+    }
+  ],
+  "summary": {
+    "A": {
+      "firstEditMs": {
+        "count": 6,
+        "median": 242.59999999403954,
+        "mean": 242.41666667660078,
+        "min": 236.69999998807907,
+        "max": 248.60000002384186,
+        "sampleStandardDeviation": 3.9716075779278177
+      },
+      "serializerMs": {
+        "count": 6,
+        "median": 205.65000000596046,
+        "mean": 205.08333333333334,
+        "min": 197,
+        "max": 211.30000001192093,
+        "sampleStandardDeviation": 4.922363927012123
+      },
+      "processCpuDeltaSeconds": {
+        "count": 6,
+        "median": 0.3362584999999999,
+        "mean": 0.3363555000000001,
+        "min": 0.33219100000000035,
+        "max": 0.33994100000000005,
+        "sampleStandardDeviation": 0.0030830526917327143
+      }
+    },
+    "B": {
+      "firstEditMs": {
+        "count": 6,
+        "median": 244.35000002384186,
+        "mean": 244.10000000397363,
+        "min": 237.4000000357628,
+        "max": 253.0999999642372,
+        "sampleStandardDeviation": 5.853887576087808
+      },
+      "serializerMs": {
+        "count": 6,
+        "median": 207.50000002980232,
+        "mean": 207.0333333412806,
+        "min": 199,
+        "max": 215.5,
+        "sampleStandardDeviation": 5.813318048521422
+      },
+      "processCpuDeltaSeconds": {
+        "count": 6,
+        "median": 0.3367115000000003,
+        "mean": 0.3360746666666666,
+        "min": 0.32893500000000003,
+        "max": 0.3450569999999996,
+        "sampleStandardDeviation": 0.0064358992119722715
+      }
+    },
+    "firstEditMedianChangePercent": 0.7213520320879407,
+    "serializerMedianChangePercent": 0.899586687959264,
+    "pairedDeltas": [
+      {
+        "pair": 1,
+        "order": [
+          "A",
+          "B"
+        ],
+        "totalDelta": 9.199999928474426,
+        "serializerDelta": 8.800000011920929
+      },
+      {
+        "pair": 2,
+        "order": [
+          "B",
+          "A"
+        ],
+        "totalDelta": 3.100000023841858,
+        "serializerDelta": 2.200000047683716
+      },
+      {
+        "pair": 3,
+        "order": [
+          "A",
+          "B"
+        ],
+        "totalDelta": -6,
+        "serializerDelta": -4.099999964237213
+      },
+      {
+        "pair": 4,
+        "order": [
+          "B",
+          "A"
+        ],
+        "totalDelta": 1.800000011920929,
+        "serializerDelta": 5.399999976158142
+      },
+      {
+        "pair": 5,
+        "order": [
+          "A",
+          "B"
+        ],
+        "totalDelta": -4.799999952316284,
+        "serializerDelta": -5.600000023841858
+      },
+      {
+        "pair": 6,
+        "order": [
+          "B",
+          "A"
+        ],
+        "totalDelta": 6.799999952316284,
+        "serializerDelta": 5
+      }
+    ],
+    "slowerBPairs": 4,
+    "fasterBPairs": 2
+  },
+  "diagnostics": {
+    "notPartOfTimingComparison": true,
+    "initialRuns": [
+      {
+        "variant": "A",
+        "completed": true,
+        "firstEditConversionCallsAtMeasuredReturn": 1,
+        "lateEvidenceConversionCount": 1,
+        "parserCounts": {
+          "entries": 0,
+          "suffixCalls": 0,
+          "suffixBytes": 0,
+          "guardCalls": 0,
+          "guardBytes": 0
+        },
+        "failure": null,
+        "cleanup": {
+          "normalCloseCompleted": true,
+          "exitConfirmed": true,
+          "forcedTerminationRequested": false,
+          "exitCode": 0
+        }
+      },
+      {
+        "variant": "B",
+        "completed": false,
+        "firstEditConversionCallsAtMeasuredReturn": 1,
+        "lateEvidenceConversionCount": 1453,
+        "parserCounts": {
+          "entries": 0,
+          "suffixCalls": 0,
+          "suffixBytes": 0,
+          "guardCalls": 0,
+          "guardBytes": 0
+        },
+        "failure": {
+          "type": "AssertionError",
+          "actualConversionCount": 1453,
+          "expectedConversionCount": 1,
+          "stage": "Post-measure conversion evidence collection",
+          "explanation": "Mutable instrumentation evidence was collected after Profiler stop and controller IPC; later asynchronous conversions had appended to the array. The original failure is retained and is not counted as a completed diagnostic."
+        },
+        "cleanup": {
+          "normalCloseCompleted": true,
+          "exitConfirmed": true,
+          "forcedTerminationRequested": false,
+          "exitCode": 0
+        }
+      }
+    ],
+    "correction": "Freeze conversion input/output and scan counters at the measured action boundary, before subsequent controller IPC; application timers and product code were unchanged. Two corrected diagnostic runs completed. Original diagnostic failure remains retained.",
+    "correctedRuns": [
+      {
+        "variant": "A",
+        "completed": true,
+        "conversion": {
+          "inputChars": 1107780,
+          "inputSha256": "a5fd51374bd3dfeb9e161b8c12787c9b663e93ae0e9d585cd3fe00766501549e",
+          "outputChars": 103883,
+          "outputSha256": "a3f4f20f5fc4d8f81032ddbf85ef9f440c1816eb51611229c70ae4bb7b3328f1"
+        },
+        "firstEditCounts": {
+          "entries": 0,
+          "suffixCalls": 0,
+          "suffixBytes": 0,
+          "guardCalls": 0,
+          "guardBytes": 0
+        },
+        "positiveControl": {
+          "counts": {
+            "entries": 1,
+            "suffixCalls": 58,
+            "suffixBytes": 1885,
+            "guardCalls": 0,
+            "guardBytes": 0
+          },
+          "html": "<p>Plain paragraph without colon repeated words and final token.</p>\n"
+        },
+        "cleanup": {
+          "normalCloseCompleted": true,
+          "exitConfirmed": true,
+          "forcedTerminationRequested": false,
+          "exitCode": 0
+        }
+      },
+      {
+        "variant": "B",
+        "completed": true,
+        "conversion": {
+          "inputChars": 1107780,
+          "inputSha256": "a5fd51374bd3dfeb9e161b8c12787c9b663e93ae0e9d585cd3fe00766501549e",
+          "outputChars": 103883,
+          "outputSha256": "a3f4f20f5fc4d8f81032ddbf85ef9f440c1816eb51611229c70ae4bb7b3328f1"
+        },
+        "firstEditCounts": {
+          "entries": 0,
+          "suffixCalls": 0,
+          "suffixBytes": 0,
+          "guardCalls": 0,
+          "guardBytes": 0
+        },
+        "positiveControl": {
+          "counts": {
+            "entries": 1,
+            "suffixCalls": 0,
+            "suffixBytes": 0,
+            "guardCalls": 1,
+            "guardBytes": 61
+          },
+          "html": "<p>Plain paragraph without colon repeated words and final token.</p>\n"
+        },
+        "cleanup": {
+          "normalCloseCompleted": true,
+          "exitConfirmed": true,
+          "forcedTerminationRequested": false,
+          "exitCode": 0
+        }
+      }
+    ],
+    "positiveControl": "After first-edit profiling, create a separate Lute engine, explicitly enable GFM auto-link, and convert the same 61-byte colon-free synthetic text. A scans 58 suffixes/1885 suffix bytes; B performs one 61-byte guard and no suffix scans. Both HTML outputs match, proving the counters are live.",
+    "cpuProfileAttribution": [
+      {
+        "variant": "A",
+        "serializerStackSampleMs": 205.001,
+        "htmlParserPercent": 51.148530982775725,
+        "adjustVditorDOMPercent": 19.713562372866473,
+        "genASTByVditorIRDOMPercent": 9.06288262008478
+      },
+      {
+        "variant": "B",
+        "serializerStackSampleMs": 204.74399999999997,
+        "htmlParserPercent": 52.19640135974684,
+        "adjustVditorDOMPercent": 18.49871058492557,
+        "genASTByVditorIRDOMPercent": 10.913628726604935
+      }
+    ],
+    "cpuAttributionBoundary": "One corrected profile per variant at 1ms nominal sampling. Inclusive percentages are of sampled stacks beneath the serializer wrapper, excluding GC/root samples without that stack. They are diagnostic attribution, not a wall-time decomposition or a speed comparison. Minified function names repeat; attribution uses source position and stack ancestry.",
+    "sourceLocations": [
+      {
+        "method": "HTML parser parse HE",
+        "file": "src/ui/vendor/vditor/dist/js/lute/lute.min.js",
+        "line": 57,
+        "column": 127557
+      },
+      {
+        "method": "adjustVditorDOM BV",
+        "file": "src/ui/vendor/vditor/dist/js/lute/lute.min.js",
+        "line": 76,
+        "column": 11086
+      },
+      {
+        "method": "genASTByVditorIRDOM DX",
+        "file": "src/ui/vendor/vditor/dist/js/lute/lute.min.js",
+        "line": 76,
+        "column": 101190
+      },
+      {
+        "method": "VditorIRDOM2Md DU",
+        "file": "src/ui/vendor/vditor/dist/js/lute/lute.min.js",
+        "line": 76,
+        "column": 98696
+      }
+    ]
+  },
+  "outcome": {
+    "directGuardWorkDuringFirstEdit": false,
+    "interpretation": "The prior separate-time +6.2% observation is not evidence that the new guard causes dense first-edit regression. This single-variable test observed +0.72% total and +0.90% serializer median differences with mixed pair directions. Validated counters show the changed parser branch was not entered during this first edit. Small differences may reflect run variation or indirect effects; zero regression is not proven.",
+    "decision": "Keep the current colon-free export patch. No application, dependency, vendor, version, or dist change was made by this investigation.",
+    "sourceAndPackagedArtifactHashesUnchanged": true,
+    "allOwnedTestProcessesExitedNormally": true
+  }
+}

@@ -1,0 +1,15 @@
+const assert=require('node:assert/strict'),vm=require('node:vm');
+const {pasteGuard,adapt}=require('./adapt-ui');const fs=require('node:fs');
+const child={closest:()=>null},other={},source={readOnly:false,contains:()=>false,getAttribute:()=>null},rich={contains:x=>x===child,getAttribute:()=> 'true'};
+const context={operation:false,sourceMode:false,editor:{vditor:{ir:{element:rich}}},$:()=>source,document:{hasFocus:()=>true,querySelector:()=>null,activeElement:rich}};vm.createContext(context);vm.runInContext(pasteGuard,context);
+const test=target=>context.prototypeImagePasteAllowed({target});assert.equal(test(child),true);assert.equal(test(other),false);
+context.document.activeElement=other;assert.equal(test(child),false);context.document.activeElement=rich;
+context.operation=true;assert.equal(test(child),false);context.operation=false;
+context.document.hasFocus=()=>false;assert.equal(test(child),false);context.document.hasFocus=()=>true;
+context.document.querySelector=()=>({});assert.equal(test(child),false);context.document.querySelector=()=>null;
+child.closest=()=>({});assert.equal(test(child),false);child.closest=()=>null;
+context.sourceMode=true;context.document.activeElement=source;assert.equal(test(source),true);assert.equal(test(child),false);
+source.readOnly=true;assert.equal(test(source),false);source.readOnly=false;
+context.document.activeElement=rich;assert.equal(test(source),false);
+const renderer=fs.readFileSync('src/ui/renderer.js','utf8');new vm.Script(adapt(renderer));assert.throws(()=>adapt(renderer.replace("run(()=>imageFiles(files));}","run(()=>imageFiles(files)); /* changed */}")),/contract changed/);
+console.log('Paste focus guard: 11 state checks and adapter fail-closed check passed.');

@@ -1,0 +1,134 @@
+{
+  "name": "mddoc",
+  "version": "0.3.38",
+  "description": "Offline portable Markdown studio for Windows",
+  "main": "src/main.js",
+  "author": "MdDoc contributors",
+  "license": "MIT",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test test/*.test.js",
+    "build": "node scripts/build.js",
+    "pack": "node scripts/pack.js",
+    "test:integration": "node scripts/integration.js",
+    "test:smoke": "node scripts/smoke.js",
+    "test:layout": "node scripts/layout-check.js",
+    "test:tables": "node scripts/table-layout-check.js",
+    "test:toolbar": "node scripts/toolbar-layout-check.js",
+    "test:line-status": "node scripts/line-status-check.js",
+    "test:first-batch": "node scripts/first-batch-check.js",
+    "test:palette": "node test/command-palette.electron.js",
+    "test:search": "node test/document-search.electron.js",
+    "test:search-close": "node test/search-close-viewport.electron.js",
+    "test:performance": "node scripts/performance-check.js",
+    "test:first-batch-visual": "node scripts/first-batch-visual.js",
+    "test:help": "node test/help.electron.js",
+    "test:resources": "node scripts/resource-check.js",
+    "test:performance-budget": "node test/performance-budget.electron.js",
+    "test:help-layout": "node scripts/help-layout-check.js",
+    "test:tabs-undo": "node scripts/tabs-undo-check.js",
+    "test:search-history": "node scripts/search-history-check.js",
+    "test:viewport-layout": "node scripts/viewport-layout-check.js",
+    "test:viewport-restoration": "node scripts/viewport-layout-check.js --view-restoration-only",
+    "test:rich-performance": "node scripts/rich-performance-check.js",
+    "test:code-boundary": "node scripts/code-boundary-regression-check.js",
+    "test:code-boundary-dense": "node scripts/code-boundary-regression-check.js --dense",
+    "test:diagram-status": "node scripts/diagram-status-check.js",
+    "test:diagram-insertion": "node scripts/diagram-insertion-check.js",
+    "test:compact-tables": "node scripts/compact-table-check.js",
+    "test:large-image-exports": "node scripts/large-image-export-check.js",
+    "test:unified-toolbar": "node scripts/unified-toolbar-check.js",
+    "test:outline-navigation": "node scripts/outline-navigation-check.js",
+    "test:document-drop": "node test/document-drop.electron.js",
+    "test:document-bar": "node scripts/document-bar-check.js",
+    "test:lazy-mermaid": "node scripts/lazy-mermaid-check.js",
+    "test:callout": "node scripts/callout-check.js",
+    "test:callout-editor": "node test/callout-editor.electron.js",
+    "test:code-copy": "node scripts/code-copy-check.js",
+    "test:code-copy-dense": "node scripts/code-copy-check.js --dense",
+    "test:copy-document": "node scripts/copy-document-check.js",
+    "test:callout-images": "node scripts/callout-image-check.js",
+    "test:composition": "node test/renderer-composition.electron.js",
+    "test:long-paragraph-exports": "node scripts/long-paragraph-export-check.js",
+    "test:performance-baseline": "node scripts/performance-baseline.js",
+    "test:scheme-url-export": "node scripts/scheme-url-export-check.js",
+    "test:open-shortcut": "node scripts/open-shortcut-check.js",
+    "test:txt": "node test/txt-raw.electron.js",
+    "test:txt-recovery": "node test/txt-recovery.electron.js",
+    "test:external-refresh": "node test/external-refresh.electron.js",
+    "test:external-recovery": "node test/external-recovery.electron.js",
+    "test:external-reservation": "node test/external-reservation.electron.js",
+    "test:code-raw": "node test/code-raw.electron.js",
+    "test:local-link": "node test/local-link.electron.js",
+    "test:second-instance": "node test/second-instance.electron.js",
+    "test:saved-baseline": "node test/saved-units-reuse.electron.js",
+    "test:source-return-search": "node test/source-return-search.electron.js"
+  },
+  "build": {
+    "appId": "local.mddoc.editor",
+    "productName": "MdDoc",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "src/**/*",
+      "package.json",
+      "!node_modules/vditor/**",
+      "!node_modules/dompurify/**",
+      "!node_modules/**/*.map",
+      "!node_modules/**/*.d.ts",
+      "!node_modules/**/*.d.cts",
+      "!node_modules/**/*.d.mts",
+      "!node_modules/docx/dist/index.umd.cjs",
+      "!node_modules/docx/dist/index.iife.js",
+      "!node_modules/docx/dist/index.mjs",
+      "!node_modules/jszip/dist/**",
+      "!node_modules/pako/dist/**",
+      "!node_modules/xml-js/dist/**",
+      "!node_modules/markdown-it/dist/markdown-it.js",
+      "!node_modules/markdown-it/dist/markdown-it.min.js",
+      "!src/ui/vendor/vditor/dist/index.js",
+      "!src/ui/vendor/vditor/dist/method.js",
+      "!src/ui/vendor/help-data.json"
+    ],
+    "win": {
+      "target": [
+        "dir",
+        "zip"
+      ],
+      "icon": "src/ui/icon.ico",
+      "signExecutable": false
+    },
+    "artifactName": "MdDoc-${version}-Windows-x64.zip",
+    "extraFiles": [
+      {
+        "from": "README.md",
+        "to": "README.md"
+      },
+      {
+        "from": "LICENSE",
+        "to": "LICENSE"
+      },
+      {
+        "from": "THIRD-PARTY-NOTICES.txt",
+        "to": "THIRD-PARTY-NOTICES.txt"
+      },
+      {
+        "from": "CHANGELOG.md",
+        "to": "CHANGELOG.md"
+      }
+    ]
+  },
+  "dependencies": {
+    "docx": "9.5.1",
+    "dompurify": "3.4.17",
+    "htmlparser2": "12.0.0",
+    "markdown-it": "14.3.3",
+    "vditor": "4.0.1"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.57.0",
+    "electron": "45.2.3",
+    "electron-builder": "26.18.0"
+  }
+}

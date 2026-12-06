@@ -1,0 +1,40 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
+const main=fs.readFileSync(path.join(__dirname,'../src/main.js'),'utf8');
+const start=main.indexOf('// Export pages stay in memory'),end=main.indexOf('\nfunction menu(){',start);
+assert(start>=0&&end>start,'Export transport must remain testable without launching user data');
+function fixture(mode={}){
+ const events={},writes=[],windows=[],createdSessions=[];
+ const s={webRequest:{onBeforeRequest(callback){s.beforeRequest=callback;}},protocol:{handle(scheme,handler){assert.equal(scheme,'mddoc');s.handler=handler;}},setPermissionRequestHandler(){},setPermissionCheckHandler(){}};
+ let serial=0;
+ class BrowserWindow{
+  constructor(options){this.options=options;this.destroyed=false;this.webContents={id:++serial,session:s,setWindowOpenHandler(handler){this.openHandler=handler;},on(event,handler){events[event]=handler;},executeJavaScript:async code=>code.includes('scrollHeight')?(mode.height||400):undefined,printToPDF:async()=>{if(mode.print)throw Error('print failed');return Buffer.from('PDF');},capturePage:async()=>{if(mode.capture)throw Error('capture failed');return {toPNG:()=>Buffer.from('PNG')};}};windows.push(this);}
+  async loadURL(url){this.url=url;if(mode.load)throw Error('load failed');const response=s.handler({url,method:'GET'});assert.equal(response.status,200);this.html=await response.text();this.headers=response.headers;}
+  setContentSize(){}
+  isDestroyed(){return this.destroyed;}
+  destroy(){this.destroyed=true;}
+ }
+ const context={isRawText:require('../src/document-kind').isRawText,session:{fromPartition(name,options){createdSessions.push({name,options});return s;}},secureSession:()=>{s.secured=(s.secured||0)+1;},BrowserWindow,dialog:{showSaveDialog:async()=>({canceled:!!mode.canceled,filePath:'result.pdf'})},win:{},path,crypto:{randomUUID:()=>`token-${serial+1}`},atomicWrite:(file,bytes)=>{if(mode.write)throw Error('write failed');writes.push({file,bytes});},Response,Buffer,Error,setTimeout:fn=>fn()};
+ vm.runInNewContext(main.slice(start,end)+'\nglobalThis.api={exportDocument,exportPages,getExportSession};',context);
+ return {api:context.api,s,writes,windows,createdSessions,events,mode};
+}
+const payload={html:'<p>complete content</p><img src="data:image/png;base64,AA==">',css:'p{color:red}'};
+const doc={path:'synthetic.md'};
+test('large export uses a short in-memory capability and revokes the document after success',async()=>{
+ const f=fixture();await f.api.exportDocument('pdf',{...payload,html:payload.html+'x'.repeat(3*1024*1024)},doc);
+ assert.equal(f.windows.length,1);const w=f.windows[0];assert(w.url.startsWith('mddoc://export/'));assert(w.url.length<100);assert(w.html.length>3*1024*1024);assert.equal(w.headers.get('cache-control'),'no-store');assert.match(w.headers.get('content-security-policy'),/script-src 'none'/);assert.equal(f.api.exportPages.size,0);assert(w.destroyed);assert.equal(f.s.handler({url:w.url,method:'GET'}).status,403);
+ for(const key of ['sandbox','contextIsolation','webSecurity'])assert.equal(w.options.webPreferences[key],true);assert.equal(w.options.webPreferences.nodeIntegration,false);assert.equal(w.options.webPreferences.preload,undefined);assert.equal(w.webContents.openHandler().action,'deny');let prevented=false;f.events['will-navigate']({preventDefault(){prevented=true;}});assert(prevented);
+});
+test('export session exposes exactly an active main-frame capability to its owning web contents',()=>{
+ const f=fixture();f.api.getExportSession();const url='mddoc://export/active',entry={html:'private synthetic bytes',csp:"script-src 'none'",webContentsId:42};f.api.exportPages.set(url,entry);
+ const allowed=details=>{let answer;f.s.beforeRequest({url,method:'GET',resourceType:'mainFrame',webContentsId:42,...details},result=>answer=!result.cancel);return answer;};
+ assert.equal(allowed({}),true);for(const details of [{method:'POST'},{resourceType:'subFrame'},{resourceType:'image'},{webContentsId:43},{url:url+'?other'},{url:url+'/../active'},{url:'mddoc://app/icon.png'},{url:'mddoc://doc/123/p.png'},{url:'file:///C:/Windows/win.ini'},{url:'https://example.invalid/tracker'},{url:'blob:mddoc://export/123'},{url:'data:text/html,hello'}])assert.equal(allowed(details),false,JSON.stringify(details));
+ assert(allowed({url:'data:image/png;base64,AA==',resourceType:'image'}));assert(allowed({url:'data:font/woff2;base64,AA==',resourceType:'font'}));
+ assert.equal(f.s.handler({url,method:'POST'}).status,403);assert.equal(f.s.handler({url:url+'?other',method:'GET'}).status,403);assert.equal(f.s.handler({url,method:'GET'}).status,200);
+ f.api.exportPages.delete(url);assert.equal(allowed({}),false);assert.equal(f.s.handler({url,method:'GET'}).status,403);
+});
+test('all export failures and cancel paths release document bytes and windows; retries reuse only session',async()=>{
+ for(const mode of [{load:true},{print:true},{capture:true},{write:true},{height:17001}]){const f=fixture(mode),kind=mode.capture||mode.height?'png':'pdf';await assert.rejects(f.api.exportDocument(kind,payload,doc));assert.equal(f.api.exportPages.size,0,JSON.stringify(mode));assert(f.windows[0].destroyed);Object.keys(mode).forEach(k=>delete mode[k]);await f.api.exportDocument('pdf',payload,doc);assert.equal(f.api.exportPages.size,0);assert(f.windows[1].destroyed);assert.equal(f.createdSessions.length,1);assert.equal(f.s.secured,1);assert.equal(f.createdSessions[0].name,'export');assert.equal(f.createdSessions[0].options.cache,false);}
+ const canceled=fixture({canceled:true});assert.equal(await canceled.api.exportDocument('pdf',payload,doc),null);assert.equal(canceled.api.exportPages.size,0);assert.equal(canceled.windows.length,0);assert.equal(canceled.createdSessions.length,0);assert.equal(canceled.writes.length,0);
+});
+test('HTML exports still produce a standalone document without creating an export renderer',async()=>{const f=fixture();await f.api.exportDocument('html',payload,doc);assert.equal(f.windows.length,0);assert.equal(f.createdSessions.length,0);assert.match(f.writes[0].bytes,/complete content/);assert.match(f.writes[0].bytes,/data:image\/png/);assert.match(f.writes[0].bytes,/script-src 'none'/);});

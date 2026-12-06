@@ -1,0 +1,216 @@
+{
+  "recordedDate": "2026-11-10",
+  "baselineCommit": "9ce4c629f9c35e38db8785c8a5c845ae2c1d2cee",
+  "candidate": {
+    "checks": [
+      "Real delayed onInput/flush callback performs zero reference parses without callouts",
+      "First inserted callout lazily resolves an existing global reference",
+      "Deleting the final callout releases cached source and suffix",
+      "Changing definitions while no callout exists then reinserting uses current reference",
+      "Reference updates and undo/redo keep current preview links",
+      "Cross-tab switches do not reuse another document reference context",
+      "No renderer errors"
+    ],
+    "benchmark": [
+      {
+        "size": 102400,
+        "utf16": 102444,
+        "round": 0,
+        "warmup": true,
+        "parseMs": 3.4000000059604645,
+        "guardedRefreshMs": 0,
+        "cacheReleased": true,
+        "suffix": "[REF]: <https://example.invalid/reference>"
+      },
+      {
+        "size": 102400,
+        "utf16": 102444,
+        "round": 1,
+        "warmup": false,
+        "parseMs": 1.7999999821186066,
+        "guardedRefreshMs": 0,
+        "cacheReleased": true,
+        "suffix": "[REF]: <https://example.invalid/reference>"
+      },
+      {
+        "size": 102400,
+        "utf16": 102444,
+        "round": 2,
+        "warmup": false,
+        "parseMs": 2.2000000178813934,
+        "guardedRefreshMs": 0.09999999403953552,
+        "cacheReleased": true,
+        "suffix": "[REF]: <https://example.invalid/reference>"
+      },
+      {
+        "size": 102400,
+        "utf16": 102444,
+        "round": 3,
+        "warmup": false,
+        "parseMs": 1.5,
+        "guardedRefreshMs": 0,
+        "cacheReleased": true,
+        "suffix": "[REF]: <https://example.invalid/reference>"
+      },
+      {
+        "size": 1048576,
+        "utf16": 1048620,
+        "round": 0,
+        "warmup": true,
+        "parseMs": 12.400000005960464,
+        "guardedRefreshMs": 0.09999999403953552,
+        "cacheReleased": true,
+        "suffix": "[REF]: <https://example.invalid/reference>"
+      },
+      {
+        "size": 1048576,
+        "utf16": 1048620,
+        "round": 1,
+        "warmup": false,
+        "parseMs": 15.5,
+        "guardedRefreshMs": 0.09999999403953552,
+        "cacheReleased": true,
+        "suffix": "[REF]: <https://example.invalid/reference>"
+      },
+      {
+        "size": 1048576,
+        "utf16": 1048620,
+        "round": 2,
+        "warmup": false,
+        "parseMs": 16.400000005960464,
+        "guardedRefreshMs": 0.09999999403953552,
+        "cacheReleased": true,
+        "suffix": "[REF]: <https://example.invalid/reference>"
+      },
+      {
+        "size": 1048576,
+        "utf16": 1048620,
+        "round": 3,
+        "warmup": false,
+        "parseMs": 11.399999976158142,
+        "guardedRefreshMs": 0.10000002384185791,
+        "cacheReleased": true,
+        "suffix": "[REF]: <https://example.invalid/reference>"
+      }
+    ],
+    "methodology": "Hidden Electron with isolated synthetic profile, background throttling disabled. Functional edits use scripted input and existing edit/history/tab APIs, not real keyboard latency. Parse benchmark uses one recorded warm-up and three measured rounds per size, explicitly invalidates the single-entry cache, and runs the existing parser followed by the guarded refresh helper on identical public text. No rich DOM hydration in benchmark. Fixed order, OS cache uncontrolled. Times are wall time; nested costs are not additive. No startup, CPU, memory, whole-editor or packaged claim.",
+    "electron": "45.2.3",
+    "rendererSha256": "50224dd6b416657909af63bf46c93b2de4da2306d5a1dcb2492d7139c7b1039d",
+    "errors": [],
+    "noCallout": {
+      "utf16": 33659,
+      "calls": 0,
+      "blocks": 0,
+      "source": null,
+      "suffix": ""
+    }
+  },
+  "fixture": {
+    "parserUnit": "Ordinary paragraph with [link][ref] and **bold**.\n\n",
+    "parserFormula": "unit.repeat(Math.ceil(size/unit.length)).slice(0,size)+'\\n\\n[ref]: https://example.invalid/reference\\n'+round",
+    "inputUnit": "Ordinary [link][ref] text.\n\n",
+    "inputFormula": "'# Small fixture\\n\\n'+unit.repeat(1200)+'\\n[ref]: https://example.invalid/reference\\n'"
+  },
+  "baselineMicro": {
+    "methodology": "Hidden Electron 45.2.3; isolated profile; default background throttling (not explicitly changed); synthetic parse only, no DOM hydration or actual keyboard. One recorded warm-up, three measured rounds, cache invalidated each time. No CPU, memory, startup or whole-editor claim.",
+    "rows": [
+      {
+        "size": 102400,
+        "utf16": 102444,
+        "round": 0,
+        "warmup": true,
+        "parseMs": 5.800000011920929,
+        "gateMs": 0,
+        "gate": false,
+        "suffix": "[REF]: <https://example.invalid/reference>"
+      },
+      {
+        "size": 102400,
+        "utf16": 102444,
+        "round": 1,
+        "warmup": false,
+        "parseMs": 2.0999999940395355,
+        "gateMs": 0,
+        "gate": false,
+        "suffix": "[REF]: <https://example.invalid/reference>"
+      },
+      {
+        "size": 102400,
+        "utf16": 102444,
+        "round": 2,
+        "warmup": false,
+        "parseMs": 2.5,
+        "gateMs": 0,
+        "gate": false,
+        "suffix": "[REF]: <https://example.invalid/reference>"
+      },
+      {
+        "size": 102400,
+        "utf16": 102444,
+        "round": 3,
+        "warmup": false,
+        "parseMs": 1.100000023841858,
+        "gateMs": 0.09999999403953552,
+        "gate": false,
+        "suffix": "[REF]: <https://example.invalid/reference>"
+      },
+      {
+        "size": 1048576,
+        "utf16": 1048620,
+        "round": 0,
+        "warmup": true,
+        "parseMs": 12,
+        "gateMs": 0.19999998807907104,
+        "gate": false,
+        "suffix": "[REF]: <https://example.invalid/reference>"
+      },
+      {
+        "size": 1048576,
+        "utf16": 1048620,
+        "round": 1,
+        "warmup": false,
+        "parseMs": 9.199999988079071,
+        "gateMs": 0.19999998807907104,
+        "gate": false,
+        "suffix": "[REF]: <https://example.invalid/reference>"
+      },
+      {
+        "size": 1048576,
+        "utf16": 1048620,
+        "round": 2,
+        "warmup": false,
+        "parseMs": 10.100000023841858,
+        "gateMs": 0.09999999403953552,
+        "gate": false,
+        "suffix": "[REF]: <https://example.invalid/reference>"
+      },
+      {
+        "size": 1048576,
+        "utf16": 1048620,
+        "round": 3,
+        "warmup": false,
+        "parseMs": 8.099999994039536,
+        "gateMs": 0.10000002384185791,
+        "gate": false,
+        "suffix": "[REF]: <https://example.invalid/reference>"
+      }
+    ]
+  },
+  "baselineInput": {
+    "utf16": 33658,
+    "sourceMode": false,
+    "calloutBlocks": 0,
+    "containsMarker": false,
+    "calls": [
+      3.5
+    ],
+    "returnMs": 0.30000001192092896
+  },
+  "limitations": [
+    "Baseline input one functional diagnostic, candidate input one functional diagnostic: parse count 1 -> 0, not latency A/B statistics.",
+    "Parser-only benchmark, one warm-up and three measured rounds; fixed parser-before-guard order, no GC or OS cache control.",
+    "No literal :::callout is a necessary fast-path condition; literal inside code/HTML can conservatively retain parsing without a valid callout.",
+    "Initial large repeated-heading rich-DOM diagnostic did not complete and yielded no report; it was stopped via its known diagnostic-owned process tree. Not included as passing performance evidence.",
+    "No startup, CPU, memory, actual typing, visible desktop, clipboard or package measurement."
+  ]
+}

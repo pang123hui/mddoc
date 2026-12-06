@@ -1,0 +1,12 @@
+const fs=require('node:fs'),assert=require('node:assert/strict');
+const read=name=>fs.readFileSync('prototypes/webview2/'+name,'utf8');
+const messages=read('UserMessages.cs');
+for(const match of read('ExportContent.cs').matchAll(/warnings\.Add\("([^"\n]+)"\)/g))assert(messages.includes('['+JSON.stringify(match[1])+']'), 'Unmapped export warning: '+match[1]);
+for(const name of ['Program.cs','HostPersistence.cs','HostRecentDocuments.cs','HostImages.cs','HostDocumentDrop.cs','HostSelectionMenu.cs'])assert(!/\b(?:ex|error|e)\.Message\b/.test(read(name)),name+' leaks raw exception messages');
+for(const name of ['menu-selection.js','bridge.js'])for(const match of read(name).matchAll(/(?:throw Error|reject\(Error|window\.toast\?\.)\('([^']+)'/g))assert(/[\u4e00-\u9fff]/.test(match[1]),name+' has an English-only user message: '+match[1]);
+assert(read('Program.cs').includes('CoreWebView2EnvironmentOptions(null,"zh-CN",null,false'));
+assert(read('HostImages.cs').includes('MessageBoxDefaultButton.Button2'));
+assert(read('HostPersistence.cs').includes('MessageBoxButtons.YesNoCancel'));
+assert(read('Program.cs').includes('MessageBoxButtons.YesNoCancel'));
+assert(read('NativeDialogs.cs').includes('warnings.Select(UserMessages.Text)'));
+console.log('Chinese UI source contracts passed: warnings, exception boundaries, bridge/menu text, runtime language, conservative modal choices.');

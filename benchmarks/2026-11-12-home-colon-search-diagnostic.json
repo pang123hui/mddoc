@@ -1,0 +1,3030 @@
+{
+  "schemaVersion": 1,
+  "recordDate": "2026-11-12",
+  "recordDateMeaning": "Home UTC+08:00 diagnostic and source-validation date; not a release date",
+  "startedAt": "2026-11-11T17:39:28.201Z",
+  "finishedAt": "2026-11-11T18:02:57.571Z",
+  "environment": {
+    "platform": "Windows x64",
+    "node": "v24.16.0",
+    "electron": "45.2.3",
+    "sourceCommitBeforeChanges": "c271394273ed38f05dc9f502e10366a1f980d31c",
+    "baselineAppVersion": "0.3.12",
+    "upstreamLuteSha256": "53b61b051a3dfd9ee5a5010c873233679e139d8e62c49da08b4c2f2c195587cb",
+    "baselineGeneratedLuteSha256": "cc0b11509aaa7cc09df27639537eafaef3b3437958a86cdfc7b44b3644863a4e",
+    "baselineExeSha256": "fc3c01a4c4eceb353162c7696e350b9b92c05a791072af528476f1ce93ddef92",
+    "baselineAsarSha256": "e66478293a9a815b4ca08b71052080e32883380f989dee442804d54994fafd27",
+    "candidateGeneratedLuteSha256": "445a262e2a4cdd51f032e8dbf502aee7a7f00b74bee53f02c1c22d82b2c22abb"
+  },
+  "scope": {
+    "change": "Cache ordinary colon-containing fallback searches within verified intervals; invalidate before URL parsing bodies; retain old no-colon guard and removeWbr adaptation.",
+    "notChanged": [
+      "No dependency update",
+      "No document truncation or artificial segmentation",
+      "No autolink removal or scheme-rule change",
+      "No runtime security relaxation",
+      "PNG 16000-pixel height limit retained",
+      "No package/version/push in this source checkpoint"
+    ],
+    "limits": [
+      "Does not establish global linearity of autolink parsing or all long-paragraph exports.",
+      "Repeated URL-body invalidations can retain quadratic colon-scan work.",
+      "Custom scheme Contains/Index and ASCII validation remain separate quadratic paths.",
+      "VM timing is instrumented mechanism evidence, not packaged performance guarantees.",
+      "One packaged baseline pair and one source regression are not controlled repeated before/after speed statistics.",
+      "VM and host watchdogs are test limits, not product cancel support.",
+      "Hidden synthetic editor checks are not physical keyboard, foreground UI or system IME acceptance."
+    ]
+  },
+  "measurements": {
+    "initialCurrentVm": {
+      "method": "Each invocation limited to 1000ms; IndexByte exact bytes examined derived from first result offset+1 or full remaining length on absence. Timings include counters. Initial guardBytes in this first report records the full requested input span, not actual bytes to first hit.",
+      "report": {
+        "sourceSha": "53b61b051a3dfd9ee5a5010c873233679e139d8e62c49da08b4c2f2c195587cb",
+        "expectedSha256": "53b61b051a3dfd9ee5a5010c873233679e139d8e62c49da08b4c2f2c195587cb",
+        "currentSha": "cc0b11509aaa7cc09df27639537eafaef3b3437958a86cdfc7b44b3644863a4e",
+        "node": "v24.16.0",
+        "timestamp": "2026-11-11T17:39:28.201Z",
+        "boundedVmMs": 1000,
+        "rows": [
+          {
+            "name": "none",
+            "n": 2048,
+            "bytes": 2048,
+            "elapsedMs": 8.152299999999997,
+            "stats": {
+              "nodes": 1,
+              "guardCalls": 1,
+              "guardBytes": 2048,
+              "searchEntries": 2045,
+              "suffixCalls": 0,
+              "scannedBytes": 0,
+              "backwardEntries": 0
+            },
+            "outputSha": "8a905367552cd6be53b5fcd62a4cc61e921f32c41ca9fd70ab22e4db8bb930f6"
+          },
+          {
+            "name": "none",
+            "n": 4096,
+            "bytes": 4096,
+            "elapsedMs": 2.8625999999999863,
+            "stats": {
+              "nodes": 1,
+              "guardCalls": 1,
+              "guardBytes": 4096,
+              "searchEntries": 4093,
+              "suffixCalls": 0,
+              "scannedBytes": 0,
+              "backwardEntries": 0
+            },
+            "outputSha": "e55721f05cbc1eeb1e90281472322d29d82766cd7c6df8a4e3d6db815613f6c3"
+          },
+          {
+            "name": "none",
+            "n": 8192,
+            "bytes": 8192,
+            "elapsedMs": 3.2416999999999803,
+            "stats": {
+              "nodes": 1,
+              "guardCalls": 1,
+              "guardBytes": 8192,
+              "searchEntries": 8189,
+              "suffixCalls": 0,
+              "scannedBytes": 0,
+              "backwardEntries": 0
+            },
+            "outputSha": "1ff94ecbbac144898dd7ef3e7a345cb469a3874b51964958d25512049ced1877"
+          },
+          {
+            "name": "none",
+            "n": 16384,
+            "bytes": 16384,
+            "elapsedMs": 5.427099999999996,
+            "stats": {
+              "nodes": 1,
+              "guardCalls": 1,
+              "guardBytes": 16384,
+              "searchEntries": 16381,
+              "suffixCalls": 0,
+              "scannedBytes": 0,
+              "backwardEntries": 0
+            },
+            "outputSha": "38d486e879e1e087fef4b47267d63e4d16ad3a64c49e8326bcee1c47f2f38067"
+          },
+          {
+            "name": "first",
+            "n": 2048,
+            "bytes": 2048,
+            "elapsedMs": 6.753000000000014,
+            "stats": {
+              "nodes": 1,
+              "guardCalls": 1,
+              "guardBytes": 2048,
+              "searchEntries": 2045,
+              "suffixCalls": 2045,
+              "scannedBytes": 2096123,
+              "backwardEntries": 0
+            },
+            "outputSha": "5ccce2ad6610919f0030e517efaaf55bb347ca7eec95ff8a33c4cd1c803397fc"
+          },
+          {
+            "name": "first",
+            "n": 4096,
+            "bytes": 4096,
+            "elapsedMs": 13.961000000000013,
+            "stats": {
+              "nodes": 1,
+              "guardCalls": 1,
+              "guardBytes": 4096,
+              "searchEntries": 4093,
+              "suffixCalls": 4093,
+              "scannedBytes": 8386555,
+              "backwardEntries": 0
+            },
+            "outputSha": "061efbbeb4f7bb21418cd9cd8438ee9d4121520c5e3a28e2c73aeeacdb740bf9"
+          },
+          {
+            "name": "first",
+            "n": 8192,
+            "bytes": 8192,
+            "elapsedMs": 60.51429999999996,
+            "stats": {
+              "nodes": 1,
+              "guardCalls": 1,
+              "guardBytes": 8192,
+              "searchEntries": 8189,
+              "suffixCalls": 8189,
+              "scannedBytes": 33550331,
+              "backwardEntries": 0
+            },
+            "outputSha": "6bf73939efa9629ed30c8afc4cdf9e3a824a18d2be7df3e9ce90606ade33a740"
+          },
+          {
+            "name": "first",
+            "n": 16384,
+            "bytes": 16384,
+            "elapsedMs": 166.5183,
+            "stats": {
+              "nodes": 1,
+              "guardCalls": 1,
+              "guardBytes": 16384,
+              "searchEntries": 16381,
+              "suffixCalls": 16381,
+              "scannedBytes": 134209531,
+              "backwardEntries": 0
+            },
+            "outputSha": "a92eec589b1cdfc858cdbd3ded52cd8dab6d2bbdc9eca03d5bf9ce1c0f22c872"
+          },
+          {
+            "name": "middle",
+            "n": 2048,
+            "bytes": 2048,
+            "elapsedMs": 5.7065000000000055,
+            "stats": {
+              "nodes": 1,
+              "guardCalls": 1,
+              "guardBytes": 2048,
+              "searchEntries": 2045,
+              "suffixCalls": 2045,
+              "scannedBytes": 1049595,
+              "backwardEntries": 0
+            },
+            "outputSha": "3263307ab2e91ac989c538655c215caafa11d7605deb78fc44ac54b17ca76769"
+          },
+          {
+            "name": "middle",
+            "n": 4096,
+            "bytes": 4096,
+            "elapsedMs": 12.849499999999978,
+            "stats": {
+              "nodes": 1,
+              "guardCalls": 1,
+              "guardBytes": 4096,
+              "searchEntries": 4093,
+              "suffixCalls": 4093,
+              "scannedBytes": 4196347,
+              "backwardEntries": 0
+            },
+            "outputSha": "0dd0709c622d0c351716260eb81df4279fd50adb8d0c7aded85fe69036e5e957"
+          },
+          {
+            "name": "middle",
+            "n": 8192,
+            "bytes": 8192,
+            "elapsedMs": 34.85480000000001,
+            "stats": {
+              "nodes": 1,
+              "guardCalls": 1,
+              "guardBytes": 8192,
+              "searchEntries": 8189,
+              "suffixCalls": 8189,
+              "scannedBytes": 16781307,
+              "backwardEntries": 0
+            },
+            "outputSha": "eea6e29091a64b0cbfbce8fe609e6ddc9fd35cc72e152b7a4cfd2818f5ab5678"
+          },
+          {
+            "name": "middle",
+            "n": 16384,
+            "bytes": 16384,
+            "elapsedMs": 95.21190000000007,
+            "stats": {
+              "nodes": 1,
+              "guardCalls": 1,
+              "guardBytes": 16384,
+              "searchEntries": 16381,
+              "suffixCalls": 16381,
+              "scannedBytes": 67117051,
+              "backwardEntries": 0
+            },
+            "outputSha": "f44a036e7092c5c4ab47cfc7e452b7942361e9dcef5b8442c32aaec3e4533922"
+          },
+          {
+            "name": "last",
+            "n": 2048,
+            "bytes": 2048,
+            "elapsedMs": 4.417799999999943,
+            "stats": {
+              "nodes": 1,
+              "guardCalls": 1,
+              "guardBytes": 2048,
+              "searchEntries": 2045,
+              "suffixCalls": 2045,
+              "scannedBytes": 2098170,
+              "backwardEntries": 0
+            },
+            "outputSha": "9dd565b36b0b1ef6fc5ea812af2282ae78afca090cc8ce22d23e170ffa5d6a39"
+          },
+          {
+            "name": "last",
+            "n": 4096,
+            "bytes": 4096,
+            "elapsedMs": 13.487899999999968,
+            "stats": {
+              "nodes": 1,
+              "guardCalls": 1,
+              "guardBytes": 4096,
+              "searchEntries": 4093,
+              "suffixCalls": 4093,
+              "scannedBytes": 8390650,
+              "backwardEntries": 0
+            },
+            "outputSha": "f636a3ee0669d05f5bc198e5a6f06c2e1f25cbdd328681658379e9d654d6470d"
+          },
+          {
+            "name": "last",
+            "n": 8192,
+            "bytes": 8192,
+            "elapsedMs": 47.64530000000002,
+            "stats": {
+              "nodes": 1,
+              "guardCalls": 1,
+              "guardBytes": 8192,
+              "searchEntries": 8189,
+              "suffixCalls": 8189,
+              "scannedBytes": 33558522,
+              "backwardEntries": 0
+            },
+            "outputSha": "874f82e2341bc4af7a082e789b8bd6ffb69ab3793ddd8b326b51cfe57bd3d9e4"
+          },
+          {
+            "name": "last",
+            "n": 16384,
+            "bytes": 16384,
+            "elapsedMs": 169.0254,
+            "stats": {
+              "nodes": 1,
+              "guardCalls": 1,
+              "guardBytes": 16384,
+              "searchEntries": 16381,
+              "suffixCalls": 16381,
+              "scannedBytes": 134225914,
+              "backwardEntries": 0
+            },
+            "outputSha": "e892537e6db26cba43af2915ef520329b997b707cf5dfe65279bcb4ca2f1ee3d"
+          },
+          {
+            "name": "urlEnd",
+            "n": 2048,
+            "bytes": 2072,
+            "elapsedMs": 14.868399999999951,
+            "stats": {
+              "nodes": 1,
+              "guardCalls": 1,
+              "guardBytes": 2072,
+              "searchEntries": 2048,
+              "suffixCalls": 2048,
+              "scannedBytes": 2110464,
+              "backwardEntries": 0
+            },
+            "outputSha": "4507caea64c719ae5aba4bf7f5de15d18576a4bbc4215bd6d20ecf79d036ea41"
+          },
+          {
+            "name": "urlEnd",
+            "n": 4096,
+            "bytes": 4120,
+            "elapsedMs": 40.21600000000001,
+            "stats": {
+              "nodes": 1,
+              "guardCalls": 1,
+              "guardBytes": 4120,
+              "searchEntries": 4096,
+              "suffixCalls": 4096,
+              "scannedBytes": 8415232,
+              "backwardEntries": 0
+            },
+            "outputSha": "1665a0f710a47c55f8aef5a597c482ff7c870cc67dea3196c9935853e855181b"
+          },
+          {
+            "name": "urlEnd",
+            "n": 8192,
+            "bytes": 8216,
+            "elapsedMs": 142.13470000000007,
+            "stats": {
+              "nodes": 1,
+              "guardCalls": 1,
+              "guardBytes": 8216,
+              "searchEntries": 8192,
+              "suffixCalls": 8192,
+              "scannedBytes": 33607680,
+              "backwardEntries": 0
+            },
+            "outputSha": "310391d48e2953e5a87c04c8df33223bc15ae995adf29c8987ad3c6f91336638"
+          },
+          {
+            "name": "urlEnd",
+            "n": 16384,
+            "bytes": 16408,
+            "elapsedMs": 503.51289999999995,
+            "stats": {
+              "nodes": 1,
+              "guardCalls": 1,
+              "guardBytes": 16408,
+              "searchEntries": 16384,
+              "suffixCalls": 16384,
+              "scannedBytes": 134324224,
+              "backwardEntries": 0
+            },
+            "outputSha": "682f424d80deb132fa4ccf168b50520e5ee8a5db29bd942dcc8c81f35adbeee7"
+          },
+          {
+            "name": "customEnd",
+            "n": 2048,
+            "bytes": 2066,
+            "elapsedMs": 16.01369999999997,
+            "stats": {
+              "nodes": 1,
+              "guardCalls": 1,
+              "guardBytes": 2066,
+              "searchEntries": 2049,
+              "suffixCalls": 2049,
+              "scannedBytes": 2112519,
+              "backwardEntries": 0
+            },
+            "outputSha": "fbb8ce556e281aaa7bfb1cd0c934e2a1b3970becfa7e6c71eb9adf9d5d9e33d7"
+          },
+          {
+            "name": "customEnd",
+            "n": 4096,
+            "bytes": 4114,
+            "elapsedMs": 52.811500000000024,
+            "stats": {
+              "nodes": 1,
+              "guardCalls": 1,
+              "guardBytes": 4114,
+              "searchEntries": 4097,
+              "suffixCalls": 4097,
+              "scannedBytes": 8419335,
+              "backwardEntries": 0
+            },
+            "outputSha": "f0f13a412bcf1e581f1fb8cabc23d66410a56c87fc8037ed7b9a016f6252030b"
+          },
+          {
+            "name": "customEnd",
+            "n": 8192,
+            "bytes": 8210,
+            "elapsedMs": 187.29340000000002,
+            "stats": {
+              "nodes": 1,
+              "guardCalls": 1,
+              "guardBytes": 8210,
+              "searchEntries": 8193,
+              "suffixCalls": 8193,
+              "scannedBytes": 33615879,
+              "backwardEntries": 0
+            },
+            "outputSha": "20ff6c7acf720ddf54cfbf341e1c6a3d4650890e295026252e6513a7b54b635c"
+          },
+          {
+            "name": "customEnd",
+            "n": 16384,
+            "bytes": 16402,
+            "elapsedMs": 765.9779999999998,
+            "stats": {
+              "nodes": 1,
+              "guardCalls": 1,
+              "guardBytes": 16402,
+              "searchEntries": 16385,
+              "suffixCalls": 16385,
+              "scannedBytes": 134340615,
+              "backwardEntries": 0
+            },
+            "outputSha": "523ea10a510510a89adf50f99bed56dbca9ffc8d6b652157b23351e8e9eb6285"
+          },
+          {
+            "name": "wwwEnd",
+            "n": 2048,
+            "bytes": 2069,
+            "elapsedMs": 4.831000000000131,
+            "stats": {
+              "nodes": 1,
+              "guardCalls": 1,
+              "guardBytes": 2069,
+              "searchEntries": 2049,
+              "suffixCalls": 2049,
+              "scannedBytes": 2141185,
+              "backwardEntries": 0
+            },
+            "outputSha": "49b904b7f2af1d4db497fed7ae40e1d6591a7e88e91dc00e95940f6a24e2c0fb"
+          },
+          {
+            "name": "wwwEnd",
+            "n": 4096,
+            "bytes": 4117,
+            "elapsedMs": 16.484899999999925,
+            "stats": {
+              "nodes": 1,
+              "guardCalls": 1,
+              "guardBytes": 4117,
+              "searchEntries": 4097,
+              "suffixCalls": 4097,
+              "scannedBytes": 8476673,
+              "backwardEntries": 0
+            },
+            "outputSha": "d660c243649a89a054918370a7ad1611a80d8896d95a8e1d61c0eb04d1d534ca"
+          },
+          {
+            "name": "wwwEnd",
+            "n": 8192,
+            "bytes": 8213,
+            "elapsedMs": 55.89269999999988,
+            "stats": {
+              "nodes": 1,
+              "guardCalls": 1,
+              "guardBytes": 8213,
+              "searchEntries": 8193,
+              "suffixCalls": 8193,
+              "scannedBytes": 33730561,
+              "backwardEntries": 0
+            },
+            "outputSha": "822674783e5a9436b61ab0c9d1ba91ff4c2a937c9440f5e753b84ec6b3c8dcac"
+          },
+          {
+            "name": "wwwEnd",
+            "n": 16384,
+            "bytes": 16405,
+            "elapsedMs": 174.35059999999976,
+            "stats": {
+              "nodes": 1,
+              "guardCalls": 1,
+              "guardBytes": 16405,
+              "searchEntries": 16385,
+              "suffixCalls": 16385,
+              "scannedBytes": 134569985,
+              "backwardEntries": 0
+            },
+            "outputSha": "5c34e9aea7b9ab7bafd79dc0acf61d4c87bd9aa89e4f96ce862a56a61d8bd8c7"
+          },
+          {
+            "name": "unicode",
+            "n": 2048,
+            "bytes": 2047,
+            "elapsedMs": 6.418300000000272,
+            "stats": {
+              "nodes": 1,
+              "guardCalls": 1,
+              "guardBytes": 2047,
+              "searchEntries": 2044,
+              "suffixCalls": 2044,
+              "scannedBytes": 2096122,
+              "backwardEntries": 0
+            },
+            "outputSha": "402c4323525ea34abdf6f17446972f4e73042bf01acb9ef2d4ba074dbffe8150"
+          },
+          {
+            "name": "unicode",
+            "n": 4096,
+            "bytes": 4093,
+            "elapsedMs": 18.266000000000076,
+            "stats": {
+              "nodes": 1,
+              "guardCalls": 1,
+              "guardBytes": 4093,
+              "searchEntries": 4090,
+              "suffixCalls": 4090,
+              "scannedBytes": 8378365,
+              "backwardEntries": 0
+            },
+            "outputSha": "c8ee87d35351c33d9381378c301e723cfa853f72e7ec1d7a4d30b9a434a44890"
+          },
+          {
+            "name": "unicode",
+            "n": 8192,
+            "bytes": 8185,
+            "elapsedMs": 46.3139000000001,
+            "stats": {
+              "nodes": 1,
+              "guardCalls": 1,
+              "guardBytes": 8185,
+              "searchEntries": 8182,
+              "suffixCalls": 8182,
+              "scannedBytes": 33501199,
+              "backwardEntries": 0
+            },
+            "outputSha": "c8d759fde0232435eddeb7c2066f9a785d929e3dea591980c73e4d56c2b1c26d"
+          },
+          {
+            "name": "unicode",
+            "n": 16384,
+            "bytes": 16380,
+            "elapsedMs": 178.0571,
+            "stats": {
+              "nodes": 1,
+              "guardCalls": 1,
+              "guardBytes": 16380,
+              "searchEntries": 16377,
+              "suffixCalls": 16377,
+              "scannedBytes": 134160384,
+              "backwardEntries": 0
+            },
+            "outputSha": "3c515e554a2e58927396da7a9f56554ffa056371be9ee3c05f5e869e8724cb3a"
+          }
+        ]
+      }
+    },
+    "v2Vm": {
+      "method": "Each invocation limited to 1500ms; guardBytes/suffixBytes are exact IndexByte examined bytes. Every timing/output row is retained, not only the fastest.",
+      "report": {
+        "timestamp": "2026-11-11T17:44:05.057Z",
+        "candidateSha": "445a262e2a4cdd51f032e8dbf502aee7a7f00b74bee53f02c1c22d82b2c22abb",
+        "equivalence": [
+          {
+            "method": "Md2HTML",
+            "cases": 618,
+            "roundtrip": false
+          },
+          {
+            "method": "Md2VditorIRDOM",
+            "cases": 618,
+            "roundtrip": true
+          }
+        ],
+        "audit": {
+          "nodes": 6974,
+          "searches": 39092,
+          "backwards": 0,
+          "retreatStatements": 474,
+          "invalidations": 3466,
+          "changedNodes": 6,
+          "changedBytes": 6,
+          "futureChangedBytes": 0,
+          "rebindings": 0
+        },
+        "performance": [
+          {
+            "name": "none",
+            "n": 4096,
+            "bytes": 4096,
+            "current": {
+              "elapsedMs": 8.424699999999575,
+              "stats": {
+                "guardCalls": 1,
+                "guardBytes": 4096,
+                "suffixCalls": 0,
+                "suffixBytes": 0
+              },
+              "outputSha": "e55721f05cbc1eeb1e90281472322d29d82766cd7c6df8a4e3d6db815613f6c3"
+            },
+            "candidate": {
+              "elapsedMs": 7.779100000000653,
+              "stats": {
+                "guardCalls": 1,
+                "guardBytes": 4096,
+                "suffixCalls": 0,
+                "suffixBytes": 0
+              },
+              "outputSha": "e55721f05cbc1eeb1e90281472322d29d82766cd7c6df8a4e3d6db815613f6c3"
+            }
+          },
+          {
+            "name": "none",
+            "n": 8192,
+            "bytes": 8192,
+            "current": {
+              "elapsedMs": 2.233100000000377,
+              "stats": {
+                "guardCalls": 1,
+                "guardBytes": 8192,
+                "suffixCalls": 0,
+                "suffixBytes": 0
+              },
+              "outputSha": "1ff94ecbbac144898dd7ef3e7a345cb469a3874b51964958d25512049ced1877"
+            },
+            "candidate": {
+              "elapsedMs": 2.1822000000001935,
+              "stats": {
+                "guardCalls": 1,
+                "guardBytes": 8192,
+                "suffixCalls": 0,
+                "suffixBytes": 0
+              },
+              "outputSha": "1ff94ecbbac144898dd7ef3e7a345cb469a3874b51964958d25512049ced1877"
+            }
+          },
+          {
+            "name": "none",
+            "n": 16384,
+            "bytes": 16384,
+            "current": {
+              "elapsedMs": 3.4314000000003944,
+              "stats": {
+                "guardCalls": 1,
+                "guardBytes": 16384,
+                "suffixCalls": 0,
+                "suffixBytes": 0
+              },
+              "outputSha": "38d486e879e1e087fef4b47267d63e4d16ad3a64c49e8326bcee1c47f2f38067"
+            },
+            "candidate": {
+              "elapsedMs": 3.2609000000002197,
+              "stats": {
+                "guardCalls": 1,
+                "guardBytes": 16384,
+                "suffixCalls": 0,
+                "suffixBytes": 0
+              },
+              "outputSha": "38d486e879e1e087fef4b47267d63e4d16ad3a64c49e8326bcee1c47f2f38067"
+            }
+          },
+          {
+            "name": "first",
+            "n": 4096,
+            "bytes": 4096,
+            "current": {
+              "elapsedMs": 15.98530000000028,
+              "stats": {
+                "guardCalls": 1,
+                "guardBytes": 1,
+                "suffixCalls": 4093,
+                "suffixBytes": 8386555
+              },
+              "outputSha": "061efbbeb4f7bb21418cd9cd8438ee9d4121520c5e3a28e2c73aeeacdb740bf9"
+            },
+            "candidate": {
+              "elapsedMs": 1.6408000000001266,
+              "stats": {
+                "guardCalls": 1,
+                "guardBytes": 1,
+                "suffixCalls": 1,
+                "suffixBytes": 4095
+              },
+              "outputSha": "061efbbeb4f7bb21418cd9cd8438ee9d4121520c5e3a28e2c73aeeacdb740bf9"
+            }
+          },
+          {
+            "name": "first",
+            "n": 8192,
+            "bytes": 8192,
+            "current": {
+              "elapsedMs": 43.390300000000025,
+              "stats": {
+                "guardCalls": 1,
+                "guardBytes": 1,
+                "suffixCalls": 8189,
+                "suffixBytes": 33550331
+              },
+              "outputSha": "6bf73939efa9629ed30c8afc4cdf9e3a824a18d2be7df3e9ce90606ade33a740"
+            },
+            "candidate": {
+              "elapsedMs": 1.5063000000000102,
+              "stats": {
+                "guardCalls": 1,
+                "guardBytes": 1,
+                "suffixCalls": 1,
+                "suffixBytes": 8191
+              },
+              "outputSha": "6bf73939efa9629ed30c8afc4cdf9e3a824a18d2be7df3e9ce90606ade33a740"
+            }
+          },
+          {
+            "name": "first",
+            "n": 16384,
+            "bytes": 16384,
+            "current": {
+              "elapsedMs": 168.40120000000024,
+              "stats": {
+                "guardCalls": 1,
+                "guardBytes": 1,
+                "suffixCalls": 16381,
+                "suffixBytes": 134209531
+              },
+              "outputSha": "a92eec589b1cdfc858cdbd3ded52cd8dab6d2bbdc9eca03d5bf9ce1c0f22c872"
+            },
+            "candidate": {
+              "elapsedMs": 3.505000000000109,
+              "stats": {
+                "guardCalls": 1,
+                "guardBytes": 1,
+                "suffixCalls": 1,
+                "suffixBytes": 16383
+              },
+              "outputSha": "a92eec589b1cdfc858cdbd3ded52cd8dab6d2bbdc9eca03d5bf9ce1c0f22c872"
+            }
+          },
+          {
+            "name": "middle",
+            "n": 4096,
+            "bytes": 4096,
+            "current": {
+              "elapsedMs": 10.682099999999991,
+              "stats": {
+                "guardCalls": 1,
+                "guardBytes": 2049,
+                "suffixCalls": 4093,
+                "suffixBytes": 4196347
+              },
+              "outputSha": "0dd0709c622d0c351716260eb81df4279fd50adb8d0c7aded85fe69036e5e957"
+            },
+            "candidate": {
+              "elapsedMs": 2.8135999999994965,
+              "stats": {
+                "guardCalls": 1,
+                "guardBytes": 2049,
+                "suffixCalls": 1,
+                "suffixBytes": 2047
+              },
+              "outputSha": "0dd0709c622d0c351716260eb81df4279fd50adb8d0c7aded85fe69036e5e957"
+            }
+          },
+          {
+            "name": "middle",
+            "n": 8192,
+            "bytes": 8192,
+            "current": {
+              "elapsedMs": 29.351599999999962,
+              "stats": {
+                "guardCalls": 1,
+                "guardBytes": 4097,
+                "suffixCalls": 8189,
+                "suffixBytes": 16781307
+              },
+              "outputSha": "eea6e29091a64b0cbfbce8fe609e6ddc9fd35cc72e152b7a4cfd2818f5ab5678"
+            },
+            "candidate": {
+              "elapsedMs": 1.6464999999998327,
+              "stats": {
+                "guardCalls": 1,
+                "guardBytes": 4097,
+                "suffixCalls": 1,
+                "suffixBytes": 4095
+              },
+              "outputSha": "eea6e29091a64b0cbfbce8fe609e6ddc9fd35cc72e152b7a4cfd2818f5ab5678"
+            }
+          },
+          {
+            "name": "middle",
+            "n": 16384,
+            "bytes": 16384,
+            "current": {
+              "elapsedMs": 88.11560000000009,
+              "stats": {
+                "guardCalls": 1,
+                "guardBytes": 8193,
+                "suffixCalls": 16381,
+                "suffixBytes": 67117051
+              },
+              "outputSha": "f44a036e7092c5c4ab47cfc7e452b7942361e9dcef5b8442c32aaec3e4533922"
+            },
+            "candidate": {
+              "elapsedMs": 2.986499999999978,
+              "stats": {
+                "guardCalls": 1,
+                "guardBytes": 8193,
+                "suffixCalls": 1,
+                "suffixBytes": 8191
+              },
+              "outputSha": "f44a036e7092c5c4ab47cfc7e452b7942361e9dcef5b8442c32aaec3e4533922"
+            }
+          },
+          {
+            "name": "last",
+            "n": 4096,
+            "bytes": 4096,
+            "current": {
+              "elapsedMs": 12.447100000000319,
+              "stats": {
+                "guardCalls": 1,
+                "guardBytes": 4096,
+                "suffixCalls": 4093,
+                "suffixBytes": 8390650
+              },
+              "outputSha": "f636a3ee0669d05f5bc198e5a6f06c2e1f25cbdd328681658379e9d654d6470d"
+            },
+            "candidate": {
+              "elapsedMs": 1.0104000000001179,
+              "stats": {
+                "guardCalls": 1,
+                "guardBytes": 4096,
+                "suffixCalls": 0,
+                "suffixBytes": 0
+              },
+              "outputSha": "f636a3ee0669d05f5bc198e5a6f06c2e1f25cbdd328681658379e9d654d6470d"
+            }
+          },
+          {
+            "name": "last",
+            "n": 8192,
+            "bytes": 8192,
+            "current": {
+              "elapsedMs": 43.19500000000062,
+              "stats": {
+                "guardCalls": 1,
+                "guardBytes": 8192,
+                "suffixCalls": 8189,
+                "suffixBytes": 33558522
+              },
+              "outputSha": "874f82e2341bc4af7a082e789b8bd6ffb69ab3793ddd8b326b51cfe57bd3d9e4"
+            },
+            "candidate": {
+              "elapsedMs": 1.3414999999995416,
+              "stats": {
+                "guardCalls": 1,
+                "guardBytes": 8192,
+                "suffixCalls": 0,
+                "suffixBytes": 0
+              },
+              "outputSha": "874f82e2341bc4af7a082e789b8bd6ffb69ab3793ddd8b326b51cfe57bd3d9e4"
+            }
+          },
+          {
+            "name": "last",
+            "n": 16384,
+            "bytes": 16384,
+            "current": {
+              "elapsedMs": 166.99009999999998,
+              "stats": {
+                "guardCalls": 1,
+                "guardBytes": 16384,
+                "suffixCalls": 16381,
+                "suffixBytes": 134225914
+              },
+              "outputSha": "e892537e6db26cba43af2915ef520329b997b707cf5dfe65279bcb4ca2f1ee3d"
+            },
+            "candidate": {
+              "elapsedMs": 2.3819000000003143,
+              "stats": {
+                "guardCalls": 1,
+                "guardBytes": 16384,
+                "suffixCalls": 0,
+                "suffixBytes": 0
+              },
+              "outputSha": "e892537e6db26cba43af2915ef520329b997b707cf5dfe65279bcb4ca2f1ee3d"
+            }
+          },
+          {
+            "name": "many",
+            "n": 4096,
+            "bytes": 4095,
+            "current": {
+              "elapsedMs": 4.667999999999665,
+              "stats": {
+                "guardCalls": 1,
+                "guardBytes": 5,
+                "suffixCalls": 4092,
+                "suffixBytes": 12279
+              },
+              "outputSha": "4ffa5425dd0fa99b4a2bd5c14959cc8d56bd7ab80ea097d7d9241206fa36f52a"
+            },
+            "candidate": {
+              "elapsedMs": 3.9340999999994892,
+              "stats": {
+                "guardCalls": 1,
+                "guardBytes": 5,
+                "suffixCalls": 818,
+                "suffixBytes": 4090
+              },
+              "outputSha": "4ffa5425dd0fa99b4a2bd5c14959cc8d56bd7ab80ea097d7d9241206fa36f52a"
+            }
+          },
+          {
+            "name": "many",
+            "n": 8192,
+            "bytes": 8190,
+            "current": {
+              "elapsedMs": 7.195400000000518,
+              "stats": {
+                "guardCalls": 1,
+                "guardBytes": 5,
+                "suffixCalls": 8187,
+                "suffixBytes": 24564
+              },
+              "outputSha": "293f83954036230481b53ae5e75365ea2ae99deedf4cee9e39565cd3795f5eb1"
+            },
+            "candidate": {
+              "elapsedMs": 4.022100000000137,
+              "stats": {
+                "guardCalls": 1,
+                "guardBytes": 5,
+                "suffixCalls": 1637,
+                "suffixBytes": 8185
+              },
+              "outputSha": "293f83954036230481b53ae5e75365ea2ae99deedf4cee9e39565cd3795f5eb1"
+            }
+          },
+          {
+            "name": "many",
+            "n": 16384,
+            "bytes": 16380,
+            "current": {
+              "elapsedMs": 12.757499999999709,
+              "stats": {
+                "guardCalls": 1,
+                "guardBytes": 5,
+                "suffixCalls": 16377,
+                "suffixBytes": 49134
+              },
+              "outputSha": "ca485eb89a1dbb3273f946e300cd6796dd1a091673e4d99301476a6a531bc30f"
+            },
+            "candidate": {
+              "elapsedMs": 7.13169999999991,
+              "stats": {
+                "guardCalls": 1,
+                "guardBytes": 5,
+                "suffixCalls": 3275,
+                "suffixBytes": 16375
+              },
+              "outputSha": "ca485eb89a1dbb3273f946e300cd6796dd1a091673e4d99301476a6a531bc30f"
+            }
+          },
+          {
+            "name": "spacedFirst",
+            "n": 4096,
+            "bytes": 4094,
+            "current": {
+              "elapsedMs": 15.045099999999366,
+              "stats": {
+                "guardCalls": 1,
+                "guardBytes": 1,
+                "suffixCalls": 4090,
+                "suffixBytes": 8374273
+              },
+              "outputSha": "e6779110e189cf2595a7a3c507aec592231cbd59acbf9dfc3ca76fd68952c15e"
+            },
+            "candidate": {
+              "elapsedMs": 1.32549999999992,
+              "stats": {
+                "guardCalls": 1,
+                "guardBytes": 1,
+                "suffixCalls": 1,
+                "suffixBytes": 4092
+              },
+              "outputSha": "e6779110e189cf2595a7a3c507aec592231cbd59acbf9dfc3ca76fd68952c15e"
+            }
+          },
+          {
+            "name": "spacedFirst",
+            "n": 8192,
+            "bytes": 8186,
+            "current": {
+              "elapsedMs": 42.42559999999958,
+              "stats": {
+                "guardCalls": 1,
+                "guardBytes": 1,
+                "suffixCalls": 8182,
+                "suffixBytes": 33493015
+              },
+              "outputSha": "361efb5f80631a97cb4a919915f05d0618ae46e48972282bbdb17fb88d5c0dfb"
+            },
+            "candidate": {
+              "elapsedMs": 0.7716000000000349,
+              "stats": {
+                "guardCalls": 1,
+                "guardBytes": 1,
+                "suffixCalls": 1,
+                "suffixBytes": 8184
+              },
+              "outputSha": "361efb5f80631a97cb4a919915f05d0618ae46e48972282bbdb17fb88d5c0dfb"
+            }
+          },
+          {
+            "name": "spacedFirst",
+            "n": 16384,
+            "bytes": 16382,
+            "current": {
+              "elapsedMs": 162.97980000000007,
+              "stats": {
+                "guardCalls": 1,
+                "guardBytes": 1,
+                "suffixCalls": 16378,
+                "suffixBytes": 134160385
+              },
+              "outputSha": "c8b89d0f051328d6323c25812bf4e133fd62679c8c2ba706b4159f23a6b13d9d"
+            },
+            "candidate": {
+              "elapsedMs": 1.361800000000585,
+              "stats": {
+                "guardCalls": 1,
+                "guardBytes": 1,
+                "suffixCalls": 1,
+                "suffixBytes": 16380
+              },
+              "outputSha": "c8b89d0f051328d6323c25812bf4e133fd62679c8c2ba706b4159f23a6b13d9d"
+            }
+          },
+          {
+            "name": "spacedMiddle",
+            "n": 4096,
+            "bytes": 4082,
+            "current": {
+              "elapsedMs": 7.785100000000057,
+              "stats": {
+                "guardCalls": 1,
+                "guardBytes": 2041,
+                "suffixCalls": 4078,
+                "suffixBytes": 4165675
+              },
+              "outputSha": "ba68ea7648c503a6f0e3a6c6576583e88821395c4231891262b7708540eb0499"
+            },
+            "candidate": {
+              "elapsedMs": 1.2057999999997264,
+              "stats": {
+                "guardCalls": 1,
+                "guardBytes": 2041,
+                "suffixCalls": 1,
+                "suffixBytes": 2040
+              },
+              "outputSha": "ba68ea7648c503a6f0e3a6c6576583e88821395c4231891262b7708540eb0499"
+            }
+          },
+          {
+            "name": "spacedMiddle",
+            "n": 8192,
+            "bytes": 8186,
+            "current": {
+              "elapsedMs": 24.15809999999965,
+              "stats": {
+                "guardCalls": 1,
+                "guardBytes": 4093,
+                "suffixCalls": 8182,
+                "suffixBytes": 16752643
+              },
+              "outputSha": "a2719e482299d65e1e002bbdb1df161d2d3d612b5e25a366c3de5c2eb4c088cd"
+            },
+            "candidate": {
+              "elapsedMs": 1.4078999999992448,
+              "stats": {
+                "guardCalls": 1,
+                "guardBytes": 4093,
+                "suffixCalls": 1,
+                "suffixBytes": 4092
+              },
+              "outputSha": "a2719e482299d65e1e002bbdb1df161d2d3d612b5e25a366c3de5c2eb4c088cd"
+            }
+          },
+          {
+            "name": "spacedMiddle",
+            "n": 16384,
+            "bytes": 16370,
+            "current": {
+              "elapsedMs": 88.23379999999997,
+              "stats": {
+                "guardCalls": 1,
+                "guardBytes": 8185,
+                "suffixCalls": 16366,
+                "suffixBytes": 66994219
+              },
+              "outputSha": "95243578ae0572efa9aaa392656893a563df0bff91446091d16b5884301bbcc4"
+            },
+            "candidate": {
+              "elapsedMs": 2.40520000000015,
+              "stats": {
+                "guardCalls": 1,
+                "guardBytes": 8185,
+                "suffixCalls": 1,
+                "suffixBytes": 8184
+              },
+              "outputSha": "95243578ae0572efa9aaa392656893a563df0bff91446091d16b5884301bbcc4"
+            }
+          },
+          {
+            "name": "spacedLast",
+            "n": 4096,
+            "bytes": 4093,
+            "current": {
+              "elapsedMs": 12.836499999999432,
+              "stats": {
+                "guardCalls": 1,
+                "guardBytes": 4093,
+                "suffixCalls": 4090,
+                "suffixBytes": 8378365
+              },
+              "outputSha": "471101e0feb77d2bd58ba7350db28b2e19c1e7987c38ae8639e23ff4d0333a49"
+            },
+            "candidate": {
+              "elapsedMs": 0.9678000000003522,
+              "stats": {
+                "guardCalls": 1,
+                "guardBytes": 4093,
+                "suffixCalls": 0,
+                "suffixBytes": 0
+              },
+              "outputSha": "471101e0feb77d2bd58ba7350db28b2e19c1e7987c38ae8639e23ff4d0333a49"
+            }
+          },
+          {
+            "name": "spacedLast",
+            "n": 8192,
+            "bytes": 8185,
+            "current": {
+              "elapsedMs": 50.295500000000175,
+              "stats": {
+                "guardCalls": 1,
+                "guardBytes": 8185,
+                "suffixCalls": 8182,
+                "suffixBytes": 33501199
+              },
+              "outputSha": "695f2f3cd3dc9667a6980a4efd785ad10691b425a6e1134ce00a074c91889ea4"
+            },
+            "candidate": {
+              "elapsedMs": 1.1651999999994587,
+              "stats": {
+                "guardCalls": 1,
+                "guardBytes": 8185,
+                "suffixCalls": 0,
+                "suffixBytes": 0
+              },
+              "outputSha": "695f2f3cd3dc9667a6980a4efd785ad10691b425a6e1134ce00a074c91889ea4"
+            }
+          },
+          {
+            "name": "spacedLast",
+            "n": 16384,
+            "bytes": 16381,
+            "current": {
+              "elapsedMs": 165.86139999999978,
+              "stats": {
+                "guardCalls": 1,
+                "guardBytes": 16381,
+                "suffixCalls": 16378,
+                "suffixBytes": 134176765
+              },
+              "outputSha": "25e99619744d75ad8465b74fbd629a2058b08c98695b8e00822b910c86af0fc6"
+            },
+            "candidate": {
+              "elapsedMs": 1.8395000000000437,
+              "stats": {
+                "guardCalls": 1,
+                "guardBytes": 16381,
+                "suffixCalls": 0,
+                "suffixBytes": 0
+              },
+              "outputSha": "25e99619744d75ad8465b74fbd629a2058b08c98695b8e00822b910c86af0fc6"
+            }
+          },
+          {
+            "name": "wwwNone",
+            "n": 4096,
+            "bytes": 4095,
+            "current": {
+              "elapsedMs": 14.185500000000502,
+              "stats": {
+                "guardCalls": 1,
+                "guardBytes": 4094,
+                "suffixCalls": 0,
+                "suffixBytes": 0
+              },
+              "outputSha": "3115d7759a141826a1d7b94d32781e651f68e8b7d233c9e8d556145108cdd242"
+            },
+            "candidate": {
+              "elapsedMs": 12.538799999999355,
+              "stats": {
+                "guardCalls": 1,
+                "guardBytes": 4094,
+                "suffixCalls": 0,
+                "suffixBytes": 0
+              },
+              "outputSha": "3115d7759a141826a1d7b94d32781e651f68e8b7d233c9e8d556145108cdd242"
+            }
+          },
+          {
+            "name": "wwwNone",
+            "n": 8192,
+            "bytes": 8190,
+            "current": {
+              "elapsedMs": 17.083800000000338,
+              "stats": {
+                "guardCalls": 1,
+                "guardBytes": 8189,
+                "suffixCalls": 0,
+                "suffixBytes": 0
+              },
+              "outputSha": "c8a23393381d948b59bb07929ef9ff39432db9b2a1dbb7bd81ccd98de98c8df6"
+            },
+            "candidate": {
+              "elapsedMs": 15.773599999999533,
+              "stats": {
+                "guardCalls": 1,
+                "guardBytes": 8189,
+                "suffixCalls": 0,
+                "suffixBytes": 0
+              },
+              "outputSha": "c8a23393381d948b59bb07929ef9ff39432db9b2a1dbb7bd81ccd98de98c8df6"
+            }
+          },
+          {
+            "name": "wwwNone",
+            "n": 16384,
+            "bytes": 16380,
+            "current": {
+              "elapsedMs": 29.815099999999802,
+              "stats": {
+                "guardCalls": 1,
+                "guardBytes": 16379,
+                "suffixCalls": 0,
+                "suffixBytes": 0
+              },
+              "outputSha": "da9ec76b898ea082da2d1a5d3f054b32567f4b1586c0e7712ccb5b87f163cc25"
+            },
+            "candidate": {
+              "elapsedMs": 27.875500000000102,
+              "stats": {
+                "guardCalls": 1,
+                "guardBytes": 16379,
+                "suffixCalls": 0,
+                "suffixBytes": 0
+              },
+              "outputSha": "da9ec76b898ea082da2d1a5d3f054b32567f4b1586c0e7712ccb5b87f163cc25"
+            }
+          },
+          {
+            "name": "wwwColon",
+            "n": 4096,
+            "bytes": 4092,
+            "current": {
+              "elapsedMs": 7.83809999999994,
+              "stats": {
+                "guardCalls": 1,
+                "guardBytes": 21,
+                "suffixCalls": 371,
+                "suffixBytes": 4256
+              },
+              "outputSha": "5599059857022617e3764d12317ad201e83b8088e073c888a1a48c97d0f8227d"
+            },
+            "candidate": {
+              "elapsedMs": 8.357599999999366,
+              "stats": {
+                "guardCalls": 1,
+                "guardBytes": 21,
+                "suffixCalls": 371,
+                "suffixBytes": 4256
+              },
+              "outputSha": "5599059857022617e3764d12317ad201e83b8088e073c888a1a48c97d0f8227d"
+            }
+          },
+          {
+            "name": "wwwColon",
+            "n": 8192,
+            "bytes": 8184,
+            "current": {
+              "elapsedMs": 15.37920000000031,
+              "stats": {
+                "guardCalls": 1,
+                "guardBytes": 21,
+                "suffixCalls": 743,
+                "suffixBytes": 8534
+              },
+              "outputSha": "a3839a07b85e790d08a5354cd6f94d781ea44b426fcc4b4a226c5acf8b1151ec"
+            },
+            "candidate": {
+              "elapsedMs": 15.2516999999998,
+              "stats": {
+                "guardCalls": 1,
+                "guardBytes": 21,
+                "suffixCalls": 743,
+                "suffixBytes": 8534
+              },
+              "outputSha": "a3839a07b85e790d08a5354cd6f94d781ea44b426fcc4b4a226c5acf8b1151ec"
+            }
+          },
+          {
+            "name": "wwwColon",
+            "n": 16384,
+            "bytes": 16368,
+            "current": {
+              "elapsedMs": 27.35820000000058,
+              "stats": {
+                "guardCalls": 1,
+                "guardBytes": 21,
+                "suffixCalls": 1487,
+                "suffixBytes": 17090
+              },
+              "outputSha": "dc1d291ec97e114a569863885f640e9485a8783161fe2fc1578a19c6dde1ebd8"
+            },
+            "candidate": {
+              "elapsedMs": 29.176700000000892,
+              "stats": {
+                "guardCalls": 1,
+                "guardBytes": 21,
+                "suffixCalls": 1487,
+                "suffixBytes": 17090
+              },
+              "outputSha": "dc1d291ec97e114a569863885f640e9485a8783161fe2fc1578a19c6dde1ebd8"
+            }
+          },
+          {
+            "name": "urlEnd",
+            "n": 4096,
+            "bytes": 4120,
+            "current": {
+              "elapsedMs": 45.510699999999815,
+              "stats": {
+                "guardCalls": 1,
+                "guardBytes": 4102,
+                "suffixCalls": 4096,
+                "suffixBytes": 8415232
+              },
+              "outputSha": "1665a0f710a47c55f8aef5a597c482ff7c870cc67dea3196c9935853e855181b"
+            },
+            "candidate": {
+              "elapsedMs": 29.643699999999626,
+              "stats": {
+                "guardCalls": 1,
+                "guardBytes": 4102,
+                "suffixCalls": 0,
+                "suffixBytes": 0
+              },
+              "outputSha": "1665a0f710a47c55f8aef5a597c482ff7c870cc67dea3196c9935853e855181b"
+            }
+          },
+          {
+            "name": "urlEnd",
+            "n": 8192,
+            "bytes": 8216,
+            "current": {
+              "elapsedMs": 145.0572000000002,
+              "stats": {
+                "guardCalls": 1,
+                "guardBytes": 8198,
+                "suffixCalls": 8192,
+                "suffixBytes": 33607680
+              },
+              "outputSha": "310391d48e2953e5a87c04c8df33223bc15ae995adf29c8987ad3c6f91336638"
+            },
+            "candidate": {
+              "elapsedMs": 101.6871999999994,
+              "stats": {
+                "guardCalls": 1,
+                "guardBytes": 8198,
+                "suffixCalls": 0,
+                "suffixBytes": 0
+              },
+              "outputSha": "310391d48e2953e5a87c04c8df33223bc15ae995adf29c8987ad3c6f91336638"
+            }
+          },
+          {
+            "name": "urlEnd",
+            "n": 16384,
+            "bytes": 16408,
+            "current": {
+              "elapsedMs": 564.3189999999995,
+              "stats": {
+                "guardCalls": 1,
+                "guardBytes": 16390,
+                "suffixCalls": 16384,
+                "suffixBytes": 134324224
+              },
+              "outputSha": "682f424d80deb132fa4ccf168b50520e5ee8a5db29bd942dcc8c81f35adbeee7"
+            },
+            "candidate": {
+              "elapsedMs": 390.14680000000044,
+              "stats": {
+                "guardCalls": 1,
+                "guardBytes": 16390,
+                "suffixCalls": 0,
+                "suffixBytes": 0
+              },
+              "outputSha": "682f424d80deb132fa4ccf168b50520e5ee8a5db29bd942dcc8c81f35adbeee7"
+            }
+          },
+          {
+            "name": "customEnd",
+            "n": 4096,
+            "bytes": 4114,
+            "current": {
+              "elapsedMs": 55.5625,
+              "stats": {
+                "guardCalls": 1,
+                "guardBytes": 4103,
+                "suffixCalls": 4097,
+                "suffixBytes": 8419335
+              },
+              "outputSha": "f0f13a412bcf1e581f1fb8cabc23d66410a56c87fc8037ed7b9a016f6252030b"
+            },
+            "candidate": {
+              "elapsedMs": 40.60950000000048,
+              "stats": {
+                "guardCalls": 1,
+                "guardBytes": 4103,
+                "suffixCalls": 0,
+                "suffixBytes": 0
+              },
+              "outputSha": "f0f13a412bcf1e581f1fb8cabc23d66410a56c87fc8037ed7b9a016f6252030b"
+            }
+          },
+          {
+            "name": "customEnd",
+            "n": 8192,
+            "bytes": 8210,
+            "current": {
+              "elapsedMs": 198.36160000000018,
+              "stats": {
+                "guardCalls": 1,
+                "guardBytes": 8199,
+                "suffixCalls": 8193,
+                "suffixBytes": 33615879
+              },
+              "outputSha": "20ff6c7acf720ddf54cfbf341e1c6a3d4650890e295026252e6513a7b54b635c"
+            },
+            "candidate": {
+              "elapsedMs": 151.29030000000057,
+              "stats": {
+                "guardCalls": 1,
+                "guardBytes": 8199,
+                "suffixCalls": 0,
+                "suffixBytes": 0
+              },
+              "outputSha": "20ff6c7acf720ddf54cfbf341e1c6a3d4650890e295026252e6513a7b54b635c"
+            }
+          },
+          {
+            "name": "customEnd",
+            "n": 16384,
+            "bytes": 16402,
+            "current": {
+              "elapsedMs": 746.5302000000011,
+              "stats": {
+                "guardCalls": 1,
+                "guardBytes": 16391,
+                "suffixCalls": 16385,
+                "suffixBytes": 134340615
+              },
+              "outputSha": "523ea10a510510a89adf50f99bed56dbca9ffc8d6b652157b23351e8e9eb6285"
+            },
+            "candidate": {
+              "elapsedMs": 579.8613999999998,
+              "stats": {
+                "guardCalls": 1,
+                "guardBytes": 16391,
+                "suffixCalls": 0,
+                "suffixBytes": 0
+              },
+              "outputSha": "523ea10a510510a89adf50f99bed56dbca9ffc8d6b652157b23351e8e9eb6285"
+            }
+          },
+          {
+            "name": "lateInvalid",
+            "n": 4096,
+            "bytes": 4115,
+            "current": {
+              "elapsedMs": 66.04910000000018,
+              "stats": {
+                "guardCalls": 1,
+                "guardBytes": 4104,
+                "suffixCalls": 4098,
+                "suffixBytes": 8423439
+              },
+              "outputSha": "e49e938d539686b49a1411ba6d2e30d87a806906ee56be945bc038837ff069cc"
+            },
+            "candidate": {
+              "elapsedMs": 54.079499999999825,
+              "stats": {
+                "guardCalls": 1,
+                "guardBytes": 4104,
+                "suffixCalls": 0,
+                "suffixBytes": 0
+              },
+              "outputSha": "e49e938d539686b49a1411ba6d2e30d87a806906ee56be945bc038837ff069cc"
+            }
+          },
+          {
+            "name": "lateInvalid",
+            "n": 8192,
+            "bytes": 8211,
+            "current": {
+              "elapsedMs": 246.89530000000013,
+              "stats": {
+                "guardCalls": 1,
+                "guardBytes": 8200,
+                "suffixCalls": 8194,
+                "suffixBytes": 33624079
+              },
+              "outputSha": "7abcb94efb604bf1fe7fb8fae9a443e503844c6bc70919ca294e0baa44a5d26e"
+            },
+            "candidate": {
+              "elapsedMs": 204.19840000000113,
+              "stats": {
+                "guardCalls": 1,
+                "guardBytes": 8200,
+                "suffixCalls": 0,
+                "suffixBytes": 0
+              },
+              "outputSha": "7abcb94efb604bf1fe7fb8fae9a443e503844c6bc70919ca294e0baa44a5d26e"
+            }
+          },
+          {
+            "name": "lateInvalid",
+            "n": 16384,
+            "bytes": 16403,
+            "current": {
+              "elapsedMs": 969.2080999999998,
+              "stats": {
+                "guardCalls": 1,
+                "guardBytes": 16392,
+                "suffixCalls": 16386,
+                "suffixBytes": 134357007
+              },
+              "outputSha": "9f9d5c4030d72c7f57fdfbb5efb023b0b733567a6749c1f8c91c899b43cd5b79"
+            },
+            "candidate": {
+              "elapsedMs": 793.1371999999992,
+              "stats": {
+                "guardCalls": 1,
+                "guardBytes": 16392,
+                "suffixCalls": 0,
+                "suffixBytes": 0
+              },
+              "outputSha": "9f9d5c4030d72c7f57fdfbb5efb023b0b733567a6749c1f8c91c899b43cd5b79"
+            }
+          },
+          {
+            "name": "unicode",
+            "n": 4096,
+            "bytes": 4093,
+            "current": {
+              "elapsedMs": 13.59230000000025,
+              "stats": {
+                "guardCalls": 1,
+                "guardBytes": 4093,
+                "suffixCalls": 4090,
+                "suffixBytes": 8378365
+              },
+              "outputSha": "c8ee87d35351c33d9381378c301e723cfa853f72e7ec1d7a4d30b9a434a44890"
+            },
+            "candidate": {
+              "elapsedMs": 2.4519000000000233,
+              "stats": {
+                "guardCalls": 1,
+                "guardBytes": 4093,
+                "suffixCalls": 0,
+                "suffixBytes": 0
+              },
+              "outputSha": "c8ee87d35351c33d9381378c301e723cfa853f72e7ec1d7a4d30b9a434a44890"
+            }
+          },
+          {
+            "name": "unicode",
+            "n": 8192,
+            "bytes": 8185,
+            "current": {
+              "elapsedMs": 45.26209999999992,
+              "stats": {
+                "guardCalls": 1,
+                "guardBytes": 8185,
+                "suffixCalls": 8182,
+                "suffixBytes": 33501199
+              },
+              "outputSha": "c8d759fde0232435eddeb7c2066f9a785d929e3dea591980c73e4d56c2b1c26d"
+            },
+            "candidate": {
+              "elapsedMs": 2.4305999999996857,
+              "stats": {
+                "guardCalls": 1,
+                "guardBytes": 8185,
+                "suffixCalls": 0,
+                "suffixBytes": 0
+              },
+              "outputSha": "c8d759fde0232435eddeb7c2066f9a785d929e3dea591980c73e4d56c2b1c26d"
+            }
+          },
+          {
+            "name": "unicode",
+            "n": 16384,
+            "bytes": 16380,
+            "current": {
+              "elapsedMs": 168.16300000000047,
+              "stats": {
+                "guardCalls": 1,
+                "guardBytes": 16380,
+                "suffixCalls": 16377,
+                "suffixBytes": 134160384
+              },
+              "outputSha": "3c515e554a2e58927396da7a9f56554ffa056371be9ee3c05f5e869e8724cb3a"
+            },
+            "candidate": {
+              "elapsedMs": 4.308499999999185,
+              "stats": {
+                "guardCalls": 1,
+                "guardBytes": 16380,
+                "suffixCalls": 0,
+                "suffixBytes": 0
+              },
+              "outputSha": "3c515e554a2e58927396da7a9f56554ffa056371be9ee3c05f5e869e8724cb3a"
+            }
+          },
+          {
+            "name": "largeNone",
+            "bytes": 473087,
+            "candidate": {
+              "elapsedMs": 24.06630000000041,
+              "stats": {
+                "guardCalls": 1,
+                "guardBytes": 473087,
+                "suffixCalls": 0,
+                "suffixBytes": 0
+              },
+              "exactText": true
+            }
+          },
+          {
+            "name": "largeLast",
+            "bytes": 473087,
+            "candidate": {
+              "elapsedMs": 48.71340000000055,
+              "stats": {
+                "guardCalls": 1,
+                "guardBytes": 473087,
+                "suffixCalls": 0,
+                "suffixBytes": 0
+              },
+              "exactText": true
+            }
+          },
+          {
+            "name": "largeFirst",
+            "bytes": 473087,
+            "candidate": {
+              "elapsedMs": 24.51469999999972,
+              "stats": {
+                "guardCalls": 1,
+                "guardBytes": 1,
+                "suffixCalls": 1,
+                "suffixBytes": 473086
+              },
+              "exactText": true
+            }
+          },
+          {
+            "name": "largeMiddle",
+            "bytes": 473087,
+            "candidate": {
+              "elapsedMs": 62.26289999999972,
+              "stats": {
+                "guardCalls": 1,
+                "guardBytes": 236544,
+                "suffixCalls": 1,
+                "suffixBytes": 236543
+              },
+              "exactText": true
+            }
+          },
+          {
+            "name": "largeMany",
+            "bytes": 470000,
+            "candidate": {
+              "elapsedMs": 178.97380000000157,
+              "stats": {
+                "guardCalls": 1,
+                "guardBytes": 5,
+                "suffixCalls": 93999,
+                "suffixBytes": 469995
+              },
+              "exactText": true
+            }
+          }
+        ]
+      }
+    },
+    "runtimeQueryAuditInterpretation": {
+      "parserQueries": 39092,
+      "tailTrimDecrements": 474,
+      "actualBackwardSearchEntries": 0,
+      "urlBodyInvalidations": 3466,
+      "backingBytesChanged": 6,
+      "note": "474 is the number of tail-trimming j decrements, NOT 474 reverse cache queries. Actual query-entry backwards count is zero in this runtime corpus."
+    },
+    "guardAndSeparateModel": {
+      "timestamp": "2026-11-11T17:45:43.145Z",
+      "cases": 1800,
+      "allOutputsEqual": true,
+      "noColonAudit": {
+        "nodes": 5064,
+        "noColonNodes": 5064,
+        "noColonSearches": 8988,
+        "noColonMutatedBytes": 0
+      },
+      "cacheIntervalModel": {
+        "arrays": 1000,
+        "queries": 60000,
+        "backwards": 29021,
+        "mutations": 5000,
+        "linearChecks": 30
+      },
+      "notes": "Model uses initial colon-containing nodes for mutation invalidation. No-colon absence stays on the 0.3.12 path. Arbitrary backward queries checked for correctness, not linear complexity."
+    },
+    "productionFragmentTests": {
+      "passed": true,
+      "notes": "Runs exact init, search, and invalidation snippets verified unique in candidate-v2, with a slice/IndexByte test adapter. Mutation case is directed defense validation, not a claim that the real parser mutates future input. Includes negative control without invalidation.",
+      "tests": [
+        {
+          "name": "Exact production fragment handles forward, backward and after-last-colon queries",
+          "calls": [
+            {
+              "from": 0,
+              "bytes": 2,
+              "result": 1
+            },
+            {
+              "from": 2,
+              "bytes": 4,
+              "result": 3
+            },
+            {
+              "from": 0,
+              "bytes": 2,
+              "result": 1
+            },
+            {
+              "from": 6,
+              "bytes": 1,
+              "result": -1
+            },
+            {
+              "from": 2,
+              "bytes": 4,
+              "result": 3
+            }
+          ]
+        },
+        {
+          "name": "Absence result reused only at or after searched-from, backward query recomputes",
+          "calls": [
+            {
+              "from": 0,
+              "bytes": 4,
+              "result": 3
+            },
+            {
+              "from": 4,
+              "bytes": 4,
+              "result": -1
+            },
+            {
+              "from": 2,
+              "bytes": 2,
+              "result": 1
+            }
+          ]
+        },
+        {
+          "name": "No-colon guard retains one initial scan despite backward queries",
+          "calls": [
+            {
+              "from": 0,
+              "bytes": 8,
+              "result": -1
+            }
+          ]
+        },
+        {
+          "name": "Exact production invalidation required after an aliased mutation; reaches actual re-search branch",
+          "staleValue": 6,
+          "correctValue": 1,
+          "calls": [
+            {
+              "from": 0,
+              "bytes": 11,
+              "result": 10
+            },
+            {
+              "from": 4,
+              "bytes": 2,
+              "result": 1
+            }
+          ]
+        },
+        {
+          "name": "URL-body invalidation forces fresh search even when j remains inside prior cached interval",
+          "calls": [
+            {
+              "from": 0,
+              "bytes": 3,
+              "result": 2
+            },
+            {
+              "from": 1,
+              "bytes": 2,
+              "result": 1
+            }
+          ]
+        }
+      ],
+      "monotone": [
+        {
+          "name": "none",
+          "bytes": 4096,
+          "calls": 1,
+          "scanBytes": 4096
+        },
+        {
+          "name": "first",
+          "bytes": 4096,
+          "calls": 2,
+          "scanBytes": 4096
+        },
+        {
+          "name": "middle",
+          "bytes": 4096,
+          "calls": 2,
+          "scanBytes": 4096
+        },
+        {
+          "name": "last",
+          "bytes": 4096,
+          "calls": 1,
+          "scanBytes": 4096
+        },
+        {
+          "name": "many",
+          "bytes": 4095,
+          "calls": 819,
+          "scanBytes": 4095
+        }
+      ]
+    },
+    "residualUrlSearches": {
+      "note": "Contains/Index inputBytes are summed input spans, not exact byte comparisons. ASCII bytes are exact checks until first invalid character. Distinct from IndexByte deterministic scan counts.",
+      "rows": [
+        {
+          "name": "urlEnd",
+          "n": 2048,
+          "elapsedMs": 23.6344,
+          "stats": {
+            "laterSchemeCalls": 2048,
+            "laterSchemeInputBytes": 32768,
+            "httpCalls": 2048,
+            "httpInputBytes": 2147328,
+            "httpsCalls": 2048,
+            "httpsInputBytes": 2147328,
+            "ftpCalls": 0,
+            "ftpInputBytes": 0,
+            "asciiCalls": 0,
+            "asciiBytes": 0
+          }
+        },
+        {
+          "name": "urlEnd",
+          "n": 4096,
+          "elapsedMs": 32.212500000000006,
+          "stats": {
+            "laterSchemeCalls": 4096,
+            "laterSchemeInputBytes": 65536,
+            "httpCalls": 4096,
+            "httpInputBytes": 8488960,
+            "httpsCalls": 4096,
+            "httpsInputBytes": 8488960,
+            "ftpCalls": 0,
+            "ftpInputBytes": 0,
+            "asciiCalls": 0,
+            "asciiBytes": 0
+          }
+        },
+        {
+          "name": "urlEnd",
+          "n": 8192,
+          "elapsedMs": 104.36569999999998,
+          "stats": {
+            "laterSchemeCalls": 8192,
+            "laterSchemeInputBytes": 131072,
+            "httpCalls": 8192,
+            "httpInputBytes": 33755136,
+            "httpsCalls": 8192,
+            "httpsInputBytes": 33755136,
+            "ftpCalls": 0,
+            "ftpInputBytes": 0,
+            "asciiCalls": 0,
+            "asciiBytes": 0
+          }
+        },
+        {
+          "name": "customEnd",
+          "n": 2048,
+          "elapsedMs": 14.859100000000012,
+          "stats": {
+            "laterSchemeCalls": 2049,
+            "laterSchemeInputBytes": 18441,
+            "httpCalls": 2049,
+            "httpInputBytes": 2135058,
+            "httpsCalls": 2049,
+            "httpsInputBytes": 2135058,
+            "ftpCalls": 2049,
+            "ftpInputBytes": 2135058,
+            "asciiCalls": 2049,
+            "asciiBytes": 3078
+          }
+        },
+        {
+          "name": "customEnd",
+          "n": 4096,
+          "elapsedMs": 41.55520000000001,
+          "stats": {
+            "laterSchemeCalls": 4097,
+            "laterSchemeInputBytes": 36873,
+            "httpCalls": 4097,
+            "httpInputBytes": 8464402,
+            "httpsCalls": 4097,
+            "httpsInputBytes": 8464402,
+            "ftpCalls": 4097,
+            "ftpInputBytes": 8464402,
+            "asciiCalls": 4097,
+            "asciiBytes": 6150
+          }
+        },
+        {
+          "name": "customEnd",
+          "n": 8192,
+          "elapsedMs": 141.73039999999997,
+          "stats": {
+            "laterSchemeCalls": 8193,
+            "laterSchemeInputBytes": 73737,
+            "httpCalls": 8193,
+            "httpInputBytes": 33706002,
+            "httpsCalls": 8193,
+            "httpsInputBytes": 33706002,
+            "ftpCalls": 8193,
+            "ftpInputBytes": 33706002,
+            "asciiCalls": 8193,
+            "asciiBytes": 12294
+          }
+        },
+        {
+          "name": "lateInvalid",
+          "n": 2048,
+          "elapsedMs": 21.886499999999955,
+          "stats": {
+            "laterSchemeCalls": 2050,
+            "laterSchemeInputBytes": 18450,
+            "httpCalls": 2050,
+            "httpInputBytes": 2137125,
+            "httpsCalls": 2050,
+            "httpsInputBytes": 2137125,
+            "ftpCalls": 2050,
+            "ftpInputBytes": 2137125,
+            "asciiCalls": 2050,
+            "asciiBytes": 2100231
+          }
+        },
+        {
+          "name": "lateInvalid",
+          "n": 4096,
+          "elapsedMs": 73.06709999999998,
+          "stats": {
+            "laterSchemeCalls": 4098,
+            "laterSchemeInputBytes": 36882,
+            "httpCalls": 4098,
+            "httpInputBytes": 8468517,
+            "httpsCalls": 4098,
+            "httpsInputBytes": 8468517,
+            "ftpCalls": 4098,
+            "ftpInputBytes": 8468517,
+            "asciiCalls": 4098,
+            "asciiBytes": 8394759
+          }
+        },
+        {
+          "name": "lateInvalid",
+          "n": 8192,
+          "elapsedMs": 270.9602,
+          "stats": {
+            "laterSchemeCalls": 8194,
+            "laterSchemeInputBytes": 73746,
+            "httpCalls": 8194,
+            "httpInputBytes": 33714213,
+            "httpsCalls": 8194,
+            "httpsInputBytes": 33714213,
+            "ftpCalls": 8194,
+            "ftpInputBytes": 33714213,
+            "asciiCalls": 8194,
+            "asciiBytes": 33566727
+          }
+        }
+      ]
+    },
+    "repeatedWwwFarColon": {
+      "method": "Each URL-body invalidation deliberately discards the prior range. Far-tail colon remains a quadratic counterexample. No-colon www has zero suffix scans.",
+      "rows": [
+        {
+          "n": 2048,
+          "bytes": 2046,
+          "suffix": "none",
+          "current": {
+            "elapsedMs": 19.870900000000006,
+            "stats": {
+              "guardCalls": 1,
+              "guardBytes": 2045,
+              "suffixCalls": 0,
+              "suffixBytes": 0
+            }
+          },
+          "candidate": {
+            "elapsedMs": 17.268399999999986,
+            "stats": {
+              "guardCalls": 1,
+              "guardBytes": 2045,
+              "suffixCalls": 0,
+              "suffixBytes": 0
+            }
+          }
+        },
+        {
+          "n": 2048,
+          "bytes": 2047,
+          "suffix": ":",
+          "current": {
+            "elapsedMs": 16.73690000000005,
+            "stats": {
+              "guardCalls": 1,
+              "guardBytes": 2047,
+              "suffixCalls": 185,
+              "suffixBytes": 188695
+            }
+          },
+          "candidate": {
+            "elapsedMs": 16.817000000000007,
+            "stats": {
+              "guardCalls": 1,
+              "guardBytes": 2047,
+              "suffixCalls": 93,
+              "suffixBytes": 94395
+            }
+          }
+        },
+        {
+          "n": 4096,
+          "bytes": 4092,
+          "suffix": "none",
+          "current": {
+            "elapsedMs": 14.469600000000014,
+            "stats": {
+              "guardCalls": 1,
+              "guardBytes": 4091,
+              "suffixCalls": 0,
+              "suffixBytes": 0
+            }
+          },
+          "candidate": {
+            "elapsedMs": 13.85820000000001,
+            "stats": {
+              "guardCalls": 1,
+              "guardBytes": 4091,
+              "suffixCalls": 0,
+              "suffixBytes": 0
+            }
+          }
+        },
+        {
+          "n": 4096,
+          "bytes": 4093,
+          "suffix": ":",
+          "current": {
+            "elapsedMs": 15.761700000000019,
+            "stats": {
+              "guardCalls": 1,
+              "guardBytes": 4093,
+              "suffixCalls": 371,
+              "suffixBytes": 757948
+            }
+          },
+          "candidate": {
+            "elapsedMs": 21.015100000000075,
+            "stats": {
+              "guardCalls": 1,
+              "guardBytes": 4093,
+              "suffixCalls": 186,
+              "suffixBytes": 379068
+            }
+          }
+        },
+        {
+          "n": 8192,
+          "bytes": 8184,
+          "suffix": "none",
+          "current": {
+            "elapsedMs": 25.12009999999998,
+            "stats": {
+              "guardCalls": 1,
+              "guardBytes": 8183,
+              "suffixCalls": 0,
+              "suffixBytes": 0
+            }
+          },
+          "candidate": {
+            "elapsedMs": 29.11469999999997,
+            "stats": {
+              "guardCalls": 1,
+              "guardBytes": 8183,
+              "suffixCalls": 0,
+              "suffixBytes": 0
+            }
+          }
+        },
+        {
+          "n": 8192,
+          "bytes": 8185,
+          "suffix": ":",
+          "current": {
+            "elapsedMs": 27.5693,
+            "stats": {
+              "guardCalls": 1,
+              "guardBytes": 8185,
+              "suffixCalls": 743,
+              "suffixBytes": 3038122
+            }
+          },
+          "candidate": {
+            "elapsedMs": 25.449799999999982,
+            "stats": {
+              "guardCalls": 1,
+              "guardBytes": 8185,
+              "suffixCalls": 372,
+              "suffixBytes": 1519248
+            }
+          }
+        },
+        {
+          "n": 16384,
+          "bytes": 16368,
+          "suffix": "none",
+          "current": {
+            "elapsedMs": 49.51599999999996,
+            "stats": {
+              "guardCalls": 1,
+              "guardBytes": 16367,
+              "suffixCalls": 0,
+              "suffixBytes": 0
+            }
+          },
+          "candidate": {
+            "elapsedMs": 49.45349999999985,
+            "stats": {
+              "guardCalls": 1,
+              "guardBytes": 16367,
+              "suffixCalls": 0,
+              "suffixBytes": 0
+            }
+          }
+        },
+        {
+          "n": 16384,
+          "bytes": 16369,
+          "suffix": ":",
+          "current": {
+            "elapsedMs": 64.43370000000004,
+            "stats": {
+              "guardCalls": 1,
+              "guardBytes": 16369,
+              "suffixCalls": 1487,
+              "suffixBytes": 12165142
+            }
+          },
+          "candidate": {
+            "elapsedMs": 47.696699999999964,
+            "stats": {
+              "guardCalls": 1,
+              "guardBytes": 16369,
+              "suffixCalls": 744,
+              "suffixBytes": 6082944
+            }
+          }
+        }
+      ]
+    },
+    "cpuProfiles": {
+      "method": "Uninstrumented parser source, Node Inspector 1000us sampling, 1800ms VM cap. Timeouts are retained incomplete executions.",
+      "functionMapping": {
+        "MF": "parseGFMAutoLink0",
+        "FH": "bytes.Index",
+        "GS": "bytes.IndexByte"
+      },
+      "rows": [
+        {
+          "name": "current-64k-tail-colon",
+          "bytes": 65533,
+          "elapsedMs": 1806.2366,
+          "error": "Script execution timed out after 1800ms",
+          "samples": 1267,
+          "totalMicroseconds": 1838834,
+          "top": [
+            {
+              "frame": "MF@evalmachine.<anonymous>:64:272177",
+              "microseconds": 1729983,
+              "pct": 94.08043357910502
+            },
+            {
+              "frame": "GS@evalmachine.<anonymous>:29:33328",
+              "microseconds": 62197,
+              "pct": 3.382415160911752
+            },
+            {
+              "frame": "post@node:inspector:114:6",
+              "microseconds": 30335,
+              "pct": 1.6496867036393714
+            },
+            {
+              "frame": "EV@evalmachine.<anonymous>:64:38598",
+              "microseconds": 2457,
+              "pct": 0.13361728138592174
+            },
+            {
+              "frame": "@evalmachine.<anonymous>:8:1973",
+              "microseconds": 2118,
+              "pct": 0.11518168578566636
+            },
+            {
+              "frame": "EO@evalmachine.<anonymous>:64:30342",
+              "microseconds": 1913,
+              "pct": 0.10403331676486295
+            },
+            {
+              "frame": "GJ@evalmachine.<anonymous>:64:69148",
+              "microseconds": 1643,
+              "pct": 0.08935009903014628
+            },
+            {
+              "frame": "@evalmachine.<anonymous>:10:3687",
+              "microseconds": 1539,
+              "pct": 0.08369434108788504
+            },
+            {
+              "frame": "dispatch@:-1:-1",
+              "microseconds": 1528,
+              "pct": 0.0830961359209151
+            },
+            {
+              "frame": "MA@evalmachine.<anonymous>:64:269015",
+              "microseconds": 1518,
+              "pct": 0.08255231304185152
+            },
+            {
+              "frame": "CD@evalmachine.<anonymous>:55:10375",
+              "microseconds": 1506,
+              "pct": 0.08189972558697522
+            },
+            {
+              "frame": "@evalmachine.<anonymous>:13:7445",
+              "microseconds": 1254,
+              "pct": 0.06819538903457299
+            }
+          ]
+        },
+        {
+          "name": "candidate-32k-custom-scheme",
+          "bytes": 32786,
+          "elapsedMs": 1814.6159000000002,
+          "error": "Script execution timed out after 1800ms",
+          "samples": 1260,
+          "totalMicroseconds": 1844362,
+          "top": [
+            {
+              "frame": "FH@evalmachine.<anonymous>:29:23842",
+              "microseconds": 1742760,
+              "pct": 94.4912115951207
+            },
+            {
+              "frame": "post@node:inspector:114:6",
+              "microseconds": 29048,
+              "pct": 1.5749619651673588
+            },
+            {
+              "frame": "GS@evalmachine.<anonymous>:29:33328",
+              "microseconds": 15143,
+              "pct": 0.8210427237169275
+            },
+            {
+              "frame": "MF@evalmachine.<anonymous>:64:272177",
+              "microseconds": 13541,
+              "pct": 0.734183419523933
+            },
+            {
+              "frame": "@evalmachine.<anonymous>:8:1973",
+              "microseconds": 10238,
+              "pct": 0.5550971013282642
+            },
+            {
+              "frame": "CV@evalmachine.<anonymous>:29:6528",
+              "microseconds": 9623,
+              "pct": 0.5217522373590434
+            },
+            {
+              "frame": "(garbage collector)@:-1:-1",
+              "microseconds": 6306,
+              "pct": 0.34190684908927854
+            },
+            {
+              "frame": "@evalmachine.<anonymous>:10:3687",
+              "microseconds": 4937,
+              "pct": 0.267680639700883
+            },
+            {
+              "frame": "MA@evalmachine.<anonymous>:64:269015",
+              "microseconds": 4342,
+              "pct": 0.23542016155179948
+            },
+            {
+              "frame": "EV@evalmachine.<anonymous>:64:38598",
+              "microseconds": 2557,
+              "pct": 0.1386387271045489
+            },
+            {
+              "frame": "dispatch@:-1:-1",
+              "microseconds": 1484,
+              "pct": 0.08046142785418481
+            },
+            {
+              "frame": "@evalmachine.<anonymous>:63:704",
+              "microseconds": 1262,
+              "pct": 0.06842474525066121
+            }
+          ]
+        }
+      ]
+    },
+    "currentPackagedHtml": {
+      "method": "Two serial fresh processes and isolated profiles, hidden window, one diagnostic sample each. Full output text and input bytes checked; current/flush ended before Md2HTML. OS caches/background load uncontrolled. Both normal closures confirmed; no watchdog fired.",
+      "cases": [
+        {
+          "shape": "none",
+          "bytes": 65531,
+          "tokens": 5461,
+          "fixtureSha256": "e02719d8b9719da7f4e4914406f672fd6002b78128d3e2e3e93a7ca0c13e9c89",
+          "elapsedMs": 975.0982000000001,
+          "md2htmlMs": 13,
+          "outputBytes": 1578597,
+          "outputSha256": "67e3ab3ed689fb3d20b3718ac82aa5cadd9da929890a93ef6cd04e6e034b2c1c",
+          "fullTextEqual": true,
+          "identity": {
+            "version": "0.3.12",
+            "packaged": true,
+            "visible": [
+              false
+            ],
+            "isolatedUserData": true,
+            "isolatedSessionData": true
+          },
+          "stages": [
+            {
+              "stage": "flush:begin",
+              "relativeMs": 0
+            },
+            {
+              "stage": "current:begin",
+              "relativeMs": 1
+            },
+            {
+              "stage": "current:end",
+              "relativeMs": 1
+            },
+            {
+              "stage": "flush:end",
+              "relativeMs": 2
+            },
+            {
+              "stage": "prepareExport:begin",
+              "relativeMs": 2
+            },
+            {
+              "stage": "current:begin",
+              "relativeMs": 3
+            },
+            {
+              "stage": "current:end",
+              "relativeMs": 4
+            },
+            {
+              "stage": "Md2HTML:begin",
+              "relativeMs": 5
+            },
+            {
+              "stage": "Md2HTML:end",
+              "relativeMs": 18
+            },
+            {
+              "stage": "prepareExport:end",
+              "relativeMs": 961
+            }
+          ],
+          "passed": true,
+          "watchdogFired": false,
+          "cleanup": {
+            "errors": [],
+            "forcedTerminationRequested": false,
+            "exitConfirmed": true,
+            "normalCloseCompleted": true,
+            "safeToContinue": true,
+            "exitCode": 0,
+            "signalCode": null
+          }
+        },
+        {
+          "shape": "last",
+          "bytes": 65532,
+          "tokens": 5461,
+          "fixtureSha256": "a56c634148e674fa8b64908fa48876a041379bf7e8eb996d8add89f71ea2d69d",
+          "elapsedMs": 4066.7359,
+          "md2htmlMs": 3053,
+          "outputBytes": 1578598,
+          "outputSha256": "37e99b3d38627eff102cc857426a17b3a90390e8751ded29f5b33afe4aa9d8f4",
+          "fullTextEqual": true,
+          "identity": {
+            "version": "0.3.12",
+            "packaged": true,
+            "visible": [
+              false
+            ],
+            "isolatedUserData": true,
+            "isolatedSessionData": true
+          },
+          "stages": [
+            {
+              "stage": "flush:begin",
+              "relativeMs": 0
+            },
+            {
+              "stage": "current:begin",
+              "relativeMs": 2
+            },
+            {
+              "stage": "current:end",
+              "relativeMs": 3
+            },
+            {
+              "stage": "flush:end",
+              "relativeMs": 4
+            },
+            {
+              "stage": "prepareExport:begin",
+              "relativeMs": 54
+            },
+            {
+              "stage": "current:begin",
+              "relativeMs": 55
+            },
+            {
+              "stage": "current:end",
+              "relativeMs": 55
+            },
+            {
+              "stage": "Md2HTML:begin",
+              "relativeMs": 55
+            },
+            {
+              "stage": "Md2HTML:end",
+              "relativeMs": 3108
+            },
+            {
+              "stage": "prepareExport:end",
+              "relativeMs": 4052
+            }
+          ],
+          "passed": true,
+          "watchdogFired": false,
+          "cleanup": {
+            "errors": [],
+            "forcedTerminationRequested": false,
+            "exitConfirmed": true,
+            "normalCloseCompleted": true,
+            "safeToContinue": true,
+            "exitCode": 0,
+            "signalCode": null
+          }
+        }
+      ]
+    },
+    "formalSourceExports": {
+      "method": "After standard build, 13 serial frozen-source hidden cases, isolated userData/sessionData, complete token order and single-paragraph full text checks. New colon fixture is exactly the baseline SHA; process cleanup confirmed. Expected oversized PNG rejection remains a pass of the existing limit, not an image export success.",
+      "generatedLuteSha256": "445a262e2a4cdd51f032e8dbf502aee7a7f00b74bee53f02c1c22d82b2c22abb",
+      "cases": [
+        {
+          "label": "128-single-docx",
+          "bytes": 1535,
+          "tokens": 128,
+          "fixtureSha256": "a2ae8880a457a792bcae62d5a1b17d9c86c2e105890613d33413bed3dd8ae51c",
+          "version": "0.3.12",
+          "identity": {
+            "packaged": false,
+            "isolatedUserData": true,
+            "isolatedSessionData": true,
+            "hidden": true
+          },
+          "sourceMode": false,
+          "elapsedMs": 111,
+          "outputBytes": 8094,
+          "outputSha256": "b84b652e1c60992512b231e653101b11ca8c7544b5413033c813d3e4ecbd6686",
+          "result": "passed",
+          "content": "all tokens in exact order",
+          "cleanup": true,
+          "watchdogFired": false,
+          "processCleanup": {
+            "errors": [],
+            "forcedTerminationRequested": false,
+            "normalCloseCompleted": true,
+            "exitConfirmed": true,
+            "safeToContinue": true,
+            "exitCode": 0,
+            "signalCode": null
+          }
+        },
+        {
+          "label": "128-single-html",
+          "bytes": 1535,
+          "tokens": 128,
+          "fixtureSha256": "a2ae8880a457a792bcae62d5a1b17d9c86c2e105890613d33413bed3dd8ae51c",
+          "version": "0.3.12",
+          "identity": {
+            "packaged": false,
+            "isolatedUserData": true,
+            "isolatedSessionData": true,
+            "hidden": true
+          },
+          "sourceMode": false,
+          "elapsedMs": 1290,
+          "md2htmlMs": 4.300000011920929,
+          "fullTextEqual": true,
+          "outputBytes": 1514601,
+          "outputSha256": "676cf69bf00bec37b674382c07b71b81b597df9bf1e4bcf28d9fa4138e5fba47",
+          "result": "passed",
+          "content": "all tokens in exact order",
+          "cleanup": true,
+          "watchdogFired": false,
+          "processCleanup": {
+            "errors": [],
+            "forcedTerminationRequested": false,
+            "normalCloseCompleted": true,
+            "exitConfirmed": true,
+            "safeToContinue": true,
+            "exitCode": 0,
+            "signalCode": null
+          }
+        },
+        {
+          "label": "128-single-pdf",
+          "bytes": 1535,
+          "tokens": 128,
+          "fixtureSha256": "a2ae8880a457a792bcae62d5a1b17d9c86c2e105890613d33413bed3dd8ae51c",
+          "version": "0.3.12",
+          "identity": {
+            "packaged": false,
+            "isolatedUserData": true,
+            "isolatedSessionData": true,
+            "hidden": true
+          },
+          "sourceMode": false,
+          "elapsedMs": 1120,
+          "md2htmlMs": 4.599999964237213,
+          "outputBytes": 10942,
+          "outputSha256": "3ce24d679805fe49ef82989a0955931c763aa06175f37420ee5df5c6ca2bd369",
+          "result": "passed",
+          "content": "all tokens in exact order",
+          "pages": 1,
+          "cleanup": true,
+          "watchdogFired": false,
+          "processCleanup": {
+            "errors": [],
+            "forcedTerminationRequested": false,
+            "normalCloseCompleted": true,
+            "exitConfirmed": true,
+            "safeToContinue": true,
+            "exitCode": 0,
+            "signalCode": null
+          }
+        },
+        {
+          "label": "128-single-png",
+          "bytes": 1535,
+          "tokens": 128,
+          "fixtureSha256": "a2ae8880a457a792bcae62d5a1b17d9c86c2e105890613d33413bed3dd8ae51c",
+          "version": "0.3.12",
+          "identity": {
+            "packaged": false,
+            "isolatedUserData": true,
+            "isolatedSessionData": true,
+            "hidden": true
+          },
+          "sourceMode": false,
+          "elapsedMs": 1424,
+          "md2htmlMs": 4.099999964237213,
+          "outputBytes": 52666,
+          "outputSha256": "4235c1dc2ca6153f31b20ff9fe7a699a30b1e23950e2c3933aa0016ea0043925",
+          "result": "passed",
+          "content": "full capture DOM and dimensions verified; visual PNG review is separate",
+          "cleanup": true,
+          "watchdogFired": false,
+          "processCleanup": {
+            "errors": [],
+            "forcedTerminationRequested": false,
+            "normalCloseCompleted": true,
+            "exitConfirmed": true,
+            "safeToContinue": true,
+            "exitCode": 0,
+            "signalCode": null
+          }
+        },
+        {
+          "label": "39424-short-docx",
+          "bytes": 474072,
+          "tokens": 39424,
+          "fixtureSha256": "7bdd837eb5bd49f7bbc6de68375c9641cafbc200178b0a9d083a2cc3207217f7",
+          "version": "0.3.12",
+          "identity": {
+            "packaged": false,
+            "isolatedUserData": true,
+            "isolatedSessionData": true,
+            "hidden": true
+          },
+          "sourceMode": true,
+          "elapsedMs": 141,
+          "outputBytes": 102101,
+          "outputSha256": "d38487d0d9e2e964aaba14cdcf6069c24a5df5c8b70ad8d2afada85a28ec508f",
+          "result": "passed",
+          "content": "all tokens in exact order",
+          "cleanup": true,
+          "watchdogFired": false,
+          "processCleanup": {
+            "errors": [],
+            "forcedTerminationRequested": false,
+            "normalCloseCompleted": true,
+            "exitConfirmed": true,
+            "safeToContinue": true,
+            "exitCode": 0,
+            "signalCode": null
+          }
+        },
+        {
+          "label": "39424-short-html",
+          "bytes": 474072,
+          "tokens": 39424,
+          "fixtureSha256": "7bdd837eb5bd49f7bbc6de68375c9641cafbc200178b0a9d083a2cc3207217f7",
+          "version": "0.3.12",
+          "identity": {
+            "packaged": false,
+            "isolatedUserData": true,
+            "isolatedSessionData": true,
+            "hidden": true
+          },
+          "sourceMode": true,
+          "elapsedMs": 1116,
+          "md2htmlMs": 104,
+          "outputBytes": 1993048,
+          "outputSha256": "def8d01b1af6921bb29aa920872eb93e12ee7f928d8e8f87862703a552d67d62",
+          "result": "passed",
+          "content": "all tokens in exact order",
+          "cleanup": true,
+          "watchdogFired": false,
+          "processCleanup": {
+            "errors": [],
+            "forcedTerminationRequested": false,
+            "normalCloseCompleted": true,
+            "exitConfirmed": true,
+            "safeToContinue": true,
+            "exitCode": 0,
+            "signalCode": null
+          }
+        },
+        {
+          "label": "39424-short-pdf",
+          "bytes": 474072,
+          "tokens": 39424,
+          "fixtureSha256": "7bdd837eb5bd49f7bbc6de68375c9641cafbc200178b0a9d083a2cc3207217f7",
+          "version": "0.3.12",
+          "identity": {
+            "packaged": false,
+            "isolatedUserData": true,
+            "isolatedSessionData": true,
+            "hidden": true
+          },
+          "sourceMode": true,
+          "elapsedMs": 1541,
+          "md2htmlMs": 96.09999996423721,
+          "outputBytes": 277152,
+          "outputSha256": "39e6ea3b4c9b1ca1735fa49cc15965e4a027765a4e9f04b24759a9ee56ca5f6d",
+          "result": "passed",
+          "content": "all tokens in exact order",
+          "pages": 198,
+          "cleanup": true,
+          "watchdogFired": false,
+          "processCleanup": {
+            "errors": [],
+            "forcedTerminationRequested": false,
+            "normalCloseCompleted": true,
+            "exitConfirmed": true,
+            "safeToContinue": true,
+            "exitCode": 0,
+            "signalCode": null
+          }
+        },
+        {
+          "label": "39424-short-png",
+          "bytes": 474072,
+          "tokens": 39424,
+          "fixtureSha256": "7bdd837eb5bd49f7bbc6de68375c9641cafbc200178b0a9d083a2cc3207217f7",
+          "version": "0.3.12",
+          "identity": {
+            "packaged": false,
+            "isolatedUserData": true,
+            "isolatedSessionData": true,
+            "hidden": true
+          },
+          "sourceMode": true,
+          "elapsedMs": 1221,
+          "md2htmlMs": 98.09999996423721,
+          "result": "expected-16000px-limit",
+          "cleanup": true,
+          "watchdogFired": false,
+          "processCleanup": {
+            "errors": [],
+            "forcedTerminationRequested": false,
+            "normalCloseCompleted": true,
+            "exitConfirmed": true,
+            "safeToContinue": true,
+            "exitCode": 0,
+            "signalCode": null
+          }
+        },
+        {
+          "label": "39424-single-docx",
+          "bytes": 473087,
+          "tokens": 39424,
+          "fixtureSha256": "f7e81fa44a9a4f7691164f0a8501025e426993b6154a238a2d161541fe44ca4e",
+          "version": "0.3.12",
+          "identity": {
+            "packaged": false,
+            "isolatedUserData": true,
+            "isolatedSessionData": true,
+            "hidden": true
+          },
+          "sourceMode": true,
+          "elapsedMs": 143,
+          "outputBytes": 99447,
+          "outputSha256": "91a8ff5c9cd14c8e5957bcee104c9ecc7ceaaaba8d0f752a91ff802ac2a56a73",
+          "result": "passed",
+          "content": "all tokens in exact order",
+          "cleanup": true,
+          "watchdogFired": false,
+          "processCleanup": {
+            "errors": [],
+            "forcedTerminationRequested": false,
+            "normalCloseCompleted": true,
+            "exitConfirmed": true,
+            "safeToContinue": true,
+            "exitCode": 0,
+            "signalCode": null
+          }
+        },
+        {
+          "label": "39424-single-html",
+          "bytes": 473087,
+          "tokens": 39424,
+          "fixtureSha256": "f7e81fa44a9a4f7691164f0a8501025e426993b6154a238a2d161541fe44ca4e",
+          "version": "0.3.12",
+          "identity": {
+            "packaged": false,
+            "isolatedUserData": true,
+            "isolatedSessionData": true,
+            "hidden": true
+          },
+          "sourceMode": true,
+          "elapsedMs": 1072,
+          "md2htmlMs": 78.39999997615814,
+          "fullTextEqual": true,
+          "outputBytes": 1986153,
+          "outputSha256": "3b9eaf446decec8c5995958dd7d036f4bc639c67de29c3fe505faaa8554dbf61",
+          "result": "passed",
+          "content": "all tokens in exact order",
+          "cleanup": true,
+          "watchdogFired": false,
+          "processCleanup": {
+            "errors": [],
+            "forcedTerminationRequested": false,
+            "normalCloseCompleted": true,
+            "exitConfirmed": true,
+            "safeToContinue": true,
+            "exitCode": 0,
+            "signalCode": null
+          }
+        },
+        {
+          "label": "39424-single-pdf",
+          "bytes": 473087,
+          "tokens": 39424,
+          "fixtureSha256": "f7e81fa44a9a4f7691164f0a8501025e426993b6154a238a2d161541fe44ca4e",
+          "version": "0.3.12",
+          "identity": {
+            "packaged": false,
+            "isolatedUserData": true,
+            "isolatedSessionData": true,
+            "hidden": true
+          },
+          "sourceMode": true,
+          "elapsedMs": 1577,
+          "md2htmlMs": 82.60000002384186,
+          "outputBytes": 270995,
+          "outputSha256": "b654127a633d0a58b16b084a51395c1fc85e37ef793ac4f34f11060e8da252a7",
+          "result": "passed",
+          "content": "all tokens in exact order",
+          "pages": 178,
+          "cleanup": true,
+          "watchdogFired": false,
+          "processCleanup": {
+            "errors": [],
+            "forcedTerminationRequested": false,
+            "normalCloseCompleted": true,
+            "exitConfirmed": true,
+            "safeToContinue": true,
+            "exitCode": 0,
+            "signalCode": null
+          }
+        },
+        {
+          "label": "39424-single-png",
+          "bytes": 473087,
+          "tokens": 39424,
+          "fixtureSha256": "f7e81fa44a9a4f7691164f0a8501025e426993b6154a238a2d161541fe44ca4e",
+          "version": "0.3.12",
+          "identity": {
+            "packaged": false,
+            "isolatedUserData": true,
+            "isolatedSessionData": true,
+            "hidden": true
+          },
+          "sourceMode": true,
+          "elapsedMs": 1258,
+          "md2htmlMs": 77.10000002384186,
+          "result": "expected-16000px-limit",
+          "cleanup": true,
+          "watchdogFired": false,
+          "processCleanup": {
+            "errors": [],
+            "forcedTerminationRequested": false,
+            "normalCloseCompleted": true,
+            "exitConfirmed": true,
+            "safeToContinue": true,
+            "exitCode": 0,
+            "signalCode": null
+          }
+        },
+        {
+          "label": "5461-colon-tail-html",
+          "bytes": 65532,
+          "tokens": 5461,
+          "fixtureSha256": "a56c634148e674fa8b64908fa48876a041379bf7e8eb996d8add89f71ea2d69d",
+          "version": "0.3.12",
+          "identity": {
+            "packaged": false,
+            "isolatedUserData": true,
+            "isolatedSessionData": true,
+            "hidden": true
+          },
+          "sourceMode": false,
+          "elapsedMs": 979,
+          "md2htmlMs": 24.099999964237213,
+          "fullTextEqual": true,
+          "outputBytes": 1578598,
+          "outputSha256": "37e99b3d38627eff102cc857426a17b3a90390e8751ded29f5b33afe4aa9d8f4",
+          "result": "passed",
+          "content": "all tokens in exact order",
+          "cleanup": true,
+          "watchdogFired": false,
+          "processCleanup": {
+            "errors": [],
+            "forcedTerminationRequested": false,
+            "normalCloseCompleted": true,
+            "exitConfirmed": true,
+            "safeToContinue": true,
+            "exitCode": 0,
+            "signalCode": null
+          }
+        }
+      ]
+    }
+  },
+  "failuresAndIncompleteRuns": [
+    {
+      "stage": "VM CPU profile",
+      "name": "current-64k-tail-colon",
+      "budgetMs": 1800,
+      "elapsedMs": 1806.2366,
+      "error": "Script execution timed out after 1800ms",
+      "outcome": "Timed out as bounded diagnosis; no full output; not passed conversion."
+    },
+    {
+      "stage": "VM CPU profile",
+      "name": "candidate-32k-custom-scheme",
+      "budgetMs": 1800,
+      "elapsedMs": 1814.6159000000002,
+      "error": "Script execution timed out after 1800ms",
+      "outcome": "Timed out as bounded diagnosis; no full output; not passed conversion."
+    },
+    {
+      "stage": "Read packaged Lute identity",
+      "error": "The first archive read used forward-slash member notation and reported entry not found.",
+      "outcome": "Read-only lookup corrected using the exact member name returned by listPackage; packaged bytes verified against baseline source. No archive changed."
+    }
+  ],
+  "sourceValidation": {
+    "build": "passed",
+    "focusedUnitTests": {
+      "passed": 15,
+      "failed": 0
+    },
+    "exports": {
+      "cases": 13,
+      "passedOrExpectedLimit": 13,
+      "failed": 0
+    },
+    "otherGates": "Full npm test, complete stage matrix, candidate package/version/commit/push are not claimed here; parent task coordinates release acceptance.",
+    "performanceBudget": {
+      "passed": true,
+      "checks": 12
+    },
+    "richEditing": {
+      "scope": "Two fresh hidden source processes; actual rich DOM insertion, dirty state and flush plus source/rich roundtrip. Synthetic automation, not physical keyboard or system IME.",
+      "samples": [
+        {
+          "kib": 32,
+          "bytes": 33341,
+          "fixtureSha256": "160fca2f8cf51e94812ea371f88255651946f58e64de855b15c191660875b9c6",
+          "completed": true,
+          "richEditApplied": true,
+          "dirty": true,
+          "errors": []
+        },
+        {
+          "kib": 100,
+          "bytes": 102868,
+          "fixtureSha256": "1b8a42bb556fb0bfd7dd43e77f1ac65230b881cc79679dbfb6df9d19e38844cb",
+          "completed": true,
+          "richEditApplied": true,
+          "dirty": true,
+          "errors": []
+        }
+      ]
+    },
+    "integration": {
+      "passed": 16,
+      "failed": 0
+    },
+    "finalRetest": {
+      "focusedUnitTests": 15,
+      "colonHtml": {
+        "fixtureSha256": "a56c634148e674fa8b64908fa48876a041379bf7e8eb996d8add89f71ea2d69d",
+        "bytes": 65532,
+        "tokens": 5461,
+        "elapsedMs": 1279,
+        "md2htmlMs": 21.899999976158142,
+        "outputBytes": 1578598,
+        "outputSha256": "37e99b3d38627eff102cc857426a17b3a90390e8751ded29f5b33afe4aa9d8f4",
+        "fullTextEqual": true,
+        "hidden": true,
+        "isolatedUserData": true,
+        "isolatedSessionData": true,
+        "normalCloseCompleted": true,
+        "exitConfirmed": true,
+        "forcedTerminationRequested": false
+      },
+      "note": "Retest after making the harness flush-begin presence assertion explicit. All 13 retained earlier stage arrays also satisfy the strengthened assertion. Both source timing samples retained; no fastest-only choice."
+    },
+    "nonBlockingWarnings": [
+      "Existing Node DEP0190 Playwright launch warning observed; no shell/security configuration change."
+    ],
+    "implementationSha256": {
+      "scripts/lute-performance-patch.js": "e58b609ef2ccc770850ada33bbba52d0750a7201dcbeda3ffe31b270c6b20dbe",
+      "test/lute-autolink-performance.test.js": "0a4d92f9e1ceae62bdab6a7b6523bfd1b16cd6564f499baa47e774cac9dda1c0",
+      "scripts/long-paragraph-export-check.js": "1e1becbc223e38fe72124b3a80e08bdd94056e1a846f118ca5cc24983035109c"
+    }
+  },
+  "provenance": {
+    "allDocumentsSynthetic": true,
+    "containsAbsolutePaths": false,
+    "containsProcessIds": false,
+    "rawReportsKeptLocally": true
+  }
+}

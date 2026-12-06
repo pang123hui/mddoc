@@ -1,0 +1,1 @@
+<Project><PropertyGroup><Version>0.11.0</Version><InformationalVersion>$(Version)-webview2-PROTOTYPE</InformationalVersion><IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion></PropertyGroup></Project>

@@ -1,0 +1,183 @@
+{
+  "checks": [
+    "Unicode, whitespace, isolated surrogates, reading time",
+    "Synthetic source input events replace pending large statistics; old task cannot write back",
+    "Rapid A-B-A document switches retain correct final count",
+    "Undo/redo counts and draft text remain correct",
+    "No renderer exceptions"
+  ],
+  "benchmark": [
+    {
+      "utf16": 1048576,
+      "round": 0,
+      "warmup": true,
+      "method": "baseline",
+      "count": 349526,
+      "totalWorkMs": 21.900000005960464,
+      "maxSliceMs": 21.900000005960464,
+      "slices": 1
+    },
+    {
+      "utf16": 1048576,
+      "round": 0,
+      "warmup": true,
+      "method": "sliced",
+      "count": 349526,
+      "totalWorkMs": 21.30000001192093,
+      "maxSliceMs": 4.0999999940395355,
+      "slices": 17,
+      "elapsedMs": 99
+    },
+    {
+      "utf16": 1048576,
+      "round": 1,
+      "warmup": false,
+      "method": "sliced",
+      "count": 349526,
+      "totalWorkMs": 16.999999970197678,
+      "maxSliceMs": 1.5999999940395355,
+      "slices": 16,
+      "elapsedMs": 92.30000001192093
+    },
+    {
+      "utf16": 1048576,
+      "round": 1,
+      "warmup": false,
+      "method": "baseline",
+      "count": 349526,
+      "totalWorkMs": 16,
+      "maxSliceMs": 16,
+      "slices": 1
+    },
+    {
+      "utf16": 1048576,
+      "round": 2,
+      "warmup": false,
+      "method": "baseline",
+      "count": 349526,
+      "totalWorkMs": 14,
+      "maxSliceMs": 14,
+      "slices": 1
+    },
+    {
+      "utf16": 1048576,
+      "round": 2,
+      "warmup": false,
+      "method": "sliced",
+      "count": 349526,
+      "totalWorkMs": 15.799999982118607,
+      "maxSliceMs": 1.699999988079071,
+      "slices": 16,
+      "elapsedMs": 96.5
+    },
+    {
+      "utf16": 1048576,
+      "round": 3,
+      "warmup": false,
+      "method": "sliced",
+      "count": 349526,
+      "totalWorkMs": 15.200000166893005,
+      "maxSliceMs": 1.7000000178813934,
+      "slices": 16,
+      "elapsedMs": 95.69999998807907
+    },
+    {
+      "utf16": 1048576,
+      "round": 3,
+      "warmup": false,
+      "method": "baseline",
+      "count": 349526,
+      "totalWorkMs": 15.800000011920929,
+      "maxSliceMs": 15.800000011920929,
+      "slices": 1
+    },
+    {
+      "utf16": 12582912,
+      "round": 0,
+      "warmup": true,
+      "method": "baseline",
+      "count": 4194305,
+      "totalWorkMs": 191.09999999403954,
+      "maxSliceMs": 191.09999999403954,
+      "slices": 1
+    },
+    {
+      "utf16": 12582912,
+      "round": 0,
+      "warmup": true,
+      "method": "sliced",
+      "count": 4194305,
+      "totalWorkMs": 189.5999991595745,
+      "maxSliceMs": 1.7999999821186066,
+      "slices": 192,
+      "elapsedMs": 1099.3999999761581
+    },
+    {
+      "utf16": 12582912,
+      "round": 1,
+      "warmup": false,
+      "method": "sliced",
+      "count": 4194305,
+      "totalWorkMs": 190.90000027418137,
+      "maxSliceMs": 2.800000011920929,
+      "slices": 192,
+      "elapsedMs": 1113.8999999761581
+    },
+    {
+      "utf16": 12582912,
+      "round": 1,
+      "warmup": false,
+      "method": "baseline",
+      "count": 4194305,
+      "totalWorkMs": 146.40000000596046,
+      "maxSliceMs": 146.40000000596046,
+      "slices": 1
+    },
+    {
+      "utf16": 12582912,
+      "round": 2,
+      "warmup": false,
+      "method": "baseline",
+      "count": 4194305,
+      "totalWorkMs": 149.19999998807907,
+      "maxSliceMs": 149.19999998807907,
+      "slices": 1
+    },
+    {
+      "utf16": 12582912,
+      "round": 2,
+      "warmup": false,
+      "method": "sliced",
+      "count": 4194305,
+      "totalWorkMs": 170.79999923706055,
+      "maxSliceMs": 1.9000000059604645,
+      "slices": 192,
+      "elapsedMs": 1074.5
+    },
+    {
+      "utf16": 12582912,
+      "round": 3,
+      "warmup": false,
+      "method": "sliced",
+      "count": 4194305,
+      "totalWorkMs": 162.10000109672546,
+      "maxSliceMs": 1.7000000178813934,
+      "slices": 192,
+      "elapsedMs": 1068.800000011921
+    },
+    {
+      "utf16": 12582912,
+      "round": 3,
+      "warmup": false,
+      "method": "baseline",
+      "count": 4194305,
+      "totalWorkMs": 232.80000001192093,
+      "maxSliceMs": 232.80000001192093,
+      "slices": 1
+    }
+  ],
+  "limitations": "Synthetic status scan only; totalWorkMs is summed callback wall time, not process CPU. No startup, memory, whole-editor responsiveness or packaging claim. Timer clamping/yields increase completion latency; background/visible-window latency and renderer process CPU were not measured.",
+  "recordedDate": "2026-11-10",
+  "environment": "Home Windows x64, locked Electron 45.2.3; hidden isolated source app; background throttling disabled",
+  "method": "One recorded warm-up plus three measured alternating-order pairs per size; UTF16 code units, not UTF8 file bytes; sliced debounce set to zero for scan timing; production retains 120ms debounce."
+}

@@ -1,0 +1,12 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict');
+const {validatePlannedEdit}=require('../src/edit-capacity');
+const {encodeDocument}=require('../src/file-utils');
+const {encodeTextDocument}=require('../src/document-kind');
+const doc=(extra={})=>({id:'a',kind:'txt',text:'old',bom:false,eolPolicy:'lf',eol:'\n',...extra});
+test('planned edit accepts exact UTF8 limit and rejects one byte over without state changes',()=>{const d=doc(),before=JSON.stringify(d);assert.equal(validatePlannedEdit(d,'中🙂',[d],{maxDocument:7}).textBytes,7);assert.throws(()=>validatePlannedEdit(d,'中🙂a',[d],{maxDocument:7}),/未执行替换/);assert.equal(JSON.stringify(d),before);});
+test('planned edit accounts for BOM and CRLF bytes at exact limit',()=>{const d=doc({bom:true,eolPolicy:'crlf'});assert.equal(validatePlannedEdit(d,'a\n',[d],{maxDocument:6}).encodedBytes,6);assert.throws(()=>validatePlannedEdit(d,'a\n',[d],{maxDocument:5}),/编码标记/);});
+test('planned edit encoded counts match actual raw and Markdown encoders',()=>{for(const kind of ['txt','c','h','json','markdown'])for(const crlf of [false,true])for(const bom of [false,true])for(const text of ['a\n中🙂','x\n\ny','plain',...(kind==='markdown'?['a\r\nb\nc\r']:[])]){const d=doc({kind,bom,eolPolicy:crlf?'crlf':'lf',eol:crlf?'\r\n':'\n'});const actual=kind==='markdown'?encodeDocument(text,d):encodeTextDocument({...d,text,dirty:true});assert.equal(validatePlannedEdit(d,text,[d]).encodedBytes,actual.length);}});
+test('planned edit checks normalized and encoded session totals',()=>{const d=doc({eolPolicy:'crlf'}),other=doc({id:'b',text:'1234'});assert.equal(validatePlannedEdit(d,'a\n',[d,other],{maxSession:7}).encodedBytes,3);assert.throws(()=>validatePlannedEdit(d,'a\n',[d,other],{maxSession:6}),/48 MiB/);assert.equal(other.text,'1234');});
+test('planned raw edits reject NUL, lone surrogates and CR before mutation',()=>{for(const text of ['a\0b','\ud800','\udc00','a\rb'])assert.throws(()=>validatePlannedEdit(doc(),text,[]));});
+test('planned edits reject readonly and malformed inputs',()=>{assert.throws(()=>validatePlannedEdit(doc({readOnly:true}),'x',[]),/只读/);assert.throws(()=>validatePlannedEdit(doc(),null,[]),/无效/);});

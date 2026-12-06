@@ -1,0 +1,856 @@
+{
+  "recordDate": "2026-11-09",
+  "methodology": "Same current Windows computer, fixed generated fixtures, hidden fresh Electron processes, isolated profiles, no forced GC or concurrent MdDoc tests. Before and after batches were sequential, not randomized; background load/OS caches uncontrolled. Before snapshot already contains initial drag/drop feature. After also changes token cleanup, version and docs. No startup/memory causal improvement claim. Outline timings follow exhaustive geometry oracle and therefore are warmed diagnostics only; deterministic geometry-read budgets are the principal evidence.",
+  "rich": [
+    {
+      "label": "before-outline",
+      "cpu": "11th Gen Intel(R) Core(TM) i5-11400 @ 2.60GHz",
+      "timestamp": "2026-11-09T03:24:58.292Z",
+      "sourceSha256": {
+        "main.js": "140b05709fe3318bf08461c40e4f5d91e6c93f5dbb48299b576b3a7d1ff92452",
+        "preload.js": "8f5051531769663d281ac7b8cd41912df51197159d793fb4d9f6505317c0bb1c",
+        "ui/renderer.js": "793735976f1c1d74702a1166a35a7987be0a842f085d3f4e38d92886bb1bd66f",
+        "ui/line-status.js": "59e419285b939093aebe76d7750c18bbb1a7fd045fc06f438d45f504e55bb291",
+        "ui/table-layout.js": "b80c40793984d007623398f1fc499eb7a1029ac6a43ecb8219afbe3b85068995",
+        "ui/document-history.js": "6c388fa753d27c6a973806cc9ca1129b7da9a4dd322715e1761cae233d08224f",
+        "ui/serialization-cache.js": "8bd7ced2cd7a884ce14b4dc36e0820e1eeb0e32b18b094cc51668e7f3781719e",
+        "ui/viewport-layout.js": "f5ed680b68e17c4a5eb0055d8b37a21afb6389a56f34a699b1cffd562c9b7a69",
+        "ui/style.css": "4437d8c95e9fa36051452af331506c9727255314344c414f6cf2636da0f7b360",
+        "ui/index.html": "eb9db9c15d3f9b3bba5cea3ccd590f3957384c3aa4eabbe498155cdae6f08e42",
+        "ui/vendor/vditor/dist/index.min.js": "b9ea223d35a5ffd72b75600fffe13a5443d731d06bea5e009cbbaf1912a3acf6"
+      },
+      "cases": [
+        {
+          "kib": 100,
+          "sample": 1,
+          "fixtureSha256": "1b8a42bb556fb0bfd7dd43e77f1ac65230b881cc79679dbfb6df9d19e38844cb",
+          "completed": true,
+          "openReadyMs": 6206.5416000000005,
+          "richReturnMs": 419.70000000018626,
+          "inputMs": 34.09999999962747,
+          "flushMs": 315.59999999962747,
+          "richToSourceMs": 650.9000000003725,
+          "privateMiB": 719.15625,
+          "workingSetMiB": 1717.9375,
+          "renderingState": {
+            "codeBlocks": 145,
+            "highlightedCode": 145,
+            "elements": 20012,
+            "loadedScriptIds": [
+              "vditorI18nScriptzh_CN",
+              "vditorLuteScript",
+              "vditorHljsScript",
+              "vditorHljsThirdScript",
+              "vditorMermaidScript",
+              "vditorIconScript"
+            ]
+          }
+        },
+        {
+          "kib": 100,
+          "sample": 2,
+          "fixtureSha256": "1b8a42bb556fb0bfd7dd43e77f1ac65230b881cc79679dbfb6df9d19e38844cb",
+          "completed": true,
+          "openReadyMs": 5855.4902999999995,
+          "richReturnMs": 512.5999999996275,
+          "inputMs": 43.700000000186265,
+          "flushMs": 385.1000000005588,
+          "richToSourceMs": 689.5999999996275,
+          "privateMiB": 701.51171875,
+          "workingSetMiB": 1693.80859375,
+          "renderingState": {
+            "codeBlocks": 145,
+            "highlightedCode": 145,
+            "elements": 20012,
+            "loadedScriptIds": [
+              "vditorI18nScriptzh_CN",
+              "vditorLuteScript",
+              "vditorHljsScript",
+              "vditorHljsThirdScript",
+              "vditorMermaidScript",
+              "vditorIconScript"
+            ]
+          }
+        },
+        {
+          "kib": 100,
+          "sample": 3,
+          "fixtureSha256": "1b8a42bb556fb0bfd7dd43e77f1ac65230b881cc79679dbfb6df9d19e38844cb",
+          "completed": true,
+          "openReadyMs": 5562.020500000002,
+          "richReturnMs": 629.7999999998137,
+          "inputMs": 40,
+          "flushMs": 371.19999999925494,
+          "richToSourceMs": 1352.2000000001863,
+          "privateMiB": 718.7890625,
+          "workingSetMiB": 1710.73046875,
+          "renderingState": {
+            "codeBlocks": 145,
+            "highlightedCode": 145,
+            "elements": 20012,
+            "loadedScriptIds": [
+              "vditorI18nScriptzh_CN",
+              "vditorLuteScript",
+              "vditorHljsScript",
+              "vditorHljsThirdScript",
+              "vditorMermaidScript",
+              "vditorIconScript"
+            ]
+          }
+        },
+        {
+          "kib": 1024,
+          "sample": 1,
+          "fixtureSha256": "8d420c3f453fd66b7221fee798fa285cf0e8802d179780f847b3037d07f92536",
+          "completed": true,
+          "openReadyMs": 4142.466,
+          "richReturnMs": 8536.899999999441,
+          "inputMs": 267,
+          "flushMs": 4634,
+          "richToSourceMs": 1112,
+          "privateMiB": 1143.8203125,
+          "workingSetMiB": 2135.8984375,
+          "renderingState": {
+            "codeBlocks": 1477,
+            "highlightedCode": 1477,
+            "elements": 203828,
+            "loadedScriptIds": [
+              "vditorI18nScriptzh_CN",
+              "vditorLuteScript",
+              "vditorHljsScript",
+              "vditorHljsThirdScript",
+              "vditorMermaidScript",
+              "vditorIconScript"
+            ]
+          }
+        },
+        {
+          "kib": 1024,
+          "sample": 2,
+          "fixtureSha256": "8d420c3f453fd66b7221fee798fa285cf0e8802d179780f847b3037d07f92536",
+          "completed": true,
+          "openReadyMs": 23377.024999999994,
+          "richReturnMs": 11041.900000000373,
+          "inputMs": 396.20000000018626,
+          "flushMs": 6167.700000000186,
+          "richToSourceMs": 1420.6000000005588,
+          "privateMiB": 906.78125,
+          "workingSetMiB": 1900.046875,
+          "renderingState": {
+            "codeBlocks": 1477,
+            "highlightedCode": 1477,
+            "elements": 203828,
+            "loadedScriptIds": [
+              "vditorI18nScriptzh_CN",
+              "vditorLuteScript",
+              "vditorHljsScript",
+              "vditorHljsThirdScript",
+              "vditorMermaidScript",
+              "vditorIconScript"
+            ]
+          }
+        },
+        {
+          "kib": 1024,
+          "sample": 3,
+          "fixtureSha256": "8d420c3f453fd66b7221fee798fa285cf0e8802d179780f847b3037d07f92536",
+          "completed": true,
+          "openReadyMs": 6503.384300000005,
+          "richReturnMs": 11482.099999999627,
+          "inputMs": 277.1000000005588,
+          "flushMs": 4570,
+          "richToSourceMs": 844.6000000005588,
+          "privateMiB": 1126.7421875,
+          "workingSetMiB": 2115.22265625,
+          "renderingState": {
+            "codeBlocks": 1477,
+            "highlightedCode": 1477,
+            "elements": 203828,
+            "loadedScriptIds": [
+              "vditorI18nScriptzh_CN",
+              "vditorLuteScript",
+              "vditorHljsScript",
+              "vditorHljsThirdScript",
+              "vditorMermaidScript",
+              "vditorIconScript"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "label": "after-outline",
+      "cpu": "11th Gen Intel(R) Core(TM) i5-11400 @ 2.60GHz",
+      "timestamp": "2026-11-09T03:33:18.136Z",
+      "sourceSha256": {
+        "main.js": "76fcaee267517cda570b10ae8c33e52dfe3f524797fed6ed75a4ea3e21b01da7",
+        "preload.js": "835c58fdf64c8dd8f508e0edebc5da201902d228fa007d73bed123e0d20aed94",
+        "ui/renderer.js": "e7e2f1188f1aaeda1a97eeb1fab29cca73b192aab1ec9f35d59a7335567ff67b",
+        "ui/line-status.js": "59e419285b939093aebe76d7750c18bbb1a7fd045fc06f438d45f504e55bb291",
+        "ui/table-layout.js": "b80c40793984d007623398f1fc499eb7a1029ac6a43ecb8219afbe3b85068995",
+        "ui/document-history.js": "6c388fa753d27c6a973806cc9ca1129b7da9a4dd322715e1761cae233d08224f",
+        "ui/serialization-cache.js": "8bd7ced2cd7a884ce14b4dc36e0820e1eeb0e32b18b094cc51668e7f3781719e",
+        "ui/viewport-layout.js": "f5ed680b68e17c4a5eb0055d8b37a21afb6389a56f34a699b1cffd562c9b7a69",
+        "ui/style.css": "4437d8c95e9fa36051452af331506c9727255314344c414f6cf2636da0f7b360",
+        "ui/index.html": "eb9db9c15d3f9b3bba5cea3ccd590f3957384c3aa4eabbe498155cdae6f08e42",
+        "ui/vendor/vditor/dist/index.min.js": "b9ea223d35a5ffd72b75600fffe13a5443d731d06bea5e009cbbaf1912a3acf6"
+      },
+      "cases": [
+        {
+          "kib": 100,
+          "sample": 1,
+          "fixtureSha256": "1b8a42bb556fb0bfd7dd43e77f1ac65230b881cc79679dbfb6df9d19e38844cb",
+          "completed": true,
+          "openReadyMs": 6043.748800000001,
+          "richReturnMs": 265,
+          "inputMs": 41.700000000186265,
+          "flushMs": 323.90000000037253,
+          "richToSourceMs": 715,
+          "privateMiB": 714.2421875,
+          "workingSetMiB": 1706.296875,
+          "renderingState": {
+            "codeBlocks": 145,
+            "highlightedCode": 145,
+            "elements": 20012,
+            "loadedScriptIds": [
+              "vditorI18nScriptzh_CN",
+              "vditorLuteScript",
+              "vditorHljsScript",
+              "vditorHljsThirdScript",
+              "vditorMermaidScript",
+              "vditorIconScript"
+            ]
+          }
+        },
+        {
+          "kib": 100,
+          "sample": 2,
+          "fixtureSha256": "1b8a42bb556fb0bfd7dd43e77f1ac65230b881cc79679dbfb6df9d19e38844cb",
+          "completed": true,
+          "openReadyMs": 5611.5357,
+          "richReturnMs": 283.20000000018626,
+          "inputMs": 31,
+          "flushMs": 301.79999999981374,
+          "richToSourceMs": 682.7000000001863,
+          "privateMiB": 703.23046875,
+          "workingSetMiB": 1698.91796875,
+          "renderingState": {
+            "codeBlocks": 145,
+            "highlightedCode": 145,
+            "elements": 20012,
+            "loadedScriptIds": [
+              "vditorI18nScriptzh_CN",
+              "vditorLuteScript",
+              "vditorHljsScript",
+              "vditorHljsThirdScript",
+              "vditorMermaidScript",
+              "vditorIconScript"
+            ]
+          }
+        },
+        {
+          "kib": 100,
+          "sample": 3,
+          "fixtureSha256": "1b8a42bb556fb0bfd7dd43e77f1ac65230b881cc79679dbfb6df9d19e38844cb",
+          "completed": true,
+          "openReadyMs": 5221.640499999994,
+          "richReturnMs": 259.6000000005588,
+          "inputMs": 29.399999999441206,
+          "flushMs": 273.5,
+          "richToSourceMs": 655,
+          "privateMiB": 712.7578125,
+          "workingSetMiB": 1702.0390625,
+          "renderingState": {
+            "codeBlocks": 145,
+            "highlightedCode": 145,
+            "elements": 20012,
+            "loadedScriptIds": [
+              "vditorI18nScriptzh_CN",
+              "vditorLuteScript",
+              "vditorHljsScript",
+              "vditorHljsThirdScript",
+              "vditorMermaidScript",
+              "vditorIconScript"
+            ]
+          }
+        },
+        {
+          "kib": 1024,
+          "sample": 1,
+          "fixtureSha256": "8d420c3f453fd66b7221fee798fa285cf0e8802d179780f847b3037d07f92536",
+          "completed": true,
+          "openReadyMs": 4390.926500000001,
+          "richReturnMs": 7317.5999999996275,
+          "inputMs": 222.79999999981374,
+          "flushMs": 3466.7000000001863,
+          "richToSourceMs": 740.7000000001863,
+          "privateMiB": 1066.765625,
+          "workingSetMiB": 2055.6796875,
+          "renderingState": {
+            "codeBlocks": 1477,
+            "highlightedCode": 1477,
+            "elements": 203828,
+            "loadedScriptIds": [
+              "vditorI18nScriptzh_CN",
+              "vditorLuteScript",
+              "vditorHljsScript",
+              "vditorHljsThirdScript",
+              "vditorMermaidScript",
+              "vditorIconScript"
+            ]
+          }
+        },
+        {
+          "kib": 1024,
+          "sample": 2,
+          "fixtureSha256": "8d420c3f453fd66b7221fee798fa285cf0e8802d179780f847b3037d07f92536",
+          "completed": true,
+          "openReadyMs": 4838.694500000012,
+          "richReturnMs": 6829.5999999996275,
+          "inputMs": 209.29999999981374,
+          "flushMs": 3582.5,
+          "richToSourceMs": 706.2999999998137,
+          "privateMiB": 1053.55859375,
+          "workingSetMiB": 2040.97265625,
+          "renderingState": {
+            "codeBlocks": 1477,
+            "highlightedCode": 1477,
+            "elements": 203828,
+            "loadedScriptIds": [
+              "vditorI18nScriptzh_CN",
+              "vditorLuteScript",
+              "vditorHljsScript",
+              "vditorHljsThirdScript",
+              "vditorMermaidScript",
+              "vditorIconScript"
+            ]
+          }
+        },
+        {
+          "kib": 1024,
+          "sample": 3,
+          "fixtureSha256": "8d420c3f453fd66b7221fee798fa285cf0e8802d179780f847b3037d07f92536",
+          "completed": true,
+          "openReadyMs": 3592.991700000013,
+          "richReturnMs": 6688.799999999814,
+          "inputMs": 238.59999999962747,
+          "flushMs": 3778.5999999996275,
+          "richToSourceMs": 716.5999999996275,
+          "privateMiB": 1137.16015625,
+          "workingSetMiB": 2123.109375,
+          "renderingState": {
+            "codeBlocks": 1477,
+            "highlightedCode": 1477,
+            "elements": 203828,
+            "loadedScriptIds": [
+              "vditorI18nScriptzh_CN",
+              "vditorLuteScript",
+              "vditorHljsScript",
+              "vditorHljsThirdScript",
+              "vditorMermaidScript",
+              "vditorIconScript"
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "outline": [
+    {
+      "label": "baseline",
+      "results": [
+        {
+          "name": "Top-level rich outline agrees with exhaustive geometry oracle",
+          "rows": [
+            {
+              "ratio": 0,
+              "headings": 1501,
+              "expected": 0,
+              "actual": 0,
+              "firstMutations": 1,
+              "repeatedMutations": 1,
+              "reads": 1501,
+              "ms": 6.900000000372529,
+              "repeatedMs": 5.6000000005587935
+            },
+            {
+              "ratio": 0.1,
+              "headings": 1501,
+              "expected": 152,
+              "actual": 152,
+              "firstMutations": 1,
+              "repeatedMutations": 1,
+              "reads": 1501,
+              "ms": 2.900000000372529,
+              "repeatedMs": 2.2999999998137355
+            },
+            {
+              "ratio": 0.5,
+              "headings": 1501,
+              "expected": 752,
+              "actual": 752,
+              "firstMutations": 1,
+              "repeatedMutations": 1,
+              "reads": 1501,
+              "ms": 3.199999999254942,
+              "repeatedMs": 3.8999999994412065
+            },
+            {
+              "ratio": 0.95,
+              "headings": 1501,
+              "expected": 1424,
+              "actual": 1424,
+              "firstMutations": 1,
+              "repeatedMutations": 1,
+              "reads": 1501,
+              "ms": 2.5,
+              "repeatedMs": 3.7999999998137355
+            },
+            {
+              "ratio": 1,
+              "headings": 1501,
+              "expected": 1498,
+              "actual": 1498,
+              "firstMutations": 1,
+              "repeatedMutations": 1,
+              "reads": 1501,
+              "ms": 4.5,
+              "repeatedMs": 2.7000000001862645
+            },
+            {
+              "ratio": 0.5,
+              "headings": 1501,
+              "expected": 748,
+              "actual": 748,
+              "firstMutations": 1,
+              "repeatedMutations": 1,
+              "reads": 1501,
+              "ms": 5,
+              "repeatedMs": 5.2999999998137355
+            },
+            {
+              "ratio": 0,
+              "headings": 1501,
+              "expected": 0,
+              "actual": 0,
+              "firstMutations": 1,
+              "repeatedMutations": 1,
+              "reads": 1501,
+              "ms": 4.099999999627471,
+              "repeatedMs": 4.099999999627471
+            }
+          ],
+          "unchanged": true,
+          "allTopLevel": true
+        },
+        {
+          "name": "Source exact offsets and duplicates",
+          "rows": [
+            {
+              "expected": 0,
+              "actual": 0
+            },
+            {
+              "expected": 173,
+              "actual": 173
+            },
+            {
+              "expected": 346,
+              "actual": 346
+            },
+            {
+              "expected": 519,
+              "actual": 519
+            },
+            {
+              "expected": 692,
+              "actual": 692
+            },
+            {
+              "expected": 865,
+              "actual": 865
+            },
+            {
+              "expected": 1038,
+              "actual": 1038
+            },
+            {
+              "expected": 1211,
+              "actual": 1211
+            },
+            {
+              "expected": 1384,
+              "actual": 1384
+            }
+          ]
+        },
+        {
+          "name": "Nested-heading fallback",
+          "count": 4,
+          "nested": true,
+          "expected": 0,
+          "actual": 0
+        }
+      ],
+      "completed": true
+    },
+    {
+      "label": "candidate",
+      "results": [
+        {
+          "name": "Top-level rich outline agrees with exhaustive geometry oracle",
+          "rows": [
+            {
+              "ratio": 0,
+              "headings": 1501,
+              "expected": 0,
+              "actual": 0,
+              "firstMutations": 0,
+              "repeatedMutations": 0,
+              "reads": 11,
+              "ms": 0,
+              "repeatedMs": 0
+            },
+            {
+              "ratio": 0.1,
+              "headings": 1501,
+              "expected": 152,
+              "actual": 152,
+              "firstMutations": 0,
+              "repeatedMutations": 0,
+              "reads": 11,
+              "ms": 0.09999999962747097,
+              "repeatedMs": 0.09999999962747097
+            },
+            {
+              "ratio": 0.5,
+              "headings": 1501,
+              "expected": 752,
+              "actual": 752,
+              "firstMutations": 0,
+              "repeatedMutations": 0,
+              "reads": 10,
+              "ms": 0.09999999962747097,
+              "repeatedMs": 0
+            },
+            {
+              "ratio": 0.95,
+              "headings": 1501,
+              "expected": 1424,
+              "actual": 1424,
+              "firstMutations": 0,
+              "repeatedMutations": 0,
+              "reads": 11,
+              "ms": 0,
+              "repeatedMs": 0
+            },
+            {
+              "ratio": 1,
+              "headings": 1501,
+              "expected": 1498,
+              "actual": 1498,
+              "firstMutations": 0,
+              "repeatedMutations": 0,
+              "reads": 10,
+              "ms": 0,
+              "repeatedMs": 0.09999999962747097
+            },
+            {
+              "ratio": 0.5,
+              "headings": 1501,
+              "expected": 748,
+              "actual": 748,
+              "firstMutations": 0,
+              "repeatedMutations": 0,
+              "reads": 10,
+              "ms": 0,
+              "repeatedMs": 0
+            },
+            {
+              "ratio": 0,
+              "headings": 1501,
+              "expected": 0,
+              "actual": 0,
+              "firstMutations": 0,
+              "repeatedMutations": 0,
+              "reads": 11,
+              "ms": 0,
+              "repeatedMs": 0
+            }
+          ],
+          "unchanged": true,
+          "allTopLevel": true
+        },
+        {
+          "name": "Pending structural edit uses exhaustive fallback",
+          "invalidated": true,
+          "expected": 750,
+          "actual": 750
+        },
+        {
+          "name": "Source exact offsets and duplicates",
+          "rows": [
+            {
+              "expected": 0,
+              "actual": 0
+            },
+            {
+              "expected": 173,
+              "actual": 173
+            },
+            {
+              "expected": 346,
+              "actual": 346
+            },
+            {
+              "expected": 519,
+              "actual": 519
+            },
+            {
+              "expected": 692,
+              "actual": 692
+            },
+            {
+              "expected": 865,
+              "actual": 865
+            },
+            {
+              "expected": 1038,
+              "actual": 1038
+            },
+            {
+              "expected": 1211,
+              "actual": 1211
+            },
+            {
+              "expected": 1384,
+              "actual": 1384
+            }
+          ]
+        },
+        {
+          "name": "Nested-heading fallback",
+          "count": 4,
+          "nested": true,
+          "expected": 0,
+          "actual": 0
+        }
+      ],
+      "runtime": {
+        "version": "0.3.3",
+        "isPackaged": false
+      },
+      "completed": true
+    }
+  ],
+  "packagedOutline": {
+    "label": "candidate",
+    "results": [
+      {
+        "name": "Top-level rich outline agrees with exhaustive geometry oracle",
+        "rows": [
+          {
+            "ratio": 0,
+            "headings": 1501,
+            "expected": 0,
+            "nativeActual": 0,
+            "actual": 0,
+            "firstMutations": 0,
+            "repeatedMutations": 0,
+            "reads": 11,
+            "ms": 0.09999999962747097,
+            "repeatedMs": 0
+          },
+          {
+            "ratio": 0.1,
+            "headings": 1501,
+            "expected": 152,
+            "nativeActual": 152,
+            "actual": 152,
+            "firstMutations": 0,
+            "repeatedMutations": 0,
+            "reads": 11,
+            "ms": 0,
+            "repeatedMs": 0
+          },
+          {
+            "ratio": 0.5,
+            "headings": 1501,
+            "expected": 752,
+            "nativeActual": 752,
+            "actual": 752,
+            "firstMutations": 0,
+            "repeatedMutations": 0,
+            "reads": 10,
+            "ms": 0.10000000055879354,
+            "repeatedMs": 0.09999999962747097
+          },
+          {
+            "ratio": 0.95,
+            "headings": 1501,
+            "expected": 1424,
+            "nativeActual": 1424,
+            "actual": 1424,
+            "firstMutations": 0,
+            "repeatedMutations": 0,
+            "reads": 11,
+            "ms": 0,
+            "repeatedMs": 0
+          },
+          {
+            "ratio": 1,
+            "headings": 1501,
+            "expected": 1498,
+            "nativeActual": 1498,
+            "actual": 1498,
+            "firstMutations": 0,
+            "repeatedMutations": 0,
+            "reads": 10,
+            "ms": 0,
+            "repeatedMs": 0
+          },
+          {
+            "ratio": 0.5,
+            "headings": 1501,
+            "expected": 748,
+            "nativeActual": 748,
+            "actual": 748,
+            "firstMutations": 0,
+            "repeatedMutations": 0,
+            "reads": 10,
+            "ms": 0,
+            "repeatedMs": 0.10000000055879354
+          },
+          {
+            "ratio": 0,
+            "headings": 1501,
+            "expected": 0,
+            "nativeActual": 0,
+            "actual": 0,
+            "firstMutations": 0,
+            "repeatedMutations": 0,
+            "reads": 11,
+            "ms": 0,
+            "repeatedMs": 0.10000000055879354
+          }
+        ],
+        "unchanged": true,
+        "allTopLevel": true
+      },
+      {
+        "name": "Pending structural edit uses exhaustive fallback",
+        "invalidated": true,
+        "expected": 750,
+        "actual": 750
+      },
+      {
+        "name": "Source exact offsets and duplicates",
+        "rows": [
+          {
+            "expected": 0,
+            "actual": 0
+          },
+          {
+            "expected": 173,
+            "actual": 173
+          },
+          {
+            "expected": 346,
+            "actual": 346
+          },
+          {
+            "expected": 519,
+            "actual": 519
+          },
+          {
+            "expected": 692,
+            "actual": 692
+          },
+          {
+            "expected": 865,
+            "actual": 865
+          },
+          {
+            "expected": 1038,
+            "actual": 1038
+          },
+          {
+            "expected": 1211,
+            "actual": 1211
+          },
+          {
+            "expected": 1384,
+            "actual": 1384
+          }
+        ]
+      },
+      {
+        "name": "Nested-heading fallback",
+        "count": 4,
+        "nested": true,
+        "expected": 0,
+        "actual": 0
+      }
+    ],
+    "runtime": {
+      "version": "0.3.3",
+      "isPackaged": true
+    },
+    "completed": true
+  },
+  "packageIntegrity": {
+    "version": "0.3.3",
+    "zipMatchedFiles": [
+      "MdDoc.exe",
+      "resources/app.asar",
+      "README.md",
+      "LICENSE",
+      "THIRD-PARTY-NOTICES.txt",
+      "CHANGELOG.md"
+    ],
+    "sourceFiles": 31,
+    "preservedDataFiles": 0,
+    "zipEntries": 78,
+    "zipBytes": 161254684,
+    "asarSha256": "989de4b1e206888baeae6eee7f8951956b9045fb56a3c5784a7edec933d7e25b",
+    "zipSha256": "d0f19bca947fa586802cf28eca6d4c5cfcff17e9c4556067d565123777ff5a4e"
+  },
+  "packagedDrop": [
+    {
+      "name": "Dropping onto tab bar opens new tab and preserves unsaved source text without disk write",
+      "passed": true
+    },
+    {
+      "name": "Drop from rich mode flushes final edit and preserves the original tab",
+      "passed": true
+    },
+    {
+      "name": "Multiple dropped files activate existing tabs without duplicates",
+      "passed": true
+    },
+    {
+      "name": "Invalid file reports an error while later valid Markdown still opens",
+      "passed": true
+    },
+    {
+      "name": "Synthetic page drops cannot authorize filesystem opens",
+      "passed": true
+    },
+    {
+      "name": "Original tab undo history survives document drops",
+      "passed": true
+    },
+    {
+      "name": "Image-only drop still inserts a local image and remains undoable",
+      "passed": true
+    },
+    {
+      "name": "Mixed Markdown and image drop opens documents without inserting image into another tab",
+      "passed": true
+    },
+    {
+      "name": "No uncaught renderer errors",
+      "passed": true
+    }
+  ]
+}

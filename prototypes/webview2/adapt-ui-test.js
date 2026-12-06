@@ -1,0 +1,21 @@
+'use strict';
+const assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs');
+const {adapt,transaction}=require('./adapt-ui');
+(async()=>{
+ const source=fs.readFileSync('src/ui/renderer.js','utf8');const patched=adapt(source);new vm.Script(patched);
+ assert.throws(()=>adapt(patched),/contract changed/);assert(patched.includes("toast(state.recentWarning||'已保存到本地',!!state.recentWarning)"));
+ let notice;const notification=vm.createContext({state:{recentWarning:'Document saved; recent list failed'},toast:(message,error)=>{notice={message,error};}});vm.runInContext("toast(state.recentWarning||'已保存到本地',!!state.recentWarning)",notification);assert.deepEqual(notice,{message:'Document saved; recent list failed',error:true});
+ notification.state.recentWarning=null;vm.runInContext("toast(state.recentWarning||'已保存到本地',!!state.recentWarning)",notification);assert.deepEqual(notice,{message:'已保存到本地',error:false});
+assert.throws(()=>adapt(source.replace('async function changeReading(changes)','async function changed(changes)')),/contract changed/);
+ let reject,resolve,calls=0,rendered;
+ const context=vm.createContext({preferences:{theme:'light',fontSize:18,pageWidth:'wide'},desktop:{preferences:()=>{calls++;return new Promise((a,b)=>{resolve=a;reject=b;});}},applyReadingPreferences(){rendered={...context.preferences};},theme(value){context.preferences.theme=value;rendered={...context.preferences};},toast(){}});
+ vm.runInContext(transaction,context);
+ const failed=vm.runInContext("prototypePreferences({theme:'dark',fontSize:22,pageWidth:'reading'})",context);
+ assert.equal(rendered.theme,'dark');assert.equal(rendered.fontSize,22);
+ await vm.runInContext("prototypePreferences({fontSize:24})",context);assert.equal(calls,1);
+ reject(Error('disk failure'));await assert.rejects(failed,/disk failure/);
+ assert.deepEqual({...context.preferences},{theme:'light',fontSize:18,pageWidth:'wide'});assert.deepEqual(rendered,{theme:'light',fontSize:18,pageWidth:'wide'});
+ const success=vm.runInContext("prototypePreferences({fontSize:20})",context);resolve({});await success;
+ assert.equal(context.preferences.fontSize,20);assert.equal(calls,2);
+ console.log('Prototype preference adapter: contract, rollback, concurrency and success passed.');
+})().catch(e=>{console.error(e);process.exitCode=1;});

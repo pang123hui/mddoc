@@ -1,0 +1,33 @@
+/* Shared editor / HTML / PDF / PNG table layout. First-row width hints come
+   from bounded content sampling; short type/number columns stay compact. */
+.vditor-reset table {
+  display: table;
+  table-layout: fixed;
+  width: min(100%, var(--mddoc-table-width, 100%));
+  max-width: 100%;
+  overflow: visible;
+}
+.vditor-reset table[data-mddoc-layout="auto"] { table-layout: auto; width: 100%; }
+/* Text estimates cannot size images/formulas. Keep their existing full-width
+   behavior without measuring media or adding a document-wide scan. */
+.vditor-reset table:has(img,svg,canvas,video,iframe,object,.katex) { width: 100%; }
+.vditor-reset table th,
+.vditor-reset table td {
+  box-sizing: border-box;
+  padding: 10px clamp(3px,1vw,14px) !important;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: normal;
+  vertical-align: top;
+}
+.vditor-reset table code {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: normal;
+}
+
+/* Narrow windows and zoom need the native minimum glyph width, while the
+   same percentage hints still guide column proportions. */
+@media (max-width: 1050px) {
+  .vditor-reset table { table-layout: auto; }
+}

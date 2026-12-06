@@ -1,0 +1,17 @@
+
+/* Quiet, non-editable line markers. No colors are injected into document HTML. */
+#line-status-gutter { position: absolute; left: 0; width: 18px; z-index: 4; overflow: hidden; pointer-events: none; }
+.line-status-rail, .line-status-mark { position: absolute; left: 8px; width: 3px; pointer-events: auto; }
+.line-status-rail { top: 0; bottom: 0; }
+.line-status-rail.clean { background: #6f956c; opacity: .8; }
+.line-status-rail.unknown { background: #969990; opacity: .7; }
+.line-status-mark { z-index: 1; border-radius: 0; }
+.line-status-mark.changed { background: #c64e48; }
+.line-status-mark.deletion { left: 5px; width: 9px; height: 3px; border-radius: 1px; }
+#line-status-summary { white-space: nowrap; }
+#line-status-mirror { position: fixed; left: -100000px; top: 0; visibility: hidden; pointer-events: none; box-sizing: border-box; white-space: pre-wrap; overflow-wrap: break-word; word-break: normal; border: 0; }
+#line-status-mirror > div { margin: 0; padding: 0; border: 0; min-height: 1em; }
+body.dark .line-status-rail.clean { background: #9fbd89; }
+body.dark .line-status-mark.changed { background: #ef827c; }
+body.dark .line-status-rail.unknown { background: #a8aea3; }
+@media (max-width: 1000px) { #line-status-summary { font-size: 9px; } footer > div { gap: 8px; } }

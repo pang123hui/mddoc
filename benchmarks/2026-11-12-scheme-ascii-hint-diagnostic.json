@@ -1,0 +1,1961 @@
+{
+  "schema": 1,
+  "recordedAtUtc": "2026-11-11T19:21:44.121Z",
+  "scope": "Synthetic Lute VM diagnostic only. Not source Electron, packaged EXE, editor interaction, startup, memory or global performance acceptance.",
+  "versions": {
+    "upstreamSha256": "53b61b051a3dfd9ee5a5010c873233679e139d8e62c49da08b4c2f2c195587cb",
+    "current013Sha256": "445a262e2a4cdd51f032e8dbf502aee7a7f00b74bee53f02c1c22d82b2c22abb",
+    "bounded32Sha256": "224a581247858cb663dc576f4bc3ae282d54c31fcfdb1433a4b0a6568e24d572",
+    "hint014Sha256": "c1c28db4ca90af637e20f3a06323a8aeb1f2f3825bd60a9cebf69c51f81d95db",
+    "rejectedUnboundedSha256": "45d7537a50fe20ebefb210eea5aa3471dab2e8b0fe277ab35dcc8d19dbad7bba"
+  },
+  "environment": {
+    "platform": "win32",
+    "architecture": "x64",
+    "node": "v24.16.0",
+    "personalIdentifiersOmitted": true
+  },
+  "methodology": {
+    "timing": "Separate serial uninstrumented runtimes; identical short warmup; three rotating orders current/bounded/hint, bounded/hint/current, hint/current/bounded; all 90 final-stage samples retained. Earlier diagnostic stages are kept separately, never pooled as one measurement.",
+    "timeouts": {
+      "plainVmMs": 2500,
+      "exactReadVmMs": 5000
+    },
+    "counter": "Instrumented actual GopherJS ASCII, Index, IndexByte, Equal and internal bytealg array-read sites. sourceReads count backing-array reads; otherReads count pattern/helper arrays. Neither slice capacity nor scan span substitutes for real reads. Exact-counter timings are not performance samples.",
+    "semantic": "Byte-identical HTML/IR and direct IR-to-Markdown comparisons to pinned upstream. Only HTML/IR enter autolink in these fixtures. The 81544 hints do not describe injected roundtrip-path coverage.",
+    "wallClockThresholds": false
+  },
+  "fixtures": {
+    "repeat": "s.repeat(Math.floor(n / Buffer.byteLength(s)))",
+    "tailHttp": "repeat('ordinary prose words ', n) + 'http://example.org/path'",
+    "tailCustom": "repeat('ordinary prose words ', n) + 'custom://host/path'",
+    "longValidSecond": "'a'.repeat(n) + 'custom://host/path https://example.org/path'",
+    "lateInvalid": "'a'.repeat(n) + ' custom://host/path'",
+    "commonMixed": "repeat('See www.example.org/path, https://example.net/a and ftp://example.org/p. 中文说明 custom://host/path; end. ', n)",
+    "wwwFarColon": "repeat('www.example.org/path! ', n) + ':'",
+    "plainColon": "repeat('ordinary prose words ', n) + ':'",
+    "validLongScheme": "'a'.repeat(n) + '://host/path'"
+  },
+  "finalHintComparison": {
+    "at": "2026-11-11T19:21:44.121Z",
+    "candidateSha": "c1c28db4ca90af637e20f3a06323a8aeb1f2f3825bd60a9cebf69c51f81d95db",
+    "methodology": "Serial plain VM; three rotating orders current/bounded/hint, bounded/hint/current, hint/current/bounded. One identical short warmup each. All samples retained. Exact counters are separate and only hint candidate; baseline exact counts already frozen in ascii-comparison.json and large-prefix-tradeoff.json for identical input/current/bounded bytes. No actual candidate EXE, no GUI.",
+    "timing": [
+      {
+        "name": "tailHttp",
+        "n": 16384,
+        "bytes": 16403,
+        "current": [
+          {
+            "ms": 179.03329999999994,
+            "outputSha": "22e74aa7d5b1c690fefc9a60eea1af8b003153ca0b8f595f904bb338c086adf2"
+          },
+          {
+            "ms": 169.94760000000008,
+            "outputSha": "22e74aa7d5b1c690fefc9a60eea1af8b003153ca0b8f595f904bb338c086adf2"
+          },
+          {
+            "ms": 164.85009999999988,
+            "outputSha": "22e74aa7d5b1c690fefc9a60eea1af8b003153ca0b8f595f904bb338c086adf2"
+          }
+        ],
+        "bounded": [
+          {
+            "ms": 11.867999999999938,
+            "outputSha": "22e74aa7d5b1c690fefc9a60eea1af8b003153ca0b8f595f904bb338c086adf2"
+          },
+          {
+            "ms": 7.1422999999999774,
+            "outputSha": "22e74aa7d5b1c690fefc9a60eea1af8b003153ca0b8f595f904bb338c086adf2"
+          },
+          {
+            "ms": 5.314799999999877,
+            "outputSha": "22e74aa7d5b1c690fefc9a60eea1af8b003153ca0b8f595f904bb338c086adf2"
+          }
+        ],
+        "hint": [
+          {
+            "ms": 15.853799999999978,
+            "outputSha": "22e74aa7d5b1c690fefc9a60eea1af8b003153ca0b8f595f904bb338c086adf2"
+          },
+          {
+            "ms": 6.9874999999999545,
+            "outputSha": "22e74aa7d5b1c690fefc9a60eea1af8b003153ca0b8f595f904bb338c086adf2"
+          },
+          {
+            "ms": 5.484900000000039,
+            "outputSha": "22e74aa7d5b1c690fefc9a60eea1af8b003153ca0b8f595f904bb338c086adf2"
+          }
+        ]
+      },
+      {
+        "name": "tailCustom",
+        "n": 16384,
+        "bytes": 16398,
+        "current": [
+          {
+            "ms": 494.74490000000014,
+            "outputSha": "57b6d264626fb03fadf88273b1d6f2062046ba873a22ea60c6031d3868f729de"
+          },
+          {
+            "ms": 481.78960000000006,
+            "outputSha": "57b6d264626fb03fadf88273b1d6f2062046ba873a22ea60c6031d3868f729de"
+          },
+          {
+            "ms": 479.7462999999998,
+            "outputSha": "57b6d264626fb03fadf88273b1d6f2062046ba873a22ea60c6031d3868f729de"
+          }
+        ],
+        "bounded": [
+          {
+            "ms": 10.820400000000063,
+            "outputSha": "57b6d264626fb03fadf88273b1d6f2062046ba873a22ea60c6031d3868f729de"
+          },
+          {
+            "ms": 6.621300000000019,
+            "outputSha": "57b6d264626fb03fadf88273b1d6f2062046ba873a22ea60c6031d3868f729de"
+          },
+          {
+            "ms": 7.828100000000177,
+            "outputSha": "57b6d264626fb03fadf88273b1d6f2062046ba873a22ea60c6031d3868f729de"
+          }
+        ],
+        "hint": [
+          {
+            "ms": 11.38819999999987,
+            "outputSha": "57b6d264626fb03fadf88273b1d6f2062046ba873a22ea60c6031d3868f729de"
+          },
+          {
+            "ms": 6.919000000000096,
+            "outputSha": "57b6d264626fb03fadf88273b1d6f2062046ba873a22ea60c6031d3868f729de"
+          },
+          {
+            "ms": 7.793300000000272,
+            "outputSha": "57b6d264626fb03fadf88273b1d6f2062046ba873a22ea60c6031d3868f729de"
+          }
+        ]
+      },
+      {
+        "name": "longValidSecond",
+        "n": 16384,
+        "bytes": 16427,
+        "current": [
+          {
+            "ms": 8.284700000000157,
+            "outputSha": "dbad602ec291ab91c7548ceaa07a138a5fb86677b1ebf9d88324f45a4d52baca"
+          },
+          {
+            "ms": 9.309500000000298,
+            "outputSha": "dbad602ec291ab91c7548ceaa07a138a5fb86677b1ebf9d88324f45a4d52baca"
+          },
+          {
+            "ms": 8.279700000000048,
+            "outputSha": "dbad602ec291ab91c7548ceaa07a138a5fb86677b1ebf9d88324f45a4d52baca"
+          }
+        ],
+        "bounded": [
+          {
+            "ms": 10.574599999999919,
+            "outputSha": "dbad602ec291ab91c7548ceaa07a138a5fb86677b1ebf9d88324f45a4d52baca"
+          },
+          {
+            "ms": 10.196000000000367,
+            "outputSha": "dbad602ec291ab91c7548ceaa07a138a5fb86677b1ebf9d88324f45a4d52baca"
+          },
+          {
+            "ms": 11.153000000000247,
+            "outputSha": "dbad602ec291ab91c7548ceaa07a138a5fb86677b1ebf9d88324f45a4d52baca"
+          }
+        ],
+        "hint": [
+          {
+            "ms": 9.593699999999899,
+            "outputSha": "dbad602ec291ab91c7548ceaa07a138a5fb86677b1ebf9d88324f45a4d52baca"
+          },
+          {
+            "ms": 8.451900000000023,
+            "outputSha": "dbad602ec291ab91c7548ceaa07a138a5fb86677b1ebf9d88324f45a4d52baca"
+          },
+          {
+            "ms": 9.001600000000053,
+            "outputSha": "dbad602ec291ab91c7548ceaa07a138a5fb86677b1ebf9d88324f45a4d52baca"
+          }
+        ]
+      },
+      {
+        "name": "longValidSecond",
+        "n": 65536,
+        "bytes": 65579,
+        "current": [
+          {
+            "ms": 27.898999999999887,
+            "outputSha": "140174011e0f2c35941fc1fb3ff8f624e6dd81eff0e61e2a3b6c3225c871f33c"
+          },
+          {
+            "ms": 29.55119999999988,
+            "outputSha": "140174011e0f2c35941fc1fb3ff8f624e6dd81eff0e61e2a3b6c3225c871f33c"
+          },
+          {
+            "ms": 28.185599999999795,
+            "outputSha": "140174011e0f2c35941fc1fb3ff8f624e6dd81eff0e61e2a3b6c3225c871f33c"
+          }
+        ],
+        "bounded": [
+          {
+            "ms": 37.02779999999984,
+            "outputSha": "140174011e0f2c35941fc1fb3ff8f624e6dd81eff0e61e2a3b6c3225c871f33c"
+          },
+          {
+            "ms": 35.1246000000001,
+            "outputSha": "140174011e0f2c35941fc1fb3ff8f624e6dd81eff0e61e2a3b6c3225c871f33c"
+          },
+          {
+            "ms": 35.40020000000004,
+            "outputSha": "140174011e0f2c35941fc1fb3ff8f624e6dd81eff0e61e2a3b6c3225c871f33c"
+          }
+        ],
+        "hint": [
+          {
+            "ms": 33.226700000000164,
+            "outputSha": "140174011e0f2c35941fc1fb3ff8f624e6dd81eff0e61e2a3b6c3225c871f33c"
+          },
+          {
+            "ms": 30.88889999999992,
+            "outputSha": "140174011e0f2c35941fc1fb3ff8f624e6dd81eff0e61e2a3b6c3225c871f33c"
+          },
+          {
+            "ms": 31.627500000000055,
+            "outputSha": "140174011e0f2c35941fc1fb3ff8f624e6dd81eff0e61e2a3b6c3225c871f33c"
+          }
+        ]
+      },
+      {
+        "name": "longValidSecond",
+        "n": 131072,
+        "bytes": 131115,
+        "current": [
+          {
+            "ms": 55.858900000000176,
+            "outputSha": "3b33d146316ea41f75cc156585e0cf77122fd1d3cec63952a3cb3506a5374e8f"
+          },
+          {
+            "ms": 56.0627999999997,
+            "outputSha": "3b33d146316ea41f75cc156585e0cf77122fd1d3cec63952a3cb3506a5374e8f"
+          },
+          {
+            "ms": 55.00109999999995,
+            "outputSha": "3b33d146316ea41f75cc156585e0cf77122fd1d3cec63952a3cb3506a5374e8f"
+          }
+        ],
+        "bounded": [
+          {
+            "ms": 69.25469999999996,
+            "outputSha": "3b33d146316ea41f75cc156585e0cf77122fd1d3cec63952a3cb3506a5374e8f"
+          },
+          {
+            "ms": 71.29729999999972,
+            "outputSha": "3b33d146316ea41f75cc156585e0cf77122fd1d3cec63952a3cb3506a5374e8f"
+          },
+          {
+            "ms": 70.72680000000037,
+            "outputSha": "3b33d146316ea41f75cc156585e0cf77122fd1d3cec63952a3cb3506a5374e8f"
+          }
+        ],
+        "hint": [
+          {
+            "ms": 62.18170000000009,
+            "outputSha": "3b33d146316ea41f75cc156585e0cf77122fd1d3cec63952a3cb3506a5374e8f"
+          },
+          {
+            "ms": 61.68950000000041,
+            "outputSha": "3b33d146316ea41f75cc156585e0cf77122fd1d3cec63952a3cb3506a5374e8f"
+          },
+          {
+            "ms": 61.75779999999986,
+            "outputSha": "3b33d146316ea41f75cc156585e0cf77122fd1d3cec63952a3cb3506a5374e8f"
+          }
+        ]
+      },
+      {
+        "name": "lateInvalid",
+        "n": 8192,
+        "bytes": 8211,
+        "current": [
+          {
+            "ms": 178.52610000000004,
+            "outputSha": "7abcb94efb604bf1fe7fb8fae9a443e503844c6bc70919ca294e0baa44a5d26e"
+          },
+          {
+            "ms": 179.21729999999934,
+            "outputSha": "7abcb94efb604bf1fe7fb8fae9a443e503844c6bc70919ca294e0baa44a5d26e"
+          },
+          {
+            "ms": 179.6342999999997,
+            "outputSha": "7abcb94efb604bf1fe7fb8fae9a443e503844c6bc70919ca294e0baa44a5d26e"
+          }
+        ],
+        "bounded": [
+          {
+            "ms": 184.7176000000004,
+            "outputSha": "7abcb94efb604bf1fe7fb8fae9a443e503844c6bc70919ca294e0baa44a5d26e"
+          },
+          {
+            "ms": 179.7193000000002,
+            "outputSha": "7abcb94efb604bf1fe7fb8fae9a443e503844c6bc70919ca294e0baa44a5d26e"
+          },
+          {
+            "ms": 180.27559999999994,
+            "outputSha": "7abcb94efb604bf1fe7fb8fae9a443e503844c6bc70919ca294e0baa44a5d26e"
+          }
+        ],
+        "hint": [
+          {
+            "ms": 183.2520999999997,
+            "outputSha": "7abcb94efb604bf1fe7fb8fae9a443e503844c6bc70919ca294e0baa44a5d26e"
+          },
+          {
+            "ms": 180.65089999999964,
+            "outputSha": "7abcb94efb604bf1fe7fb8fae9a443e503844c6bc70919ca294e0baa44a5d26e"
+          },
+          {
+            "ms": 179.55049999999937,
+            "outputSha": "7abcb94efb604bf1fe7fb8fae9a443e503844c6bc70919ca294e0baa44a5d26e"
+          }
+        ]
+      },
+      {
+        "name": "commonMixed",
+        "n": 65536,
+        "bytes": 65490,
+        "current": [
+          {
+            "ms": 121.51929999999993,
+            "outputSha": "00d8248e7361840326356a4c66532d85545aebef4e28c0a914b1cfe91b2696f4"
+          },
+          {
+            "ms": 95.56930000000011,
+            "outputSha": "00d8248e7361840326356a4c66532d85545aebef4e28c0a914b1cfe91b2696f4"
+          },
+          {
+            "ms": 88.89059999999972,
+            "outputSha": "00d8248e7361840326356a4c66532d85545aebef4e28c0a914b1cfe91b2696f4"
+          }
+        ],
+        "bounded": [
+          {
+            "ms": 102.85230000000047,
+            "outputSha": "00d8248e7361840326356a4c66532d85545aebef4e28c0a914b1cfe91b2696f4"
+          },
+          {
+            "ms": 89.07400000000052,
+            "outputSha": "00d8248e7361840326356a4c66532d85545aebef4e28c0a914b1cfe91b2696f4"
+          },
+          {
+            "ms": 84.83790000000045,
+            "outputSha": "00d8248e7361840326356a4c66532d85545aebef4e28c0a914b1cfe91b2696f4"
+          }
+        ],
+        "hint": [
+          {
+            "ms": 100.72890000000007,
+            "outputSha": "00d8248e7361840326356a4c66532d85545aebef4e28c0a914b1cfe91b2696f4"
+          },
+          {
+            "ms": 87.82150000000001,
+            "outputSha": "00d8248e7361840326356a4c66532d85545aebef4e28c0a914b1cfe91b2696f4"
+          },
+          {
+            "ms": 82.84159999999974,
+            "outputSha": "00d8248e7361840326356a4c66532d85545aebef4e28c0a914b1cfe91b2696f4"
+          }
+        ]
+      },
+      {
+        "name": "wwwFarColon",
+        "n": 65536,
+        "bytes": 65517,
+        "current": [
+          {
+            "ms": 243.45409999999993,
+            "outputSha": "964a1913ab5a759abe16179d901eb9c42bd256cfe184a92d7ade6375927b0588"
+          },
+          {
+            "ms": 273.0634,
+            "outputSha": "964a1913ab5a759abe16179d901eb9c42bd256cfe184a92d7ade6375927b0588"
+          },
+          {
+            "ms": 230.39559999999983,
+            "outputSha": "964a1913ab5a759abe16179d901eb9c42bd256cfe184a92d7ade6375927b0588"
+          }
+        ],
+        "bounded": [
+          {
+            "ms": 252.34020000000055,
+            "outputSha": "964a1913ab5a759abe16179d901eb9c42bd256cfe184a92d7ade6375927b0588"
+          },
+          {
+            "ms": 267.10589999999956,
+            "outputSha": "964a1913ab5a759abe16179d901eb9c42bd256cfe184a92d7ade6375927b0588"
+          },
+          {
+            "ms": 250.05409999999938,
+            "outputSha": "964a1913ab5a759abe16179d901eb9c42bd256cfe184a92d7ade6375927b0588"
+          }
+        ],
+        "hint": [
+          {
+            "ms": 262.29489999999987,
+            "outputSha": "964a1913ab5a759abe16179d901eb9c42bd256cfe184a92d7ade6375927b0588"
+          },
+          {
+            "ms": 249.85019999999986,
+            "outputSha": "964a1913ab5a759abe16179d901eb9c42bd256cfe184a92d7ade6375927b0588"
+          },
+          {
+            "ms": 247.8096999999998,
+            "outputSha": "964a1913ab5a759abe16179d901eb9c42bd256cfe184a92d7ade6375927b0588"
+          }
+        ]
+      },
+      {
+        "name": "plainColon",
+        "n": 65536,
+        "bytes": 65521,
+        "current": [
+          {
+            "ms": 7.266299999999319,
+            "outputSha": "9b7931281da23cee2c50374e89551a06f9b6b11f41dff8a802bc442ace75cc1a"
+          },
+          {
+            "ms": 7.513100000000122,
+            "outputSha": "9b7931281da23cee2c50374e89551a06f9b6b11f41dff8a802bc442ace75cc1a"
+          },
+          {
+            "ms": 6.557600000000093,
+            "outputSha": "9b7931281da23cee2c50374e89551a06f9b6b11f41dff8a802bc442ace75cc1a"
+          }
+        ],
+        "bounded": [
+          {
+            "ms": 7.600099999999657,
+            "outputSha": "9b7931281da23cee2c50374e89551a06f9b6b11f41dff8a802bc442ace75cc1a"
+          },
+          {
+            "ms": 14.54279999999926,
+            "outputSha": "9b7931281da23cee2c50374e89551a06f9b6b11f41dff8a802bc442ace75cc1a"
+          },
+          {
+            "ms": 6.251399999999194,
+            "outputSha": "9b7931281da23cee2c50374e89551a06f9b6b11f41dff8a802bc442ace75cc1a"
+          }
+        ],
+        "hint": [
+          {
+            "ms": 6.730199999999968,
+            "outputSha": "9b7931281da23cee2c50374e89551a06f9b6b11f41dff8a802bc442ace75cc1a"
+          },
+          {
+            "ms": 6.984300000000076,
+            "outputSha": "9b7931281da23cee2c50374e89551a06f9b6b11f41dff8a802bc442ace75cc1a"
+          },
+          {
+            "ms": 6.4091000000007625,
+            "outputSha": "9b7931281da23cee2c50374e89551a06f9b6b11f41dff8a802bc442ace75cc1a"
+          }
+        ]
+      },
+      {
+        "name": "validLongScheme",
+        "n": 131072,
+        "bytes": 131084,
+        "current": [
+          {
+            "ms": 58.8041000000012,
+            "outputSha": "c1f9ce47f9ea85b8f5aa8b2a33fd99b935c0adc3fd78e5769e46a1dcd2699561"
+          },
+          {
+            "ms": 57.06580000000031,
+            "outputSha": "c1f9ce47f9ea85b8f5aa8b2a33fd99b935c0adc3fd78e5769e46a1dcd2699561"
+          },
+          {
+            "ms": 57.51749999999993,
+            "outputSha": "c1f9ce47f9ea85b8f5aa8b2a33fd99b935c0adc3fd78e5769e46a1dcd2699561"
+          }
+        ],
+        "bounded": [
+          {
+            "ms": 56.78240000000005,
+            "outputSha": "c1f9ce47f9ea85b8f5aa8b2a33fd99b935c0adc3fd78e5769e46a1dcd2699561"
+          },
+          {
+            "ms": 58.41810000000078,
+            "outputSha": "c1f9ce47f9ea85b8f5aa8b2a33fd99b935c0adc3fd78e5769e46a1dcd2699561"
+          },
+          {
+            "ms": 57.7461000000003,
+            "outputSha": "c1f9ce47f9ea85b8f5aa8b2a33fd99b935c0adc3fd78e5769e46a1dcd2699561"
+          }
+        ],
+        "hint": [
+          {
+            "ms": 60.14350000000013,
+            "outputSha": "c1f9ce47f9ea85b8f5aa8b2a33fd99b935c0adc3fd78e5769e46a1dcd2699561"
+          },
+          {
+            "ms": 60.065200000000914,
+            "outputSha": "c1f9ce47f9ea85b8f5aa8b2a33fd99b935c0adc3fd78e5769e46a1dcd2699561"
+          },
+          {
+            "ms": 58.98739999999998,
+            "outputSha": "c1f9ce47f9ea85b8f5aa8b2a33fd99b935c0adc3fd78e5769e46a1dcd2699561"
+          }
+        ]
+      }
+    ],
+    "exact": [
+      {
+        "name": "tailHttp",
+        "n": 2048,
+        "bytes": 2060,
+        "stats": {
+          "asciiPrecheck": {
+            "calls": 2037,
+            "sourceReads": 8439,
+            "otherReads": 0
+          }
+        },
+        "outputSha": "77eb089c34d6349d9d4fc9cc01a1b7dc1dd71722e00387e1b06535d93b3eaed3"
+      },
+      {
+        "name": "tailCustom",
+        "n": 2048,
+        "bytes": 2055,
+        "stats": {
+          "asciiPrecheck": {
+            "calls": 2038,
+            "sourceReads": 8445,
+            "otherReads": 0
+          },
+          "laterScheme": {
+            "calls": 1,
+            "sourceReads": 7,
+            "otherReads": 2
+          },
+          "http": {
+            "calls": 1,
+            "sourceReads": 13,
+            "otherReads": 2
+          },
+          "https": {
+            "calls": 1,
+            "sourceReads": 12,
+            "otherReads": 2
+          },
+          "ftp": {
+            "calls": 1,
+            "sourceReads": 13,
+            "otherReads": 2
+          },
+          "ascii": {
+            "calls": 1,
+            "sourceReads": 6,
+            "otherReads": 0
+          }
+        },
+        "outputSha": "ee684342d4f802cd16ff26aa77aa99f92fa5ee3328f128773c4a7d20c04de647"
+      },
+      {
+        "name": "longValidSecond",
+        "n": 2048,
+        "bytes": 2091,
+        "stats": {
+          "asciiPrecheck": {
+            "calls": 2035,
+            "sourceReads": 2086,
+            "otherReads": 0
+          },
+          "laterScheme": {
+            "calls": 2054,
+            "sourceReads": 41080,
+            "otherReads": 10270
+          }
+        },
+        "outputSha": "363a27f31db2be23e861b6b1ea8856c1f8546482d4fd0382e9dfa9da8fb7d348"
+      },
+      {
+        "name": "longValidSecond",
+        "n": 65536,
+        "bytes": 65579,
+        "stats": {
+          "asciiPrecheck": {
+            "calls": 65523,
+            "sourceReads": 65574,
+            "otherReads": 0
+          },
+          "laterScheme": {
+            "calls": 65542,
+            "sourceReads": 1310840,
+            "otherReads": 327710
+          }
+        },
+        "outputSha": "140174011e0f2c35941fc1fb3ff8f624e6dd81eff0e61e2a3b6c3225c871f33c"
+      },
+      {
+        "name": "longValidSecond",
+        "n": 131072,
+        "bytes": 131115,
+        "stats": {
+          "asciiPrecheck": {
+            "calls": 131059,
+            "sourceReads": 131110,
+            "otherReads": 0
+          },
+          "laterScheme": {
+            "calls": 131078,
+            "sourceReads": 2621560,
+            "otherReads": 655390
+          }
+        },
+        "outputSha": "3b33d146316ea41f75cc156585e0cf77122fd1d3cec63952a3cb3506a5374e8f"
+      }
+    ],
+    "failures": [],
+    "passed": true
+  },
+  "earlierBoundedAndRejectedUnboundedComparison": {
+    "at": "2026-11-11T19:04:19.049Z",
+    "note": "Serial diagnostic; plain wall times and exact instrumented byte reads are separate. Reject unbounded ASCII-first due to new quadratic validation on long ASCII prefix with a later separator. Bounded candidate adds at most 32 source reads per reached candidate and keeps original full validation in place.",
+    "boundedSha": "224a581247858cb663dc576f4bc3ae282d54c31fcfdb1433a4b0a6568e24d572",
+    "unboundedSha": "45d7537a50fe20ebefb210eea5aa3471dab2e8b0fe277ab35dcc8d19dbad7bba",
+    "exact": [
+      {
+        "name": "tailHttp",
+        "n": 512,
+        "bytes": 527,
+        "current": {
+          "stats": {
+            "laterScheme": {
+              "calls": 504,
+              "sourceReads": 7056,
+              "otherReads": 1008
+            },
+            "http": {
+              "calls": 504,
+              "sourceReads": 131796,
+              "otherReads": 4536
+            }
+          },
+          "outputSha": "5c223c7d4be3b4aa3d6af6d3815df5c6ef7cda1b30df6f10d3a479320157a6bc"
+        },
+        "unbounded": {
+          "stats": {
+            "ascii": {
+              "calls": 504,
+              "sourceReads": 2088,
+              "otherReads": 0
+            }
+          },
+          "outputSha": "5c223c7d4be3b4aa3d6af6d3815df5c6ef7cda1b30df6f10d3a479320157a6bc"
+        },
+        "bounded": {
+          "stats": {
+            "asciiPrecheck": {
+              "calls": 504,
+              "sourceReads": 2088,
+              "otherReads": 0
+            }
+          },
+          "outputSha": "5c223c7d4be3b4aa3d6af6d3815df5c6ef7cda1b30df6f10d3a479320157a6bc"
+        }
+      },
+      {
+        "name": "tailHttp",
+        "n": 1024,
+        "bytes": 1031,
+        "current": {
+          "stats": {
+            "laterScheme": {
+              "calls": 1008,
+              "sourceReads": 14112,
+              "otherReads": 2016
+            },
+            "http": {
+              "calls": 1008,
+              "sourceReads": 517608,
+              "otherReads": 9072
+            }
+          },
+          "outputSha": "dfb9aeb079c1b027f803dfc1d09094aae631eda0dfbfe7cb857838970916f3b8"
+        },
+        "unbounded": {
+          "stats": {
+            "ascii": {
+              "calls": 1008,
+              "sourceReads": 4176,
+              "otherReads": 0
+            }
+          },
+          "outputSha": "dfb9aeb079c1b027f803dfc1d09094aae631eda0dfbfe7cb857838970916f3b8"
+        },
+        "bounded": {
+          "stats": {
+            "asciiPrecheck": {
+              "calls": 1008,
+              "sourceReads": 4176,
+              "otherReads": 0
+            }
+          },
+          "outputSha": "dfb9aeb079c1b027f803dfc1d09094aae631eda0dfbfe7cb857838970916f3b8"
+        }
+      },
+      {
+        "name": "tailHttp",
+        "n": 2048,
+        "bytes": 2060,
+        "current": {
+          "stats": {
+            "laterScheme": {
+              "calls": 2037,
+              "sourceReads": 28518,
+              "otherReads": 4074
+            },
+            "http": {
+              "calls": 2037,
+              "sourceReads": 2094036,
+              "otherReads": 18333
+            }
+          },
+          "outputSha": "77eb089c34d6349d9d4fc9cc01a1b7dc1dd71722e00387e1b06535d93b3eaed3"
+        },
+        "unbounded": {
+          "stats": {
+            "ascii": {
+              "calls": 2037,
+              "sourceReads": 8439,
+              "otherReads": 0
+            }
+          },
+          "outputSha": "77eb089c34d6349d9d4fc9cc01a1b7dc1dd71722e00387e1b06535d93b3eaed3"
+        },
+        "bounded": {
+          "stats": {
+            "asciiPrecheck": {
+              "calls": 2037,
+              "sourceReads": 8439,
+              "otherReads": 0
+            }
+          },
+          "outputSha": "77eb089c34d6349d9d4fc9cc01a1b7dc1dd71722e00387e1b06535d93b3eaed3"
+        }
+      },
+      {
+        "name": "tailCustom",
+        "n": 512,
+        "bytes": 522,
+        "current": {
+          "stats": {
+            "laterScheme": {
+              "calls": 505,
+              "sourceReads": 3535,
+              "otherReads": 1010
+            },
+            "http": {
+              "calls": 505,
+              "sourceReads": 133825,
+              "otherReads": 1010
+            },
+            "https": {
+              "calls": 505,
+              "sourceReads": 133320,
+              "otherReads": 1010
+            },
+            "ftp": {
+              "calls": 505,
+              "sourceReads": 133825,
+              "otherReads": 1010
+            },
+            "ascii": {
+              "calls": 505,
+              "sourceReads": 2094,
+              "otherReads": 0
+            }
+          },
+          "outputSha": "40e8ffa5c598748f5d50227ec7f95ae9308f1ffabdc5420a4c54beb4e626eeb2"
+        },
+        "unbounded": {
+          "stats": {
+            "ascii": {
+              "calls": 505,
+              "sourceReads": 2094,
+              "otherReads": 0
+            },
+            "laterScheme": {
+              "calls": 1,
+              "sourceReads": 7,
+              "otherReads": 2
+            },
+            "http": {
+              "calls": 1,
+              "sourceReads": 13,
+              "otherReads": 2
+            },
+            "https": {
+              "calls": 1,
+              "sourceReads": 12,
+              "otherReads": 2
+            },
+            "ftp": {
+              "calls": 1,
+              "sourceReads": 13,
+              "otherReads": 2
+            }
+          },
+          "outputSha": "40e8ffa5c598748f5d50227ec7f95ae9308f1ffabdc5420a4c54beb4e626eeb2"
+        },
+        "bounded": {
+          "stats": {
+            "asciiPrecheck": {
+              "calls": 505,
+              "sourceReads": 2094,
+              "otherReads": 0
+            },
+            "laterScheme": {
+              "calls": 1,
+              "sourceReads": 7,
+              "otherReads": 2
+            },
+            "http": {
+              "calls": 1,
+              "sourceReads": 13,
+              "otherReads": 2
+            },
+            "https": {
+              "calls": 1,
+              "sourceReads": 12,
+              "otherReads": 2
+            },
+            "ftp": {
+              "calls": 1,
+              "sourceReads": 13,
+              "otherReads": 2
+            },
+            "ascii": {
+              "calls": 1,
+              "sourceReads": 6,
+              "otherReads": 0
+            }
+          },
+          "outputSha": "40e8ffa5c598748f5d50227ec7f95ae9308f1ffabdc5420a4c54beb4e626eeb2"
+        }
+      },
+      {
+        "name": "tailCustom",
+        "n": 1024,
+        "bytes": 1026,
+        "current": {
+          "stats": {
+            "laterScheme": {
+              "calls": 1009,
+              "sourceReads": 7063,
+              "otherReads": 2018
+            },
+            "http": {
+              "calls": 1009,
+              "sourceReads": 521653,
+              "otherReads": 2018
+            },
+            "https": {
+              "calls": 1009,
+              "sourceReads": 520644,
+              "otherReads": 2018
+            },
+            "ftp": {
+              "calls": 1009,
+              "sourceReads": 521653,
+              "otherReads": 2018
+            },
+            "ascii": {
+              "calls": 1009,
+              "sourceReads": 4182,
+              "otherReads": 0
+            }
+          },
+          "outputSha": "5b9136846287731a4d2b243be9009628dd88ec9333d0ab5543202a8dead5ebc2"
+        },
+        "unbounded": {
+          "stats": {
+            "ascii": {
+              "calls": 1009,
+              "sourceReads": 4182,
+              "otherReads": 0
+            },
+            "laterScheme": {
+              "calls": 1,
+              "sourceReads": 7,
+              "otherReads": 2
+            },
+            "http": {
+              "calls": 1,
+              "sourceReads": 13,
+              "otherReads": 2
+            },
+            "https": {
+              "calls": 1,
+              "sourceReads": 12,
+              "otherReads": 2
+            },
+            "ftp": {
+              "calls": 1,
+              "sourceReads": 13,
+              "otherReads": 2
+            }
+          },
+          "outputSha": "5b9136846287731a4d2b243be9009628dd88ec9333d0ab5543202a8dead5ebc2"
+        },
+        "bounded": {
+          "stats": {
+            "asciiPrecheck": {
+              "calls": 1009,
+              "sourceReads": 4182,
+              "otherReads": 0
+            },
+            "laterScheme": {
+              "calls": 1,
+              "sourceReads": 7,
+              "otherReads": 2
+            },
+            "http": {
+              "calls": 1,
+              "sourceReads": 13,
+              "otherReads": 2
+            },
+            "https": {
+              "calls": 1,
+              "sourceReads": 12,
+              "otherReads": 2
+            },
+            "ftp": {
+              "calls": 1,
+              "sourceReads": 13,
+              "otherReads": 2
+            },
+            "ascii": {
+              "calls": 1,
+              "sourceReads": 6,
+              "otherReads": 0
+            }
+          },
+          "outputSha": "5b9136846287731a4d2b243be9009628dd88ec9333d0ab5543202a8dead5ebc2"
+        }
+      },
+      {
+        "name": "tailCustom",
+        "n": 2048,
+        "bytes": 2055,
+        "current": {
+          "stats": {
+            "laterScheme": {
+              "calls": 2038,
+              "sourceReads": 14266,
+              "otherReads": 4076
+            },
+            "http": {
+              "calls": 2038,
+              "sourceReads": 2102197,
+              "otherReads": 4076
+            },
+            "https": {
+              "calls": 2038,
+              "sourceReads": 2100159,
+              "otherReads": 4076
+            },
+            "ftp": {
+              "calls": 2038,
+              "sourceReads": 2102197,
+              "otherReads": 4076
+            },
+            "ascii": {
+              "calls": 2038,
+              "sourceReads": 8445,
+              "otherReads": 0
+            }
+          },
+          "outputSha": "ee684342d4f802cd16ff26aa77aa99f92fa5ee3328f128773c4a7d20c04de647"
+        },
+        "unbounded": {
+          "stats": {
+            "ascii": {
+              "calls": 2038,
+              "sourceReads": 8445,
+              "otherReads": 0
+            },
+            "laterScheme": {
+              "calls": 1,
+              "sourceReads": 7,
+              "otherReads": 2
+            },
+            "http": {
+              "calls": 1,
+              "sourceReads": 13,
+              "otherReads": 2
+            },
+            "https": {
+              "calls": 1,
+              "sourceReads": 12,
+              "otherReads": 2
+            },
+            "ftp": {
+              "calls": 1,
+              "sourceReads": 13,
+              "otherReads": 2
+            }
+          },
+          "outputSha": "ee684342d4f802cd16ff26aa77aa99f92fa5ee3328f128773c4a7d20c04de647"
+        },
+        "bounded": {
+          "stats": {
+            "asciiPrecheck": {
+              "calls": 2038,
+              "sourceReads": 8445,
+              "otherReads": 0
+            },
+            "laterScheme": {
+              "calls": 1,
+              "sourceReads": 7,
+              "otherReads": 2
+            },
+            "http": {
+              "calls": 1,
+              "sourceReads": 13,
+              "otherReads": 2
+            },
+            "https": {
+              "calls": 1,
+              "sourceReads": 12,
+              "otherReads": 2
+            },
+            "ftp": {
+              "calls": 1,
+              "sourceReads": 13,
+              "otherReads": 2
+            },
+            "ascii": {
+              "calls": 1,
+              "sourceReads": 6,
+              "otherReads": 0
+            }
+          },
+          "outputSha": "ee684342d4f802cd16ff26aa77aa99f92fa5ee3328f128773c4a7d20c04de647"
+        }
+      },
+      {
+        "name": "longValidSecond",
+        "n": 512,
+        "bytes": 555,
+        "current": {
+          "stats": {
+            "laterScheme": {
+              "calls": 530,
+              "sourceReads": 10528,
+              "otherReads": 2614
+            },
+            "http": {
+              "calls": 12,
+              "sourceReads": 380,
+              "otherReads": 84
+            },
+            "https": {
+              "calls": 12,
+              "sourceReads": 212,
+              "otherReads": 120
+            }
+          },
+          "outputSha": "2476a3b009f0fa8db96f7ac11debd0cb8c5590b9f9b1d545c4bea57adbade552"
+        },
+        "unbounded": {
+          "stats": {
+            "ascii": {
+              "calls": 530,
+              "sourceReads": 134453,
+              "otherReads": 0
+            },
+            "laterScheme": {
+              "calls": 518,
+              "sourceReads": 10360,
+              "otherReads": 2590
+            }
+          },
+          "outputSha": "2476a3b009f0fa8db96f7ac11debd0cb8c5590b9f9b1d545c4bea57adbade552"
+        },
+        "bounded": {
+          "stats": {
+            "asciiPrecheck": {
+              "calls": 530,
+              "sourceReads": 16112,
+              "otherReads": 0
+            },
+            "laterScheme": {
+              "calls": 518,
+              "sourceReads": 10360,
+              "otherReads": 2590
+            }
+          },
+          "outputSha": "2476a3b009f0fa8db96f7ac11debd0cb8c5590b9f9b1d545c4bea57adbade552"
+        }
+      },
+      {
+        "name": "longValidSecond",
+        "n": 1024,
+        "bytes": 1067,
+        "current": {
+          "stats": {
+            "laterScheme": {
+              "calls": 1042,
+              "sourceReads": 20768,
+              "otherReads": 5174
+            },
+            "http": {
+              "calls": 12,
+              "sourceReads": 380,
+              "otherReads": 84
+            },
+            "https": {
+              "calls": 12,
+              "sourceReads": 212,
+              "otherReads": 120
+            }
+          },
+          "outputSha": "e8b953468f6b2fc4a612da83af650518ba194abcc6e2529170f04566e05613cf"
+        },
+        "unbounded": {
+          "stats": {
+            "ascii": {
+              "calls": 1042,
+              "sourceReads": 530997,
+              "otherReads": 0
+            },
+            "laterScheme": {
+              "calls": 1030,
+              "sourceReads": 20600,
+              "otherReads": 5150
+            }
+          },
+          "outputSha": "e8b953468f6b2fc4a612da83af650518ba194abcc6e2529170f04566e05613cf"
+        },
+        "bounded": {
+          "stats": {
+            "asciiPrecheck": {
+              "calls": 1042,
+              "sourceReads": 32496,
+              "otherReads": 0
+            },
+            "laterScheme": {
+              "calls": 1030,
+              "sourceReads": 20600,
+              "otherReads": 5150
+            }
+          },
+          "outputSha": "e8b953468f6b2fc4a612da83af650518ba194abcc6e2529170f04566e05613cf"
+        }
+      },
+      {
+        "name": "longValidSecond",
+        "n": 2048,
+        "bytes": 2091,
+        "current": {
+          "stats": {
+            "laterScheme": {
+              "calls": 2066,
+              "sourceReads": 41248,
+              "otherReads": 10294
+            },
+            "http": {
+              "calls": 12,
+              "sourceReads": 380,
+              "otherReads": 84
+            },
+            "https": {
+              "calls": 12,
+              "sourceReads": 212,
+              "otherReads": 120
+            }
+          },
+          "outputSha": "363a27f31db2be23e861b6b1ea8856c1f8546482d4fd0382e9dfa9da8fb7d348"
+        },
+        "unbounded": {
+          "stats": {
+            "ascii": {
+              "calls": 2066,
+              "sourceReads": 2110517,
+              "otherReads": 0
+            },
+            "laterScheme": {
+              "calls": 2054,
+              "sourceReads": 41080,
+              "otherReads": 10270
+            }
+          },
+          "outputSha": "363a27f31db2be23e861b6b1ea8856c1f8546482d4fd0382e9dfa9da8fb7d348"
+        },
+        "bounded": {
+          "stats": {
+            "asciiPrecheck": {
+              "calls": 2066,
+              "sourceReads": 65264,
+              "otherReads": 0
+            },
+            "laterScheme": {
+              "calls": 2054,
+              "sourceReads": 41080,
+              "otherReads": 10270
+            }
+          },
+          "outputSha": "363a27f31db2be23e861b6b1ea8856c1f8546482d4fd0382e9dfa9da8fb7d348"
+        }
+      }
+    ],
+    "timing": [
+      {
+        "name": "tailHttp",
+        "n": 16384,
+        "bytes": 16403,
+        "current": [
+          {
+            "ms": 175.03629999999976,
+            "outputSha": "22e74aa7d5b1c690fefc9a60eea1af8b003153ca0b8f595f904bb338c086adf2"
+          },
+          {
+            "ms": 167.21889999999985,
+            "outputSha": "22e74aa7d5b1c690fefc9a60eea1af8b003153ca0b8f595f904bb338c086adf2"
+          },
+          {
+            "ms": 166.29640000000018,
+            "outputSha": "22e74aa7d5b1c690fefc9a60eea1af8b003153ca0b8f595f904bb338c086adf2"
+          }
+        ],
+        "unbounded": [
+          {
+            "ms": 11.210499999999229,
+            "outputSha": "22e74aa7d5b1c690fefc9a60eea1af8b003153ca0b8f595f904bb338c086adf2"
+          },
+          {
+            "ms": 6.801000000000386,
+            "outputSha": "22e74aa7d5b1c690fefc9a60eea1af8b003153ca0b8f595f904bb338c086adf2"
+          },
+          {
+            "ms": 7.629399999999805,
+            "outputSha": "22e74aa7d5b1c690fefc9a60eea1af8b003153ca0b8f595f904bb338c086adf2"
+          }
+        ],
+        "bounded": [
+          {
+            "ms": 11.432700000000295,
+            "outputSha": "22e74aa7d5b1c690fefc9a60eea1af8b003153ca0b8f595f904bb338c086adf2"
+          },
+          {
+            "ms": 9.88970000000063,
+            "outputSha": "22e74aa7d5b1c690fefc9a60eea1af8b003153ca0b8f595f904bb338c086adf2"
+          },
+          {
+            "ms": 7.155099999999948,
+            "outputSha": "22e74aa7d5b1c690fefc9a60eea1af8b003153ca0b8f595f904bb338c086adf2"
+          }
+        ]
+      },
+      {
+        "name": "tailCustom",
+        "n": 16384,
+        "bytes": 16398,
+        "current": [
+          {
+            "ms": 483.3148999999994,
+            "outputSha": "57b6d264626fb03fadf88273b1d6f2062046ba873a22ea60c6031d3868f729de"
+          },
+          {
+            "ms": 486.8144000000002,
+            "outputSha": "57b6d264626fb03fadf88273b1d6f2062046ba873a22ea60c6031d3868f729de"
+          },
+          {
+            "ms": 484.9349999999995,
+            "outputSha": "57b6d264626fb03fadf88273b1d6f2062046ba873a22ea60c6031d3868f729de"
+          }
+        ],
+        "unbounded": [
+          {
+            "ms": 5.078599999999824,
+            "outputSha": "57b6d264626fb03fadf88273b1d6f2062046ba873a22ea60c6031d3868f729de"
+          },
+          {
+            "ms": 6.38379999999961,
+            "outputSha": "57b6d264626fb03fadf88273b1d6f2062046ba873a22ea60c6031d3868f729de"
+          },
+          {
+            "ms": 6.201399999999921,
+            "outputSha": "57b6d264626fb03fadf88273b1d6f2062046ba873a22ea60c6031d3868f729de"
+          }
+        ],
+        "bounded": [
+          {
+            "ms": 5.914600000000064,
+            "outputSha": "57b6d264626fb03fadf88273b1d6f2062046ba873a22ea60c6031d3868f729de"
+          },
+          {
+            "ms": 6.044599999999264,
+            "outputSha": "57b6d264626fb03fadf88273b1d6f2062046ba873a22ea60c6031d3868f729de"
+          },
+          {
+            "ms": 6.727999999999156,
+            "outputSha": "57b6d264626fb03fadf88273b1d6f2062046ba873a22ea60c6031d3868f729de"
+          }
+        ]
+      },
+      {
+        "name": "longValidSecond",
+        "n": 16384,
+        "bytes": 16427,
+        "current": [
+          {
+            "ms": 7.480799999999363,
+            "outputSha": "dbad602ec291ab91c7548ceaa07a138a5fb86677b1ebf9d88324f45a4d52baca"
+          },
+          {
+            "ms": 8.973300000001473,
+            "outputSha": "dbad602ec291ab91c7548ceaa07a138a5fb86677b1ebf9d88324f45a4d52baca"
+          },
+          {
+            "ms": 7.484599999999773,
+            "outputSha": "dbad602ec291ab91c7548ceaa07a138a5fb86677b1ebf9d88324f45a4d52baca"
+          }
+        ],
+        "unbounded": [
+          {
+            "ms": 226.65879999999925,
+            "outputSha": "dbad602ec291ab91c7548ceaa07a138a5fb86677b1ebf9d88324f45a4d52baca"
+          },
+          {
+            "ms": 235.7534999999989,
+            "outputSha": "dbad602ec291ab91c7548ceaa07a138a5fb86677b1ebf9d88324f45a4d52baca"
+          },
+          {
+            "ms": 227.89419999999882,
+            "outputSha": "dbad602ec291ab91c7548ceaa07a138a5fb86677b1ebf9d88324f45a4d52baca"
+          }
+        ],
+        "bounded": [
+          {
+            "ms": 10.279599999999846,
+            "outputSha": "dbad602ec291ab91c7548ceaa07a138a5fb86677b1ebf9d88324f45a4d52baca"
+          },
+          {
+            "ms": 11.656100000000151,
+            "outputSha": "dbad602ec291ab91c7548ceaa07a138a5fb86677b1ebf9d88324f45a4d52baca"
+          },
+          {
+            "ms": 10.37670000000071,
+            "outputSha": "dbad602ec291ab91c7548ceaa07a138a5fb86677b1ebf9d88324f45a4d52baca"
+          }
+        ]
+      },
+      {
+        "name": "lateInvalid",
+        "n": 8192,
+        "bytes": 8211,
+        "current": [
+          {
+            "ms": 206.20930000000044,
+            "outputSha": "7abcb94efb604bf1fe7fb8fae9a443e503844c6bc70919ca294e0baa44a5d26e"
+          },
+          {
+            "ms": 206.40649999999914,
+            "outputSha": "7abcb94efb604bf1fe7fb8fae9a443e503844c6bc70919ca294e0baa44a5d26e"
+          },
+          {
+            "ms": 178.2519999999986,
+            "outputSha": "7abcb94efb604bf1fe7fb8fae9a443e503844c6bc70919ca294e0baa44a5d26e"
+          }
+        ],
+        "unbounded": [
+          {
+            "ms": 57.40070000000014,
+            "outputSha": "7abcb94efb604bf1fe7fb8fae9a443e503844c6bc70919ca294e0baa44a5d26e"
+          },
+          {
+            "ms": 57.319799999999304,
+            "outputSha": "7abcb94efb604bf1fe7fb8fae9a443e503844c6bc70919ca294e0baa44a5d26e"
+          },
+          {
+            "ms": 56.911199999998644,
+            "outputSha": "7abcb94efb604bf1fe7fb8fae9a443e503844c6bc70919ca294e0baa44a5d26e"
+          }
+        ],
+        "bounded": [
+          {
+            "ms": 180.02469999999994,
+            "outputSha": "7abcb94efb604bf1fe7fb8fae9a443e503844c6bc70919ca294e0baa44a5d26e"
+          },
+          {
+            "ms": 180.47739999999976,
+            "outputSha": "7abcb94efb604bf1fe7fb8fae9a443e503844c6bc70919ca294e0baa44a5d26e"
+          },
+          {
+            "ms": 181.24319999999898,
+            "outputSha": "7abcb94efb604bf1fe7fb8fae9a443e503844c6bc70919ca294e0baa44a5d26e"
+          }
+        ]
+      },
+      {
+        "name": "commonMixed",
+        "n": 65536,
+        "bytes": 65490,
+        "current": [
+          {
+            "ms": 102.47329999999965,
+            "outputSha": "00d8248e7361840326356a4c66532d85545aebef4e28c0a914b1cfe91b2696f4"
+          },
+          {
+            "ms": 95.1148000000012,
+            "outputSha": "00d8248e7361840326356a4c66532d85545aebef4e28c0a914b1cfe91b2696f4"
+          },
+          {
+            "ms": 89.52399999999943,
+            "outputSha": "00d8248e7361840326356a4c66532d85545aebef4e28c0a914b1cfe91b2696f4"
+          }
+        ],
+        "unbounded": [
+          {
+            "ms": 98.40369999999893,
+            "outputSha": "00d8248e7361840326356a4c66532d85545aebef4e28c0a914b1cfe91b2696f4"
+          },
+          {
+            "ms": 89.40250000000015,
+            "outputSha": "00d8248e7361840326356a4c66532d85545aebef4e28c0a914b1cfe91b2696f4"
+          },
+          {
+            "ms": 86.16270000000077,
+            "outputSha": "00d8248e7361840326356a4c66532d85545aebef4e28c0a914b1cfe91b2696f4"
+          }
+        ],
+        "bounded": [
+          {
+            "ms": 94.73859999999877,
+            "outputSha": "00d8248e7361840326356a4c66532d85545aebef4e28c0a914b1cfe91b2696f4"
+          },
+          {
+            "ms": 86.67029999999977,
+            "outputSha": "00d8248e7361840326356a4c66532d85545aebef4e28c0a914b1cfe91b2696f4"
+          },
+          {
+            "ms": 82.95349999999962,
+            "outputSha": "00d8248e7361840326356a4c66532d85545aebef4e28c0a914b1cfe91b2696f4"
+          }
+        ]
+      },
+      {
+        "name": "wwwFarColon",
+        "n": 65536,
+        "bytes": 65517,
+        "current": [
+          {
+            "ms": 225.77260000000024,
+            "outputSha": "964a1913ab5a759abe16179d901eb9c42bd256cfe184a92d7ade6375927b0588"
+          },
+          {
+            "ms": 244.40109999999913,
+            "outputSha": "964a1913ab5a759abe16179d901eb9c42bd256cfe184a92d7ade6375927b0588"
+          },
+          {
+            "ms": 270.3696,
+            "outputSha": "964a1913ab5a759abe16179d901eb9c42bd256cfe184a92d7ade6375927b0588"
+          }
+        ],
+        "unbounded": [
+          {
+            "ms": 262.40609999999833,
+            "outputSha": "964a1913ab5a759abe16179d901eb9c42bd256cfe184a92d7ade6375927b0588"
+          },
+          {
+            "ms": 261.7677999999996,
+            "outputSha": "964a1913ab5a759abe16179d901eb9c42bd256cfe184a92d7ade6375927b0588"
+          },
+          {
+            "ms": 277.1373999999996,
+            "outputSha": "964a1913ab5a759abe16179d901eb9c42bd256cfe184a92d7ade6375927b0588"
+          }
+        ],
+        "bounded": [
+          {
+            "ms": 253.56990000000042,
+            "outputSha": "964a1913ab5a759abe16179d901eb9c42bd256cfe184a92d7ade6375927b0588"
+          },
+          {
+            "ms": 250.73439999999937,
+            "outputSha": "964a1913ab5a759abe16179d901eb9c42bd256cfe184a92d7ade6375927b0588"
+          },
+          {
+            "ms": 262.2360000000008,
+            "outputSha": "964a1913ab5a759abe16179d901eb9c42bd256cfe184a92d7ade6375927b0588"
+          }
+        ]
+      }
+    ],
+    "edgeCases": [
+      {
+        "text": "a://",
+        "outputSha": "2fa7b191494a9059e8fa7b5d0114b742fe455b43778900f59aeb25e9ed05784c",
+        "equal": true
+      },
+      {
+        "text": "a://b",
+        "outputSha": "0b314052f209002906a0e54da588f4428b80a3315e6df0155ba50c4eb97c6185",
+        "equal": true
+      },
+      {
+        "text": "é://host",
+        "outputSha": "8ca1fc07a82995b3130222de086852715bfa7d8132209f7b3177ba986d1015be",
+        "equal": true
+      },
+      {
+        "text": "a+://host",
+        "outputSha": "b22d0c2e8f7d0736b7fb0e30010a95c7acc22cc31fa28348c9fb78b0dab1d533",
+        "equal": true
+      },
+      {
+        "text": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa ://host",
+        "outputSha": "9f7109dcf198a37434e3659116dfab289c6bb5d43b3bbe277ebcb45c0c2b878c",
+        "equal": true
+      },
+      {
+        "text": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa ://host",
+        "outputSha": "023f79d8ba0a1d0a6f0445b55b578cadf2ff43504357e6593dd0382ebd2d3892",
+        "equal": true
+      },
+      {
+        "text": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa ://host",
+        "outputSha": "ef2aa84631c06defef48e826a327122b9412566d3214b0fce633c12404c0b043",
+        "equal": true
+      },
+      {
+        "text": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa://host",
+        "outputSha": "b54e1edea2401198b5a22b76be154c2d12feb43c22d5d6e91144654467dabd00",
+        "equal": true
+      },
+      {
+        "text": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa://host",
+        "outputSha": "96775e140447334644ad2852acffe8958565e7718206cf797e9ea31ec355cd96",
+        "equal": true
+      },
+      {
+        "text": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa://host",
+        "outputSha": "3feac46fa4b5dd2e704c2ed499e084f5c51c38c773739fe2ded670dee03ded3e",
+        "equal": true
+      },
+      {
+        "text": "www.a.com http://a.com/ custom://host www.b.com:",
+        "outputSha": "e7ea7ae86fd3ded01b49f560c3b7d8b79c217aee32b7c1d6c3d922464dddd708",
+        "equal": true
+      }
+    ],
+    "failures": [],
+    "passed": true
+  },
+  "earlierLargePrefixComparison": {
+    "at": "2026-11-11T19:09:42.991Z",
+    "methodology": "Only current and bounded32. No large unbounded-ASCII runs. Serial plain VM, one short warmup per runtime, 3 balanced alternating samples per 64/128KiB input. Exact-read counters run afterward, separately and bounded to 5s; no app/desktop activity.",
+    "timing": [
+      {
+        "n": 65536,
+        "bytes": 65579,
+        "current": [
+          {
+            "ms": 41.069500000000005,
+            "outputSha": "140174011e0f2c35941fc1fb3ff8f624e6dd81eff0e61e2a3b6c3225c871f33c"
+          },
+          {
+            "ms": 29.5625,
+            "outputSha": "140174011e0f2c35941fc1fb3ff8f624e6dd81eff0e61e2a3b6c3225c871f33c"
+          },
+          {
+            "ms": 35.65480000000002,
+            "outputSha": "140174011e0f2c35941fc1fb3ff8f624e6dd81eff0e61e2a3b6c3225c871f33c"
+          }
+        ],
+        "bounded": [
+          {
+            "ms": 48.15350000000001,
+            "outputSha": "140174011e0f2c35941fc1fb3ff8f624e6dd81eff0e61e2a3b6c3225c871f33c"
+          },
+          {
+            "ms": 38.61110000000002,
+            "outputSha": "140174011e0f2c35941fc1fb3ff8f624e6dd81eff0e61e2a3b6c3225c871f33c"
+          },
+          {
+            "ms": 38.809799999999996,
+            "outputSha": "140174011e0f2c35941fc1fb3ff8f624e6dd81eff0e61e2a3b6c3225c871f33c"
+          }
+        ]
+      },
+      {
+        "n": 131072,
+        "bytes": 131115,
+        "current": [
+          {
+            "ms": 56.03460000000007,
+            "outputSha": "3b33d146316ea41f75cc156585e0cf77122fd1d3cec63952a3cb3506a5374e8f"
+          },
+          {
+            "ms": 52.94069999999999,
+            "outputSha": "3b33d146316ea41f75cc156585e0cf77122fd1d3cec63952a3cb3506a5374e8f"
+          },
+          {
+            "ms": 54.16930000000002,
+            "outputSha": "3b33d146316ea41f75cc156585e0cf77122fd1d3cec63952a3cb3506a5374e8f"
+          }
+        ],
+        "bounded": [
+          {
+            "ms": 69.72059999999999,
+            "outputSha": "3b33d146316ea41f75cc156585e0cf77122fd1d3cec63952a3cb3506a5374e8f"
+          },
+          {
+            "ms": 66.60990000000004,
+            "outputSha": "3b33d146316ea41f75cc156585e0cf77122fd1d3cec63952a3cb3506a5374e8f"
+          },
+          {
+            "ms": 67.19380000000001,
+            "outputSha": "3b33d146316ea41f75cc156585e0cf77122fd1d3cec63952a3cb3506a5374e8f"
+          }
+        ]
+      }
+    ],
+    "exact": [
+      {
+        "n": 65536,
+        "bytes": 65579,
+        "stats": {
+          "asciiPrecheck": {
+            "calls": 65554,
+            "sourceReads": 2096880,
+            "otherReads": 0
+          },
+          "laterScheme": {
+            "calls": 65542,
+            "sourceReads": 1310840,
+            "otherReads": 327710
+          }
+        },
+        "outputSha": "140174011e0f2c35941fc1fb3ff8f624e6dd81eff0e61e2a3b6c3225c871f33c"
+      },
+      {
+        "n": 131072,
+        "bytes": 131115,
+        "stats": {
+          "asciiPrecheck": {
+            "calls": 131090,
+            "sourceReads": 4194032,
+            "otherReads": 0
+          },
+          "laterScheme": {
+            "calls": 131078,
+            "sourceReads": 2621560,
+            "otherReads": 655390
+          }
+        },
+        "outputSha": "3b33d146316ea41f75cc156585e0cf77122fd1d3cec63952a3cb3506a5374e8f"
+      }
+    ],
+    "failures": [],
+    "passed": true
+  },
+  "finalStageMediansMs": [
+    {
+      "name": "tailHttp",
+      "n": 16384,
+      "bytes": 16403,
+      "current": 169.94760000000008,
+      "bounded": 7.1422999999999774,
+      "hint": 6.9874999999999545,
+      "hintMinusCurrent": -162.96010000000012
+    },
+    {
+      "name": "tailCustom",
+      "n": 16384,
+      "bytes": 16398,
+      "current": 481.78960000000006,
+      "bounded": 7.828100000000177,
+      "hint": 7.793300000000272,
+      "hintMinusCurrent": -473.9962999999998
+    },
+    {
+      "name": "longValidSecond",
+      "n": 16384,
+      "bytes": 16427,
+      "current": 8.284700000000157,
+      "bounded": 10.574599999999919,
+      "hint": 9.001600000000053,
+      "hintMinusCurrent": 0.716899999999896
+    },
+    {
+      "name": "longValidSecond",
+      "n": 65536,
+      "bytes": 65579,
+      "current": 28.185599999999795,
+      "bounded": 35.40020000000004,
+      "hint": 31.627500000000055,
+      "hintMinusCurrent": 3.4419000000002598
+    },
+    {
+      "name": "longValidSecond",
+      "n": 131072,
+      "bytes": 131115,
+      "current": 55.858900000000176,
+      "bounded": 70.72680000000037,
+      "hint": 61.75779999999986,
+      "hintMinusCurrent": 5.898899999999685
+    },
+    {
+      "name": "lateInvalid",
+      "n": 8192,
+      "bytes": 8211,
+      "current": 179.21729999999934,
+      "bounded": 180.27559999999994,
+      "hint": 180.65089999999964,
+      "hintMinusCurrent": 1.4336000000002969
+    },
+    {
+      "name": "commonMixed",
+      "n": 65536,
+      "bytes": 65490,
+      "current": 95.56930000000011,
+      "bounded": 89.07400000000052,
+      "hint": 87.82150000000001,
+      "hintMinusCurrent": -7.7478000000000975
+    },
+    {
+      "name": "wwwFarColon",
+      "n": 65536,
+      "bytes": 65517,
+      "current": 243.45409999999993,
+      "bounded": 252.34020000000055,
+      "hint": 249.85019999999986,
+      "hintMinusCurrent": 6.396099999999933
+    },
+    {
+      "name": "plainColon",
+      "n": 65536,
+      "bytes": 65521,
+      "current": 7.266299999999319,
+      "bounded": 7.600099999999657,
+      "hint": 6.730199999999968,
+      "hintMinusCurrent": -0.536099999999351
+    },
+    {
+      "name": "validLongScheme",
+      "n": 131072,
+      "bytes": 131084,
+      "current": 57.51749999999993,
+      "bounded": 57.7461000000003,
+      "hint": 60.065200000000914,
+      "hintMinusCurrent": 2.5477000000009866
+    }
+  ],
+  "semanticDiagnostics": {
+    "normalCandidate": {
+      "at": "2026-11-11T19:17:05.367Z",
+      "candidateSha": "c1c28db4ca90af637e20f3a06323a8aeb1f2f3825bd60a9cebf69c51f81d95db",
+      "cases": 1809,
+      "equivalence": [
+        {
+          "method": "Md2HTML",
+          "passed": 1809
+        },
+        {
+          "method": "Md2VditorIRDOM",
+          "passed": 1809
+        }
+      ],
+      "stats": {
+        "queries": 150060
+      },
+      "failures": [],
+      "passed": true
+    },
+    "staleHint": {
+      "recordedAtUtc": "2026-11-11T19:19:33.607Z",
+      "fragmentTests": 224,
+      "negativeControls": [
+        {
+          "name": "skipFullValidation",
+          "text": "bad+scheme://host/path",
+          "expected": "<p>bad+<a href=\"scheme://host/path\">scheme://host/path</a></p>\n",
+          "deliberatelyBroken": "<p><a href=\"bad+scheme://host/path\">bad+scheme://host/path</a></p>\n",
+          "note": "Diagnostic invalid variants, not production or observed parser defects"
+        },
+        {
+          "name": "rejectFromStaleInvalid",
+          "text": "validscheme://host/path",
+          "expected": "<p><a href=\"validscheme://host/path\">validscheme://host/path</a></p>\n",
+          "deliberatelyBroken": "<p>validscheme://host/path</p>\n",
+          "note": "Diagnostic invalid variants, not production or observed parser defects"
+        }
+      ],
+      "equivalence": [
+        {
+          "method": "Md2HTML",
+          "passed": 1809
+        },
+        {
+          "method": "Md2VditorIRDOM",
+          "passed": 1809
+        }
+      ],
+      "stats": {
+        "injected": 81544,
+        "hintKinds": {
+          "zero": 5825,
+          "negative": 5825,
+          "pastEOF": 5825,
+          "atJ": 5825,
+          "inside": 5825,
+          "nearEnd": 5825,
+          "atColon": 5825,
+          "pastColon": 5825,
+          "nan": 5824,
+          "posInf": 5824,
+          "negInf": 5824,
+          "wrappedHigh": 5824,
+          "fraction": 5824,
+          "maxSafe": 5824
+        },
+        "actualChecks": 56918,
+        "actualReads": 138995,
+        "earlyRejects": 41657,
+        "queries": 150060
+      },
+      "passed": true,
+      "roundtrip": "The original diagnostic called normal candidate for roundtrip. Separate production tests now call the injected candidate directly but this method executes zero autolink entries."
+    },
+    "mutation": {
+      "at": "2026-11-11T19:21:43.683Z",
+      "candidateSha": "c1c28db4ca90af637e20f3a06323a8aeb1f2f3825bd60a9cebf69c51f81d95db",
+      "passed": true,
+      "resetPaths": [
+        "www",
+        "http",
+        "https",
+        "ftp",
+        "custom",
+        "www"
+      ],
+      "mutationDefense": [
+        {
+          "name": "Previously checked ASCII mutated to invalid in skipped region",
+          "optionalCheck": "skipped",
+          "originalCompleteValidation": "rejected",
+          "accepted": false
+        },
+        {
+          "name": "Backward query resets stale hint then real invalid rejects",
+          "until": 0,
+          "last": 5
+        },
+        {
+          "name": "Previously invalid byte becomes valid; stale hint cannot reject",
+          "accepted": true
+        }
+      ]
+    },
+    "independentWholeBranch": {
+      "cases": 17472,
+      "acceptedCustomBranches": 576,
+      "actualEarlyRejects": 10280,
+      "offsets": [
+        0,
+        7
+      ],
+      "aq": [
+        1,
+        2,
+        31,
+        32,
+        33,
+        65
+      ],
+      "actualRuntimeHelpers": true,
+      "directedNotExhaustive": true
+    }
+  },
+  "productionTestReproduction": {
+    "command": "node --test test/lute-scheme-prefilter.test.js test/lute-autolink-performance.test.js test/lute-performance-patch.test.js",
+    "generatorMatchesFrozenSha": true,
+    "wholeBranchCases": 17472,
+    "seededFixtures": 1809,
+    "queries": 150060,
+    "injectedHints": 81544,
+    "actualPrechecks": 56918,
+    "actualPrecheckReads": 138995,
+    "earlyRejects": 41657,
+    "roundtripAutolinkEntries": 0
+  },
+  "knownFailuresAndLimits": [
+    {
+      "stage": "initial instrumentation",
+      "result": "A non-unique q-read anchor was rejected before running fixtures; replaced with a unique outer-loop anchor. No product regression."
+    },
+    {
+      "stage": "early instrumented scan diagnostic",
+      "shape": "tailCustom",
+      "n": 4096,
+      "result": "Hit the 5000 ms VM safety timeout. Partial counts are excluded from complete sample datasets. That timed-out run was not retried or extended; exact scan ladder was limited to 2048."
+    },
+    {
+      "stage": "initial integrity inspection",
+      "result": "An incorrect vendor path returned ENOENT; resolved by inspecting the actual repository layout. No input modification."
+    },
+    {
+      "stage": "independent whole-branch instrumentation",
+      "result": "An initial wrapper mistook full ASCII validation for optional validation on an empty optional interval. Corrected instrumentation observes the exact optional expression; candidate unchanged."
+    },
+    {
+      "stage": "production test harness setup",
+      "result": "Initial helper capture used a non-unique anchor and failed before test execution. Corrected to the unique autolink declaration; production output unchanged."
+    },
+    {
+      "stage": "retained performance limits",
+      "result": "128KiB legal prefix with second protocol remains about 5.9 ms slower at the final-stage median; 64KiB about 3.4 ms, long legal scheme about 2.5 ms and distant-colon www about 6.4 ms slower. Late-invalid and dense URL invalidation paths remain. No global linearity or no-regression claim."
+    },
+    {
+      "stage": "excluded change",
+      "result": "No www invalidation relaxation, no unlimited ASCII-first move and no upstream sticky-r correction were landed."
+    },
+    {
+      "stage": "coverage limit",
+      "result": "1809 semantic fixtures are parser VM evidence, not 1809 product tests. Hidden source/EXE export gates and real keyboard/IME acceptance are separate."
+    }
+  ],
+  "provenance": [
+    {
+      "diagnostic": "hint-comparison",
+      "sha256": "b61ad38a3b0cddec116408474d2e75205b5886f4862b32256b78edbdbb3c18b3"
+    },
+    {
+      "diagnostic": "ascii-comparison",
+      "sha256": "3392436611f307b73a26d184c57dfdc6c018409994726cf051643fc204652961"
+    },
+    {
+      "diagnostic": "large-prefix-tradeoff",
+      "sha256": "2accf847741916f7f77f2e25a806f8be7162d319f6f6982fdaf97591d21874b4"
+    },
+    {
+      "diagnostic": "equivalence-ascii-hint",
+      "sha256": "a93cce660eb7c5b3e9bb381bd2e73c6882cb71c86fa25c342cc7a555e988dcbd"
+    },
+    {
+      "diagnostic": "hint-stale-equivalence",
+      "sha256": "9ce6c21c2db05f40ff13c60267533fd42dde235f16e18b8a23d49f33b6294bde"
+    },
+    {
+      "diagnostic": "hint-reset-mutation",
+      "sha256": "dad6dda0737bc97a1f2be97f57e1e6370433a15d92542431a8fd0b90f68c3063"
+    }
+  ]
+}

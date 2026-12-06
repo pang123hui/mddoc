@@ -1,0 +1,3557 @@
+{
+  "kind": "instrumented-hidden-source-comparison-not-release",
+  "date": "2026-11-10",
+  "baseCommit": "fe3c47c",
+  "method": {
+    "order": [
+      "old-1",
+      "new-1",
+      "old-2",
+      "new-2",
+      "old-3",
+      "new-3"
+    ],
+    "initialCharacters": 409609,
+    "editedCharacters": 409630,
+    "fixture": "Deterministic synthetic headings, paragraphs, bold, code, links and lists; default source startup from real file, append 21 characters, first rich hydration.",
+    "oldSource": "test-output/render-stages-1794316845592/snapshot",
+    "script": "scripts/saved-baseline-diagnostic.js",
+    "environment": "Windows Electron 45.2.3; fresh process/profile per sample; hidden window; background throttling disabled; no forced GC; no simultaneous heavy MdDoc regression.",
+    "limits": [
+      "Source snapshots, not packaged release or visible desktop latency.",
+      "No CPU profile or peak-memory sampling; 1-second settled memory is a natural observation.",
+      "Private committed bytes are not resident physical memory. Summed working sets can double-count shared pages.",
+      "OS cache and unrelated background work uncontrolled; 3 alternating pairs, no confidence interval.",
+      "Instrumentation wraps Lute and innerHTML, includes overhead; no claim about all documents or rich edit throughput.",
+      "Actual full-document rich conversion and live DOM remain."
+    ]
+  },
+  "cases": [
+    {
+      "variant": "old-1",
+      "rendererSha256": "50224dd6b416657909af63bf46c93b2de4da2306d5a1dcb2492d7139c7b1039d",
+      "rawReport": "test-output/render-stages-1794317107647/report.json",
+      "fixtureSha256": "727b198b447589817bcfca0c0180cf927b2b909a94facd5b237d8e8c9e8ff451",
+      "completed": true,
+      "errors": [],
+      "stages": [
+        {
+          "name": "launch",
+          "status": "completed",
+          "controllerMs": 854.9524999999999,
+          "result": {}
+        },
+        {
+          "name": "ready",
+          "status": "completed",
+          "controllerMs": 1504.2788999999998,
+          "result": {
+            "version": "0.3.7",
+            "isPackaged": false
+          }
+        },
+        {
+          "name": "instrument",
+          "status": "completed",
+          "controllerMs": 1.7595999999994092,
+          "result": null
+        },
+        {
+          "name": "smallBaselineMemory",
+          "status": "completed",
+          "controllerMs": 5.946600000000217,
+          "result": {
+            "processes": [
+              {
+                "type": "Browser",
+                "memory": {
+                  "workingSetSize": 120624,
+                  "peakWorkingSetSize": 120624,
+                  "privateBytes": 56480
+                }
+              },
+              {
+                "type": "GPU",
+                "memory": {
+                  "workingSetSize": 96732,
+                  "peakWorkingSetSize": 98824,
+                  "privateBytes": 93108
+                }
+              },
+              {
+                "type": "Utility",
+                "memory": {
+                  "workingSetSize": 51268,
+                  "peakWorkingSetSize": 51928,
+                  "privateBytes": 12400
+                }
+              },
+              {
+                "type": "Tab",
+                "memory": {
+                  "workingSetSize": 170264,
+                  "peakWorkingSetSize": 171024,
+                  "privateBytes": 113880
+                }
+              }
+            ],
+            "domCounters": {
+              "documents": 3,
+              "nodes": 7990,
+              "jsEventListeners": 708
+            },
+            "performance": [
+              {
+                "name": "LayoutDuration",
+                "value": 0
+              },
+              {
+                "name": "RecalcStyleDuration",
+                "value": 0.000043
+              },
+              {
+                "name": "JSHeapUsedSize",
+                "value": 22094284
+              },
+              {
+                "name": "JSHeapTotalSize",
+                "value": 34484224
+              }
+            ],
+            "state": {
+              "elements": 925,
+              "richElements": 0,
+              "cache": {
+                "hits": 0,
+                "misses": 0,
+                "cachedCharacters": 0,
+                "cachedInputCharacters": 0,
+                "cachedOutputCharacters": 0,
+                "maxCharacters": 16777216
+              },
+              "sourceMode": true,
+              "historyCharacters": 409609,
+              "historyStats": {
+                "undo": 0,
+                "redo": 0,
+                "bytes": 0,
+                "trimmed": false,
+                "maxBytes": 2097152,
+                "maxEntries": 200
+              }
+            }
+          }
+        },
+        {
+          "name": "prepareSource",
+          "status": "completed",
+          "controllerMs": 21.96730000000025,
+          "result": {
+            "sourceMode": true,
+            "characters": 409630
+          }
+        },
+        {
+          "name": "sourceMemory",
+          "status": "completed",
+          "controllerMs": 4.944400000000314,
+          "result": {
+            "processes": [
+              {
+                "type": "Browser",
+                "memory": {
+                  "workingSetSize": 120372,
+                  "peakWorkingSetSize": 122800,
+                  "privateBytes": 56372
+                }
+              },
+              {
+                "type": "GPU",
+                "memory": {
+                  "workingSetSize": 101312,
+                  "peakWorkingSetSize": 101312,
+                  "privateBytes": 111160
+                }
+              },
+              {
+                "type": "Utility",
+                "memory": {
+                  "workingSetSize": 51268,
+                  "peakWorkingSetSize": 51928,
+                  "privateBytes": 12400
+                }
+              },
+              {
+                "type": "Tab",
+                "memory": {
+                  "workingSetSize": 173572,
+                  "peakWorkingSetSize": 176980,
+                  "privateBytes": 116924
+                }
+              }
+            ],
+            "domCounters": {
+              "documents": 3,
+              "nodes": 13836,
+              "jsEventListeners": 711
+            },
+            "performance": [
+              {
+                "name": "LayoutDuration",
+                "value": 0
+              },
+              {
+                "name": "RecalcStyleDuration",
+                "value": 0.000043
+              },
+              {
+                "name": "JSHeapUsedSize",
+                "value": 23021752
+              },
+              {
+                "name": "JSHeapTotalSize",
+                "value": 35311616
+              }
+            ],
+            "state": {
+              "elements": 925,
+              "richElements": 0,
+              "cache": {
+                "hits": 0,
+                "misses": 0,
+                "cachedCharacters": 0,
+                "cachedInputCharacters": 0,
+                "cachedOutputCharacters": 0,
+                "maxCharacters": 16777216
+              },
+              "sourceMode": true,
+              "historyCharacters": 409630,
+              "historyStats": {
+                "undo": 1,
+                "redo": 0,
+                "bytes": 170,
+                "trimmed": false,
+                "maxBytes": 2097152,
+                "maxEntries": 200
+              }
+            }
+          }
+        },
+        {
+          "name": "hydrate",
+          "status": "completed",
+          "controllerMs": 3244.1939,
+          "result": {
+            "returnedMs": 3185.5,
+            "nextTaskMs": 3220.5999999940395,
+            "events": [
+              {
+                "name": "Md2VditorIRDOM",
+                "ms": 617.1999999880791,
+                "inputChars": 409630
+              },
+              {
+                "name": "root-innerHTML",
+                "ms": 73.30000001192093,
+                "inputChars": 5562389
+              },
+              {
+                "name": "VditorIRDOM2Md",
+                "ms": 893.9000000059605,
+                "inputChars": 5564672
+              },
+              {
+                "name": "Md2VditorIRDOM",
+                "ms": 596.2000000178814,
+                "inputChars": 409609
+              },
+              {
+                "name": "VditorIRDOM2Md",
+                "ms": 829.5,
+                "inputChars": 5562348
+              }
+            ],
+            "cache": {
+              "hits": 0,
+              "misses": 2,
+              "cachedCharacters": 5971426,
+              "cachedInputCharacters": 5562348,
+              "cachedOutputCharacters": 409078,
+              "maxCharacters": 16777216
+            },
+            "eventTotals": {
+              "Md2VditorIRDOM": {
+                "count": 2,
+                "ms": 1213.4000000059605
+              },
+              "root-innerHTML": {
+                "count": 1,
+                "ms": 73.30000001192093
+              },
+              "other-innerHTML": {
+                "count": 533,
+                "ms": 5.200000017881393
+              },
+              "VditorIRDOM2Md": {
+                "count": 2,
+                "ms": 1723.4000000059605
+              }
+            }
+          }
+        },
+        {
+          "name": "settledRichMemory",
+          "status": "completed",
+          "controllerMs": 1031.6733000000004,
+          "result": {
+            "processes": [
+              {
+                "type": "Browser",
+                "memory": {
+                  "workingSetSize": 123768,
+                  "peakWorkingSetSize": 127584,
+                  "privateBytes": 59644
+                }
+              },
+              {
+                "type": "GPU",
+                "memory": {
+                  "workingSetSize": 102144,
+                  "peakWorkingSetSize": 104008,
+                  "privateBytes": 119896
+                }
+              },
+              {
+                "type": "Utility",
+                "memory": {
+                  "workingSetSize": 51280,
+                  "peakWorkingSetSize": 51928,
+                  "privateBytes": 12404
+                }
+              },
+              {
+                "type": "Tab",
+                "memory": {
+                  "workingSetSize": 607292,
+                  "peakWorkingSetSize": 607292,
+                  "privateBytes": 549984
+                }
+              }
+            ],
+            "domCounters": {
+              "documents": 2,
+              "nodes": 223581,
+              "jsEventListeners": 706
+            },
+            "performance": [
+              {
+                "name": "LayoutDuration",
+                "value": 0.05881
+              },
+              {
+                "name": "RecalcStyleDuration",
+                "value": 0.032526
+              },
+              {
+                "name": "JSHeapUsedSize",
+                "value": 220108408
+              },
+              {
+                "name": "JSHeapTotalSize",
+                "value": 299966464
+              }
+            ],
+            "state": {
+              "elements": 101635,
+              "richElements": 98583,
+              "cache": {
+                "hits": 0,
+                "misses": 2,
+                "cachedCharacters": 5971426,
+                "cachedInputCharacters": 5562348,
+                "cachedOutputCharacters": 409078,
+                "maxCharacters": 16777216
+              },
+              "sourceMode": false,
+              "historyCharacters": 409630,
+              "historyStats": {
+                "undo": 1,
+                "redo": 0,
+                "bytes": 170,
+                "trimmed": false,
+                "maxBytes": 2097152,
+                "maxEntries": 200
+              }
+            }
+          }
+        },
+        {
+          "name": "editFlush",
+          "status": "completed",
+          "controllerMs": 1057.0439000000006,
+          "result": {
+            "applied": true,
+            "inputMs": 74.40000000596046,
+            "flushedMs": 1043.2999999821186,
+            "events": [
+              {
+                "name": "VditorIRDOM2Md",
+                "ms": 916.1999999880791,
+                "inputChars": 5564673
+              },
+              {
+                "name": "VditorIRDOM2Md",
+                "ms": 0,
+                "inputChars": 5564673
+              }
+            ],
+            "dirty": true,
+            "cache": {
+              "hits": 1,
+              "misses": 3,
+              "cachedCharacters": 5973773,
+              "cachedInputCharacters": 5564673,
+              "cachedOutputCharacters": 409100,
+              "maxCharacters": 16777216
+            },
+            "eventTotals": {
+              "other-innerHTML": {
+                "count": 533,
+                "ms": 6.200000047683716
+              },
+              "VditorIRDOM2Md": {
+                "count": 2,
+                "ms": 916.1999999880791
+              }
+            }
+          }
+        },
+        {
+          "name": "switchSource",
+          "status": "completed",
+          "controllerMs": 150.0751999999993,
+          "result": {
+            "sourceMode": true
+          }
+        },
+        {
+          "name": "sourceRetainedMemory",
+          "status": "completed",
+          "controllerMs": 12.158800000001065,
+          "result": {
+            "processes": [
+              {
+                "type": "Browser",
+                "memory": {
+                  "workingSetSize": 110680,
+                  "peakWorkingSetSize": 127584,
+                  "privateBytes": 46428
+                }
+              },
+              {
+                "type": "GPU",
+                "memory": {
+                  "workingSetSize": 102176,
+                  "peakWorkingSetSize": 104008,
+                  "privateBytes": 120104
+                }
+              },
+              {
+                "type": "Utility",
+                "memory": {
+                  "workingSetSize": 51280,
+                  "peakWorkingSetSize": 51928,
+                  "privateBytes": 12404
+                }
+              },
+              {
+                "type": "Tab",
+                "memory": {
+                  "workingSetSize": 686196,
+                  "peakWorkingSetSize": 726088,
+                  "privateBytes": 627172
+                }
+              }
+            ],
+            "domCounters": {
+              "documents": 2,
+              "nodes": 235264,
+              "jsEventListeners": 707
+            },
+            "performance": [
+              {
+                "name": "LayoutDuration",
+                "value": 0.123454
+              },
+              {
+                "name": "RecalcStyleDuration",
+                "value": 0.070455
+              },
+              {
+                "name": "JSHeapUsedSize",
+                "value": 35092516
+              },
+              {
+                "name": "JSHeapTotalSize",
+                "value": 142938112
+              }
+            ],
+            "state": {
+              "elements": 101635,
+              "richElements": 98583,
+              "cache": {
+                "hits": 2,
+                "misses": 3,
+                "cachedCharacters": 5973773,
+                "cachedInputCharacters": 5564673,
+                "cachedOutputCharacters": 409100,
+                "maxCharacters": 16777216
+              },
+              "sourceMode": true,
+              "historyCharacters": 409100,
+              "historyStats": {
+                "undo": 2,
+                "redo": 0,
+                "bytes": 1637470,
+                "trimmed": false,
+                "maxBytes": 2097152,
+                "maxEntries": 200
+              }
+            }
+          }
+        },
+        {
+          "name": "newDocument",
+          "status": "completed",
+          "controllerMs": 38.26419999999962,
+          "result": {
+            "sourceMode": false,
+            "characters": 0
+          }
+        },
+        {
+          "name": "newDocumentMemory",
+          "status": "completed",
+          "controllerMs": 1007.1164000000008,
+          "result": {
+            "processes": [
+              {
+                "type": "Browser",
+                "memory": {
+                  "workingSetSize": 111984,
+                  "peakWorkingSetSize": 127584,
+                  "privateBytes": 47512
+                }
+              },
+              {
+                "type": "GPU",
+                "memory": {
+                  "workingSetSize": 102272,
+                  "peakWorkingSetSize": 104008,
+                  "privateBytes": 120116
+                }
+              },
+              {
+                "type": "Utility",
+                "memory": {
+                  "workingSetSize": 51280,
+                  "peakWorkingSetSize": 51928,
+                  "privateBytes": 12404
+                }
+              },
+              {
+                "type": "Tab",
+                "memory": {
+                  "workingSetSize": 624040,
+                  "peakWorkingSetSize": 726088,
+                  "privateBytes": 564376
+                }
+              }
+            ],
+            "domCounters": {
+              "documents": 2,
+              "nodes": 208118,
+              "jsEventListeners": 709
+            },
+            "performance": [
+              {
+                "name": "LayoutDuration",
+                "value": 0.126183
+              },
+              {
+                "name": "RecalcStyleDuration",
+                "value": 0.075787
+              },
+              {
+                "name": "JSHeapUsedSize",
+                "value": 35525672
+              },
+              {
+                "name": "JSHeapTotalSize",
+                "value": 142938112
+              }
+            ],
+            "state": {
+              "elements": 398,
+              "richElements": 0,
+              "cache": {
+                "hits": 3,
+                "misses": 4,
+                "cachedCharacters": 1,
+                "cachedInputCharacters": 0,
+                "cachedOutputCharacters": 1,
+                "maxCharacters": 16777216
+              },
+              "sourceMode": false,
+              "historyCharacters": 0,
+              "historyStats": {
+                "undo": 0,
+                "redo": 0,
+                "bytes": 0,
+                "trimmed": false,
+                "maxBytes": 2097152,
+                "maxEntries": 200
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "variant": "new-1",
+      "rendererSha256": "9437c4c702d9b2093b39a14c6d08ae9b57376efde4aa972c106e7234946e19ab",
+      "rawReport": "test-output/render-stages-1794317139486/report.json",
+      "fixtureSha256": "727b198b447589817bcfca0c0180cf927b2b909a94facd5b237d8e8c9e8ff451",
+      "completed": true,
+      "errors": [],
+      "stages": [
+        {
+          "name": "launch",
+          "status": "completed",
+          "controllerMs": 185.53880000000004,
+          "result": {}
+        },
+        {
+          "name": "ready",
+          "status": "completed",
+          "controllerMs": 1459.6847999999998,
+          "result": {
+            "version": "0.3.7",
+            "isPackaged": false
+          }
+        },
+        {
+          "name": "instrument",
+          "status": "completed",
+          "controllerMs": 4.1117999999996755,
+          "result": null
+        },
+        {
+          "name": "smallBaselineMemory",
+          "status": "completed",
+          "controllerMs": 10.558599999999842,
+          "result": {
+            "processes": [
+              {
+                "type": "Browser",
+                "memory": {
+                  "workingSetSize": 117220,
+                  "peakWorkingSetSize": 118172,
+                  "privateBytes": 52924
+                }
+              },
+              {
+                "type": "GPU",
+                "memory": {
+                  "workingSetSize": 98272,
+                  "peakWorkingSetSize": 99328,
+                  "privateBytes": 96968
+                }
+              },
+              {
+                "type": "Utility",
+                "memory": {
+                  "workingSetSize": 51120,
+                  "peakWorkingSetSize": 52112,
+                  "privateBytes": 12368
+                }
+              },
+              {
+                "type": "Tab",
+                "memory": {
+                  "workingSetSize": 173048,
+                  "peakWorkingSetSize": 173048,
+                  "privateBytes": 116944
+                }
+              }
+            ],
+            "domCounters": {
+              "documents": 3,
+              "nodes": 7990,
+              "jsEventListeners": 708
+            },
+            "performance": [
+              {
+                "name": "LayoutDuration",
+                "value": 0.000793
+              },
+              {
+                "name": "RecalcStyleDuration",
+                "value": 0.000285
+              },
+              {
+                "name": "JSHeapUsedSize",
+                "value": 22056136
+              },
+              {
+                "name": "JSHeapTotalSize",
+                "value": 34484224
+              }
+            ],
+            "state": {
+              "elements": 925,
+              "richElements": 0,
+              "cache": {
+                "hits": 0,
+                "misses": 0,
+                "cachedCharacters": 0,
+                "cachedInputCharacters": 0,
+                "cachedOutputCharacters": 0,
+                "maxCharacters": 16777216
+              },
+              "sourceMode": true,
+              "historyCharacters": 409609,
+              "historyStats": {
+                "undo": 0,
+                "redo": 0,
+                "bytes": 0,
+                "trimmed": false,
+                "maxBytes": 2097152,
+                "maxEntries": 200
+              }
+            }
+          }
+        },
+        {
+          "name": "prepareSource",
+          "status": "completed",
+          "controllerMs": 30.32190000000037,
+          "result": {
+            "sourceMode": true,
+            "characters": 409630
+          }
+        },
+        {
+          "name": "sourceMemory",
+          "status": "completed",
+          "controllerMs": 6.273699999999735,
+          "result": {
+            "processes": [
+              {
+                "type": "Browser",
+                "memory": {
+                  "workingSetSize": 117420,
+                  "peakWorkingSetSize": 119476,
+                  "privateBytes": 53212
+                }
+              },
+              {
+                "type": "GPU",
+                "memory": {
+                  "workingSetSize": 98632,
+                  "peakWorkingSetSize": 100808,
+                  "privateBytes": 108864
+                }
+              },
+              {
+                "type": "Utility",
+                "memory": {
+                  "workingSetSize": 51120,
+                  "peakWorkingSetSize": 52112,
+                  "privateBytes": 12368
+                }
+              },
+              {
+                "type": "Tab",
+                "memory": {
+                  "workingSetSize": 178392,
+                  "peakWorkingSetSize": 182076,
+                  "privateBytes": 120208
+                }
+              }
+            ],
+            "domCounters": {
+              "documents": 2,
+              "nodes": 13544,
+              "jsEventListeners": 705
+            },
+            "performance": [
+              {
+                "name": "LayoutDuration",
+                "value": 0.000793
+              },
+              {
+                "name": "RecalcStyleDuration",
+                "value": 0.000285
+              },
+              {
+                "name": "JSHeapUsedSize",
+                "value": 9734428
+              },
+              {
+                "name": "JSHeapTotalSize",
+                "value": 32391168
+              }
+            ],
+            "state": {
+              "elements": 925,
+              "richElements": 0,
+              "cache": {
+                "hits": 0,
+                "misses": 0,
+                "cachedCharacters": 0,
+                "cachedInputCharacters": 0,
+                "cachedOutputCharacters": 0,
+                "maxCharacters": 16777216
+              },
+              "sourceMode": true,
+              "historyCharacters": 409630,
+              "historyStats": {
+                "undo": 1,
+                "redo": 0,
+                "bytes": 170,
+                "trimmed": false,
+                "maxBytes": 2097152,
+                "maxEntries": 200
+              }
+            }
+          }
+        },
+        {
+          "name": "hydrate",
+          "status": "completed",
+          "controllerMs": 2140.0589999999997,
+          "result": {
+            "returnedMs": 2047.8999999761581,
+            "nextTaskMs": 2105.5999999940395,
+            "events": [
+              {
+                "name": "Md2VditorIRDOM",
+                "ms": 696.8999999761581,
+                "inputChars": 409630
+              },
+              {
+                "name": "root-innerHTML",
+                "ms": 71.2999999821186,
+                "inputChars": 5562389
+              },
+              {
+                "name": "VditorIRDOM2Md",
+                "ms": 1078.300000011921,
+                "inputChars": 5564672
+              }
+            ],
+            "cache": {
+              "hits": 0,
+              "misses": 1,
+              "cachedCharacters": 5973771,
+              "cachedInputCharacters": 5564672,
+              "cachedOutputCharacters": 409099,
+              "maxCharacters": 16777216
+            },
+            "eventTotals": {
+              "Md2VditorIRDOM": {
+                "count": 1,
+                "ms": 696.8999999761581
+              },
+              "root-innerHTML": {
+                "count": 1,
+                "ms": 71.2999999821186
+              },
+              "other-innerHTML": {
+                "count": 533,
+                "ms": 5.799999952316284
+              },
+              "VditorIRDOM2Md": {
+                "count": 1,
+                "ms": 1078.300000011921
+              }
+            }
+          }
+        },
+        {
+          "name": "settledRichMemory",
+          "status": "completed",
+          "controllerMs": 1030.5267999999996,
+          "result": {
+            "processes": [
+              {
+                "type": "Browser",
+                "memory": {
+                  "workingSetSize": 107512,
+                  "peakWorkingSetSize": 119476,
+                  "privateBytes": 43336
+                }
+              },
+              {
+                "type": "GPU",
+                "memory": {
+                  "workingSetSize": 101648,
+                  "peakWorkingSetSize": 103364,
+                  "privateBytes": 121112
+                }
+              },
+              {
+                "type": "Utility",
+                "memory": {
+                  "workingSetSize": 51120,
+                  "peakWorkingSetSize": 52112,
+                  "privateBytes": 12368
+                }
+              },
+              {
+                "type": "Tab",
+                "memory": {
+                  "workingSetSize": 456140,
+                  "peakWorkingSetSize": 456696,
+                  "privateBytes": 396856
+                }
+              }
+            ],
+            "domCounters": {
+              "documents": 2,
+              "nodes": 223581,
+              "jsEventListeners": 706
+            },
+            "performance": [
+              {
+                "name": "LayoutDuration",
+                "value": 0.075597
+              },
+              {
+                "name": "RecalcStyleDuration",
+                "value": 0.049624
+              },
+              {
+                "name": "JSHeapUsedSize",
+                "value": 127317832
+              },
+              {
+                "name": "JSHeapTotalSize",
+                "value": 187121664
+              }
+            ],
+            "state": {
+              "elements": 101635,
+              "richElements": 98583,
+              "cache": {
+                "hits": 0,
+                "misses": 1,
+                "cachedCharacters": 5973771,
+                "cachedInputCharacters": 5564672,
+                "cachedOutputCharacters": 409099,
+                "maxCharacters": 16777216
+              },
+              "sourceMode": false,
+              "historyCharacters": 409630,
+              "historyStats": {
+                "undo": 1,
+                "redo": 0,
+                "bytes": 170,
+                "trimmed": false,
+                "maxBytes": 2097152,
+                "maxEntries": 200
+              }
+            }
+          }
+        },
+        {
+          "name": "editFlush",
+          "status": "completed",
+          "controllerMs": 1113.7014,
+          "result": {
+            "applied": true,
+            "inputMs": 93.5,
+            "flushedMs": 1097.199999988079,
+            "events": [
+              {
+                "name": "VditorIRDOM2Md",
+                "ms": 939.5999999940395,
+                "inputChars": 5564673
+              },
+              {
+                "name": "VditorIRDOM2Md",
+                "ms": 0.10000002384185791,
+                "inputChars": 5564673
+              }
+            ],
+            "dirty": true,
+            "cache": {
+              "hits": 1,
+              "misses": 2,
+              "cachedCharacters": 5973773,
+              "cachedInputCharacters": 5564673,
+              "cachedOutputCharacters": 409100,
+              "maxCharacters": 16777216
+            },
+            "eventTotals": {
+              "other-innerHTML": {
+                "count": 533,
+                "ms": 6.700000047683716
+              },
+              "VditorIRDOM2Md": {
+                "count": 2,
+                "ms": 939.7000000178814
+              }
+            }
+          }
+        },
+        {
+          "name": "switchSource",
+          "status": "completed",
+          "controllerMs": 757.1387000000004,
+          "result": {
+            "sourceMode": true
+          }
+        },
+        {
+          "name": "sourceRetainedMemory",
+          "status": "completed",
+          "controllerMs": 28.51050000000032,
+          "result": {
+            "processes": [
+              {
+                "type": "Browser",
+                "memory": {
+                  "workingSetSize": 108288,
+                  "peakWorkingSetSize": 119476,
+                  "privateBytes": 44160
+                }
+              },
+              {
+                "type": "GPU",
+                "memory": {
+                  "workingSetSize": 101728,
+                  "peakWorkingSetSize": 103544,
+                  "privateBytes": 121676
+                }
+              },
+              {
+                "type": "Utility",
+                "memory": {
+                  "workingSetSize": 51132,
+                  "peakWorkingSetSize": 52112,
+                  "privateBytes": 12372
+                }
+              },
+              {
+                "type": "Tab",
+                "memory": {
+                  "workingSetSize": 578824,
+                  "peakWorkingSetSize": 578824,
+                  "privateBytes": 520852
+                }
+              }
+            ],
+            "domCounters": {
+              "documents": 2,
+              "nodes": 240581,
+              "jsEventListeners": 707
+            },
+            "performance": [
+              {
+                "name": "LayoutDuration",
+                "value": 0.13557
+              },
+              {
+                "name": "RecalcStyleDuration",
+                "value": 0.092415
+              },
+              {
+                "name": "JSHeapUsedSize",
+                "value": 180574312
+              },
+              {
+                "name": "JSHeapTotalSize",
+                "value": 243777536
+              }
+            ],
+            "state": {
+              "elements": 101635,
+              "richElements": 98583,
+              "cache": {
+                "hits": 2,
+                "misses": 2,
+                "cachedCharacters": 5973773,
+                "cachedInputCharacters": 5564673,
+                "cachedOutputCharacters": 409100,
+                "maxCharacters": 16777216
+              },
+              "sourceMode": true,
+              "historyCharacters": 409100,
+              "historyStats": {
+                "undo": 2,
+                "redo": 0,
+                "bytes": 1637470,
+                "trimmed": false,
+                "maxBytes": 2097152,
+                "maxEntries": 200
+              }
+            }
+          }
+        },
+        {
+          "name": "newDocument",
+          "status": "completed",
+          "controllerMs": 52.07120000000032,
+          "result": {
+            "sourceMode": false,
+            "characters": 0
+          }
+        },
+        {
+          "name": "newDocumentMemory",
+          "status": "completed",
+          "controllerMs": 1010.7077000000008,
+          "result": {
+            "processes": [
+              {
+                "type": "Browser",
+                "memory": {
+                  "workingSetSize": 109536,
+                  "peakWorkingSetSize": 119476,
+                  "privateBytes": 45696
+                }
+              },
+              {
+                "type": "GPU",
+                "memory": {
+                  "workingSetSize": 101840,
+                  "peakWorkingSetSize": 103544,
+                  "privateBytes": 121708
+                }
+              },
+              {
+                "type": "Utility",
+                "memory": {
+                  "workingSetSize": 51132,
+                  "peakWorkingSetSize": 52112,
+                  "privateBytes": 12372
+                }
+              },
+              {
+                "type": "Tab",
+                "memory": {
+                  "workingSetSize": 517076,
+                  "peakWorkingSetSize": 582544,
+                  "privateBytes": 459032
+                }
+              }
+            ],
+            "domCounters": {
+              "documents": 2,
+              "nodes": 207488,
+              "jsEventListeners": 709
+            },
+            "performance": [
+              {
+                "name": "LayoutDuration",
+                "value": 0.140163
+              },
+              {
+                "name": "RecalcStyleDuration",
+                "value": 0.100018
+              },
+              {
+                "name": "JSHeapUsedSize",
+                "value": 14847536
+              },
+              {
+                "name": "JSHeapTotalSize",
+                "value": 119459840
+              }
+            ],
+            "state": {
+              "elements": 398,
+              "richElements": 0,
+              "cache": {
+                "hits": 3,
+                "misses": 3,
+                "cachedCharacters": 1,
+                "cachedInputCharacters": 0,
+                "cachedOutputCharacters": 1,
+                "maxCharacters": 16777216
+              },
+              "sourceMode": false,
+              "historyCharacters": 0,
+              "historyStats": {
+                "undo": 0,
+                "redo": 0,
+                "bytes": 0,
+                "trimmed": false,
+                "maxBytes": 2097152,
+                "maxEntries": 200
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "variant": "old-2",
+      "rendererSha256": "50224dd6b416657909af63bf46c93b2de4da2306d5a1dcb2492d7139c7b1039d",
+      "rawReport": "test-output/render-stages-1794317149394/report.json",
+      "fixtureSha256": "727b198b447589817bcfca0c0180cf927b2b909a94facd5b237d8e8c9e8ff451",
+      "completed": true,
+      "errors": [],
+      "stages": [
+        {
+          "name": "launch",
+          "status": "completed",
+          "controllerMs": 174.62189999999987,
+          "result": {}
+        },
+        {
+          "name": "ready",
+          "status": "completed",
+          "controllerMs": 1347.5166000000002,
+          "result": {
+            "version": "0.3.7",
+            "isPackaged": false
+          }
+        },
+        {
+          "name": "instrument",
+          "status": "completed",
+          "controllerMs": 3.509599999999864,
+          "result": null
+        },
+        {
+          "name": "smallBaselineMemory",
+          "status": "completed",
+          "controllerMs": 6.433999999999742,
+          "result": {
+            "processes": [
+              {
+                "type": "Browser",
+                "memory": {
+                  "workingSetSize": 117644,
+                  "peakWorkingSetSize": 118136,
+                  "privateBytes": 53352
+                }
+              },
+              {
+                "type": "GPU",
+                "memory": {
+                  "workingSetSize": 96968,
+                  "peakWorkingSetSize": 99068,
+                  "privateBytes": 95848
+                }
+              },
+              {
+                "type": "Utility",
+                "memory": {
+                  "workingSetSize": 51036,
+                  "peakWorkingSetSize": 51860,
+                  "privateBytes": 12216
+                }
+              },
+              {
+                "type": "Tab",
+                "memory": {
+                  "workingSetSize": 171392,
+                  "peakWorkingSetSize": 171392,
+                  "privateBytes": 115388
+                }
+              }
+            ],
+            "domCounters": {
+              "documents": 3,
+              "nodes": 7990,
+              "jsEventListeners": 708
+            },
+            "performance": [
+              {
+                "name": "LayoutDuration",
+                "value": 0.000621
+              },
+              {
+                "name": "RecalcStyleDuration",
+                "value": 0.00025
+              },
+              {
+                "name": "JSHeapUsedSize",
+                "value": 22073788
+              },
+              {
+                "name": "JSHeapTotalSize",
+                "value": 35008512
+              }
+            ],
+            "state": {
+              "elements": 925,
+              "richElements": 0,
+              "cache": {
+                "hits": 0,
+                "misses": 0,
+                "cachedCharacters": 0,
+                "cachedInputCharacters": 0,
+                "cachedOutputCharacters": 0,
+                "maxCharacters": 16777216
+              },
+              "sourceMode": true,
+              "historyCharacters": 409609,
+              "historyStats": {
+                "undo": 0,
+                "redo": 0,
+                "bytes": 0,
+                "trimmed": false,
+                "maxBytes": 2097152,
+                "maxEntries": 200
+              }
+            }
+          }
+        },
+        {
+          "name": "prepareSource",
+          "status": "completed",
+          "controllerMs": 19.883699999999862,
+          "result": {
+            "sourceMode": true,
+            "characters": 409630
+          }
+        },
+        {
+          "name": "sourceMemory",
+          "status": "completed",
+          "controllerMs": 4.677900000000136,
+          "result": {
+            "processes": [
+              {
+                "type": "Browser",
+                "memory": {
+                  "workingSetSize": 117392,
+                  "peakWorkingSetSize": 119444,
+                  "privateBytes": 53196
+                }
+              },
+              {
+                "type": "GPU",
+                "memory": {
+                  "workingSetSize": 98136,
+                  "peakWorkingSetSize": 99880,
+                  "privateBytes": 106600
+                }
+              },
+              {
+                "type": "Utility",
+                "memory": {
+                  "workingSetSize": 51036,
+                  "peakWorkingSetSize": 51860,
+                  "privateBytes": 12216
+                }
+              },
+              {
+                "type": "Tab",
+                "memory": {
+                  "workingSetSize": 173508,
+                  "peakWorkingSetSize": 177076,
+                  "privateBytes": 117184
+                }
+              }
+            ],
+            "domCounters": {
+              "documents": 3,
+              "nodes": 13836,
+              "jsEventListeners": 711
+            },
+            "performance": [
+              {
+                "name": "LayoutDuration",
+                "value": 0.000621
+              },
+              {
+                "name": "RecalcStyleDuration",
+                "value": 0.00025
+              },
+              {
+                "name": "JSHeapUsedSize",
+                "value": 22968068
+              },
+              {
+                "name": "JSHeapTotalSize",
+                "value": 35835904
+              }
+            ],
+            "state": {
+              "elements": 925,
+              "richElements": 0,
+              "cache": {
+                "hits": 0,
+                "misses": 0,
+                "cachedCharacters": 0,
+                "cachedInputCharacters": 0,
+                "cachedOutputCharacters": 0,
+                "maxCharacters": 16777216
+              },
+              "sourceMode": true,
+              "historyCharacters": 409630,
+              "historyStats": {
+                "undo": 1,
+                "redo": 0,
+                "bytes": 170,
+                "trimmed": false,
+                "maxBytes": 2097152,
+                "maxEntries": 200
+              }
+            }
+          }
+        },
+        {
+          "name": "hydrate",
+          "status": "completed",
+          "controllerMs": 3294.3972999999996,
+          "result": {
+            "returnedMs": 3227.7999999821186,
+            "nextTaskMs": 3266,
+            "events": [
+              {
+                "name": "Md2VditorIRDOM",
+                "ms": 626.5999999940395,
+                "inputChars": 409630
+              },
+              {
+                "name": "root-innerHTML",
+                "ms": 71,
+                "inputChars": 5562389
+              },
+              {
+                "name": "VditorIRDOM2Md",
+                "ms": 929,
+                "inputChars": 5564672
+              },
+              {
+                "name": "Md2VditorIRDOM",
+                "ms": 588.6999999880791,
+                "inputChars": 409609
+              },
+              {
+                "name": "VditorIRDOM2Md",
+                "ms": 828,
+                "inputChars": 5562348
+              }
+            ],
+            "cache": {
+              "hits": 0,
+              "misses": 2,
+              "cachedCharacters": 5971426,
+              "cachedInputCharacters": 5562348,
+              "cachedOutputCharacters": 409078,
+              "maxCharacters": 16777216
+            },
+            "eventTotals": {
+              "Md2VditorIRDOM": {
+                "count": 2,
+                "ms": 1215.2999999821186
+              },
+              "root-innerHTML": {
+                "count": 1,
+                "ms": 71
+              },
+              "other-innerHTML": {
+                "count": 533,
+                "ms": 5.099999964237213
+              },
+              "VditorIRDOM2Md": {
+                "count": 2,
+                "ms": 1757
+              }
+            }
+          }
+        },
+        {
+          "name": "settledRichMemory",
+          "status": "completed",
+          "controllerMs": 1016.0039999999999,
+          "result": {
+            "processes": [
+              {
+                "type": "Browser",
+                "memory": {
+                  "workingSetSize": 120732,
+                  "peakWorkingSetSize": 124456,
+                  "privateBytes": 56424
+                }
+              },
+              {
+                "type": "GPU",
+                "memory": {
+                  "workingSetSize": 101020,
+                  "peakWorkingSetSize": 102696,
+                  "privateBytes": 118160
+                }
+              },
+              {
+                "type": "Utility",
+                "memory": {
+                  "workingSetSize": 51048,
+                  "peakWorkingSetSize": 51860,
+                  "privateBytes": 12220
+                }
+              },
+              {
+                "type": "Tab",
+                "memory": {
+                  "workingSetSize": 607504,
+                  "peakWorkingSetSize": 607504,
+                  "privateBytes": 548688
+                }
+              }
+            ],
+            "domCounters": {
+              "documents": 2,
+              "nodes": 223581,
+              "jsEventListeners": 706
+            },
+            "performance": [
+              {
+                "name": "LayoutDuration",
+                "value": 0.062815
+              },
+              {
+                "name": "RecalcStyleDuration",
+                "value": 0.036313
+              },
+              {
+                "name": "JSHeapUsedSize",
+                "value": 220265900
+              },
+              {
+                "name": "JSHeapTotalSize",
+                "value": 299180032
+              }
+            ],
+            "state": {
+              "elements": 101635,
+              "richElements": 98583,
+              "cache": {
+                "hits": 0,
+                "misses": 2,
+                "cachedCharacters": 5971426,
+                "cachedInputCharacters": 5562348,
+                "cachedOutputCharacters": 409078,
+                "maxCharacters": 16777216
+              },
+              "sourceMode": false,
+              "historyCharacters": 409630,
+              "historyStats": {
+                "undo": 1,
+                "redo": 0,
+                "bytes": 170,
+                "trimmed": false,
+                "maxBytes": 2097152,
+                "maxEntries": 200
+              }
+            }
+          }
+        },
+        {
+          "name": "editFlush",
+          "status": "completed",
+          "controllerMs": 1148.7172,
+          "result": {
+            "applied": true,
+            "inputMs": 67.80000001192093,
+            "flushedMs": 1134.699999988079,
+            "events": [
+              {
+                "name": "VditorIRDOM2Md",
+                "ms": 1012.0999999940395,
+                "inputChars": 5564673
+              },
+              {
+                "name": "VditorIRDOM2Md",
+                "ms": 0,
+                "inputChars": 5564673
+              }
+            ],
+            "dirty": true,
+            "cache": {
+              "hits": 1,
+              "misses": 3,
+              "cachedCharacters": 5973773,
+              "cachedInputCharacters": 5564673,
+              "cachedOutputCharacters": 409100,
+              "maxCharacters": 16777216
+            },
+            "eventTotals": {
+              "other-innerHTML": {
+                "count": 533,
+                "ms": 6.200000077486038
+              },
+              "VditorIRDOM2Md": {
+                "count": 2,
+                "ms": 1012.0999999940395
+              }
+            }
+          }
+        },
+        {
+          "name": "switchSource",
+          "status": "completed",
+          "controllerMs": 169.7546000000002,
+          "result": {
+            "sourceMode": true
+          }
+        },
+        {
+          "name": "sourceRetainedMemory",
+          "status": "completed",
+          "controllerMs": 18.05869999999959,
+          "result": {
+            "processes": [
+              {
+                "type": "Browser",
+                "memory": {
+                  "workingSetSize": 107600,
+                  "peakWorkingSetSize": 124456,
+                  "privateBytes": 43220
+                }
+              },
+              {
+                "type": "GPU",
+                "memory": {
+                  "workingSetSize": 101036,
+                  "peakWorkingSetSize": 102696,
+                  "privateBytes": 118364
+                }
+              },
+              {
+                "type": "Utility",
+                "memory": {
+                  "workingSetSize": 51048,
+                  "peakWorkingSetSize": 51860,
+                  "privateBytes": 12220
+                }
+              },
+              {
+                "type": "Tab",
+                "memory": {
+                  "workingSetSize": 684516,
+                  "peakWorkingSetSize": 725560,
+                  "privateBytes": 625208
+                }
+              }
+            ],
+            "domCounters": {
+              "documents": 2,
+              "nodes": 237240,
+              "jsEventListeners": 707
+            },
+            "performance": [
+              {
+                "name": "LayoutDuration",
+                "value": 0.1347
+              },
+              {
+                "name": "RecalcStyleDuration",
+                "value": 0.075867
+              },
+              {
+                "name": "JSHeapUsedSize",
+                "value": 35090036
+              },
+              {
+                "name": "JSHeapTotalSize",
+                "value": 138481664
+              }
+            ],
+            "state": {
+              "elements": 101635,
+              "richElements": 98583,
+              "cache": {
+                "hits": 2,
+                "misses": 3,
+                "cachedCharacters": 5973773,
+                "cachedInputCharacters": 5564673,
+                "cachedOutputCharacters": 409100,
+                "maxCharacters": 16777216
+              },
+              "sourceMode": true,
+              "historyCharacters": 409100,
+              "historyStats": {
+                "undo": 2,
+                "redo": 0,
+                "bytes": 1637470,
+                "trimmed": false,
+                "maxBytes": 2097152,
+                "maxEntries": 200
+              }
+            }
+          }
+        },
+        {
+          "name": "newDocument",
+          "status": "completed",
+          "controllerMs": 43.94100000000071,
+          "result": {
+            "sourceMode": false,
+            "characters": 0
+          }
+        },
+        {
+          "name": "newDocumentMemory",
+          "status": "completed",
+          "controllerMs": 1013.1581999999999,
+          "result": {
+            "processes": [
+              {
+                "type": "Browser",
+                "memory": {
+                  "workingSetSize": 108928,
+                  "peakWorkingSetSize": 124456,
+                  "privateBytes": 44320
+                }
+              },
+              {
+                "type": "GPU",
+                "memory": {
+                  "workingSetSize": 101132,
+                  "peakWorkingSetSize": 102696,
+                  "privateBytes": 118376
+                }
+              },
+              {
+                "type": "Utility",
+                "memory": {
+                  "workingSetSize": 51048,
+                  "peakWorkingSetSize": 51860,
+                  "privateBytes": 12220
+                }
+              },
+              {
+                "type": "Tab",
+                "memory": {
+                  "workingSetSize": 623508,
+                  "peakWorkingSetSize": 725560,
+                  "privateBytes": 563660
+                }
+              }
+            ],
+            "domCounters": {
+              "documents": 2,
+              "nodes": 208120,
+              "jsEventListeners": 709
+            },
+            "performance": [
+              {
+                "name": "LayoutDuration",
+                "value": 0.137885
+              },
+              {
+                "name": "RecalcStyleDuration",
+                "value": 0.081955
+              },
+              {
+                "name": "JSHeapUsedSize",
+                "value": 35541160
+              },
+              {
+                "name": "JSHeapTotalSize",
+                "value": 138481664
+              }
+            ],
+            "state": {
+              "elements": 398,
+              "richElements": 0,
+              "cache": {
+                "hits": 3,
+                "misses": 4,
+                "cachedCharacters": 1,
+                "cachedInputCharacters": 0,
+                "cachedOutputCharacters": 1,
+                "maxCharacters": 16777216
+              },
+              "sourceMode": false,
+              "historyCharacters": 0,
+              "historyStats": {
+                "undo": 0,
+                "redo": 0,
+                "bytes": 0,
+                "trimmed": false,
+                "maxBytes": 2097152,
+                "maxEntries": 200
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "variant": "new-2",
+      "rendererSha256": "9437c4c702d9b2093b39a14c6d08ae9b57376efde4aa972c106e7234946e19ab",
+      "rawReport": "test-output/render-stages-1794317159944/report.json",
+      "fixtureSha256": "727b198b447589817bcfca0c0180cf927b2b909a94facd5b237d8e8c9e8ff451",
+      "completed": true,
+      "errors": [],
+      "stages": [
+        {
+          "name": "launch",
+          "status": "completed",
+          "controllerMs": 180.6223,
+          "result": {}
+        },
+        {
+          "name": "ready",
+          "status": "completed",
+          "controllerMs": 1383.8855,
+          "result": {
+            "version": "0.3.7",
+            "isPackaged": false
+          }
+        },
+        {
+          "name": "instrument",
+          "status": "completed",
+          "controllerMs": 5.369499999999789,
+          "result": null
+        },
+        {
+          "name": "smallBaselineMemory",
+          "status": "completed",
+          "controllerMs": 8.079699999999775,
+          "result": {
+            "processes": [
+              {
+                "type": "Browser",
+                "memory": {
+                  "workingSetSize": 117556,
+                  "peakWorkingSetSize": 118316,
+                  "privateBytes": 52948
+                }
+              },
+              {
+                "type": "GPU",
+                "memory": {
+                  "workingSetSize": 98700,
+                  "peakWorkingSetSize": 99736,
+                  "privateBytes": 97364
+                }
+              },
+              {
+                "type": "Utility",
+                "memory": {
+                  "workingSetSize": 50928,
+                  "peakWorkingSetSize": 51952,
+                  "privateBytes": 12112
+                }
+              },
+              {
+                "type": "Tab",
+                "memory": {
+                  "workingSetSize": 173828,
+                  "peakWorkingSetSize": 174668,
+                  "privateBytes": 117360
+                }
+              }
+            ],
+            "domCounters": {
+              "documents": 3,
+              "nodes": 7990,
+              "jsEventListeners": 708
+            },
+            "performance": [
+              {
+                "name": "LayoutDuration",
+                "value": 0.000965
+              },
+              {
+                "name": "RecalcStyleDuration",
+                "value": 0.000365
+              },
+              {
+                "name": "JSHeapUsedSize",
+                "value": 22075492
+              },
+              {
+                "name": "JSHeapTotalSize",
+                "value": 34746368
+              }
+            ],
+            "state": {
+              "elements": 925,
+              "richElements": 0,
+              "cache": {
+                "hits": 0,
+                "misses": 0,
+                "cachedCharacters": 0,
+                "cachedInputCharacters": 0,
+                "cachedOutputCharacters": 0,
+                "maxCharacters": 16777216
+              },
+              "sourceMode": true,
+              "historyCharacters": 409609,
+              "historyStats": {
+                "undo": 0,
+                "redo": 0,
+                "bytes": 0,
+                "trimmed": false,
+                "maxBytes": 2097152,
+                "maxEntries": 200
+              }
+            }
+          }
+        },
+        {
+          "name": "prepareSource",
+          "status": "completed",
+          "controllerMs": 26.825399999999718,
+          "result": {
+            "sourceMode": true,
+            "characters": 409630
+          }
+        },
+        {
+          "name": "sourceMemory",
+          "status": "completed",
+          "controllerMs": 7.440799999999854,
+          "result": {
+            "processes": [
+              {
+                "type": "Browser",
+                "memory": {
+                  "workingSetSize": 117644,
+                  "peakWorkingSetSize": 119624,
+                  "privateBytes": 53204
+                }
+              },
+              {
+                "type": "GPU",
+                "memory": {
+                  "workingSetSize": 99440,
+                  "peakWorkingSetSize": 100860,
+                  "privateBytes": 109644
+                }
+              },
+              {
+                "type": "Utility",
+                "memory": {
+                  "workingSetSize": 50928,
+                  "peakWorkingSetSize": 51952,
+                  "privateBytes": 12112
+                }
+              },
+              {
+                "type": "Tab",
+                "memory": {
+                  "workingSetSize": 178292,
+                  "peakWorkingSetSize": 179888,
+                  "privateBytes": 121360
+                }
+              }
+            ],
+            "domCounters": {
+              "documents": 3,
+              "nodes": 13836,
+              "jsEventListeners": 705
+            },
+            "performance": [
+              {
+                "name": "LayoutDuration",
+                "value": 0.000965
+              },
+              {
+                "name": "RecalcStyleDuration",
+                "value": 0.000365
+              },
+              {
+                "name": "JSHeapUsedSize",
+                "value": 9309604
+              },
+              {
+                "name": "JSHeapTotalSize",
+                "value": 31981568
+              }
+            ],
+            "state": {
+              "elements": 925,
+              "richElements": 0,
+              "cache": {
+                "hits": 0,
+                "misses": 0,
+                "cachedCharacters": 0,
+                "cachedInputCharacters": 0,
+                "cachedOutputCharacters": 0,
+                "maxCharacters": 16777216
+              },
+              "sourceMode": true,
+              "historyCharacters": 409630,
+              "historyStats": {
+                "undo": 1,
+                "redo": 0,
+                "bytes": 170,
+                "trimmed": false,
+                "maxBytes": 2097152,
+                "maxEntries": 200
+              }
+            }
+          }
+        },
+        {
+          "name": "hydrate",
+          "status": "completed",
+          "controllerMs": 1805.0331,
+          "result": {
+            "returnedMs": 1732.5999999940395,
+            "nextTaskMs": 1778.0999999940395,
+            "events": [
+              {
+                "name": "Md2VditorIRDOM",
+                "ms": 584.2000000178814,
+                "inputChars": 409630
+              },
+              {
+                "name": "root-innerHTML",
+                "ms": 68.69999998807907,
+                "inputChars": 5562389
+              },
+              {
+                "name": "VditorIRDOM2Md",
+                "ms": 916.6999999880791,
+                "inputChars": 5564672
+              }
+            ],
+            "cache": {
+              "hits": 0,
+              "misses": 1,
+              "cachedCharacters": 5973771,
+              "cachedInputCharacters": 5564672,
+              "cachedOutputCharacters": 409099,
+              "maxCharacters": 16777216
+            },
+            "eventTotals": {
+              "Md2VditorIRDOM": {
+                "count": 1,
+                "ms": 584.2000000178814
+              },
+              "root-innerHTML": {
+                "count": 1,
+                "ms": 68.69999998807907
+              },
+              "other-innerHTML": {
+                "count": 533,
+                "ms": 4.500000029802322
+              },
+              "VditorIRDOM2Md": {
+                "count": 1,
+                "ms": 916.6999999880791
+              }
+            }
+          }
+        },
+        {
+          "name": "settledRichMemory",
+          "status": "completed",
+          "controllerMs": 1018.5582000000004,
+          "result": {
+            "processes": [
+              {
+                "type": "Browser",
+                "memory": {
+                  "workingSetSize": 120856,
+                  "peakWorkingSetSize": 124720,
+                  "privateBytes": 56440
+                }
+              },
+              {
+                "type": "GPU",
+                "memory": {
+                  "workingSetSize": 101884,
+                  "peakWorkingSetSize": 103688,
+                  "privateBytes": 121132
+                }
+              },
+              {
+                "type": "Utility",
+                "memory": {
+                  "workingSetSize": 50928,
+                  "peakWorkingSetSize": 51952,
+                  "privateBytes": 12112
+                }
+              },
+              {
+                "type": "Tab",
+                "memory": {
+                  "workingSetSize": 458372,
+                  "peakWorkingSetSize": 458372,
+                  "privateBytes": 398380
+                }
+              }
+            ],
+            "domCounters": {
+              "documents": 2,
+              "nodes": 223581,
+              "jsEventListeners": 706
+            },
+            "performance": [
+              {
+                "name": "LayoutDuration",
+                "value": 0.055041
+              },
+              {
+                "name": "RecalcStyleDuration",
+                "value": 0.034428
+              },
+              {
+                "name": "JSHeapUsedSize",
+                "value": 116206404
+              },
+              {
+                "name": "JSHeapTotalSize",
+                "value": 189743104
+              }
+            ],
+            "state": {
+              "elements": 101635,
+              "richElements": 98583,
+              "cache": {
+                "hits": 0,
+                "misses": 1,
+                "cachedCharacters": 5973771,
+                "cachedInputCharacters": 5564672,
+                "cachedOutputCharacters": 409099,
+                "maxCharacters": 16777216
+              },
+              "sourceMode": false,
+              "historyCharacters": 409630,
+              "historyStats": {
+                "undo": 1,
+                "redo": 0,
+                "bytes": 170,
+                "trimmed": false,
+                "maxBytes": 2097152,
+                "maxEntries": 200
+              }
+            }
+          }
+        },
+        {
+          "name": "editFlush",
+          "status": "completed",
+          "controllerMs": 1092.8015000000005,
+          "result": {
+            "applied": true,
+            "inputMs": 79.2000000178814,
+            "flushedMs": 1079,
+            "events": [
+              {
+                "name": "VditorIRDOM2Md",
+                "ms": 947.9000000059605,
+                "inputChars": 5564673
+              },
+              {
+                "name": "VditorIRDOM2Md",
+                "ms": 0,
+                "inputChars": 5564673
+              }
+            ],
+            "dirty": true,
+            "cache": {
+              "hits": 1,
+              "misses": 2,
+              "cachedCharacters": 5973773,
+              "cachedInputCharacters": 5564673,
+              "cachedOutputCharacters": 409100,
+              "maxCharacters": 16777216
+            },
+            "eventTotals": {
+              "other-innerHTML": {
+                "count": 533,
+                "ms": 5.10000005364418
+              },
+              "VditorIRDOM2Md": {
+                "count": 2,
+                "ms": 947.9000000059605
+              }
+            }
+          }
+        },
+        {
+          "name": "switchSource",
+          "status": "completed",
+          "controllerMs": 128.01150000000052,
+          "result": {
+            "sourceMode": true
+          }
+        },
+        {
+          "name": "sourceRetainedMemory",
+          "status": "completed",
+          "controllerMs": 26.09940000000006,
+          "result": {
+            "processes": [
+              {
+                "type": "Browser",
+                "memory": {
+                  "workingSetSize": 107792,
+                  "peakWorkingSetSize": 124720,
+                  "privateBytes": 43220
+                }
+              },
+              {
+                "type": "GPU",
+                "memory": {
+                  "workingSetSize": 102040,
+                  "peakWorkingSetSize": 103688,
+                  "privateBytes": 121404
+                }
+              },
+              {
+                "type": "Utility",
+                "memory": {
+                  "workingSetSize": 51016,
+                  "peakWorkingSetSize": 51952,
+                  "privateBytes": 12116
+                }
+              },
+              {
+                "type": "Tab",
+                "memory": {
+                  "workingSetSize": 580496,
+                  "peakWorkingSetSize": 580496,
+                  "privateBytes": 520904
+                }
+              }
+            ],
+            "domCounters": {
+              "documents": 2,
+              "nodes": 240581,
+              "jsEventListeners": 707
+            },
+            "performance": [
+              {
+                "name": "LayoutDuration",
+                "value": 0.10834
+              },
+              {
+                "name": "RecalcStyleDuration",
+                "value": 0.071844
+              },
+              {
+                "name": "JSHeapUsedSize",
+                "value": 196184784
+              },
+              {
+                "name": "JSHeapTotalSize",
+                "value": 243777536
+              }
+            ],
+            "state": {
+              "elements": 101635,
+              "richElements": 98583,
+              "cache": {
+                "hits": 2,
+                "misses": 2,
+                "cachedCharacters": 5973773,
+                "cachedInputCharacters": 5564673,
+                "cachedOutputCharacters": 409100,
+                "maxCharacters": 16777216
+              },
+              "sourceMode": true,
+              "historyCharacters": 409100,
+              "historyStats": {
+                "undo": 2,
+                "redo": 0,
+                "bytes": 1637470,
+                "trimmed": false,
+                "maxBytes": 2097152,
+                "maxEntries": 200
+              }
+            }
+          }
+        },
+        {
+          "name": "newDocument",
+          "status": "completed",
+          "controllerMs": 42.49079999999958,
+          "result": {
+            "sourceMode": false,
+            "characters": 0
+          }
+        },
+        {
+          "name": "newDocumentMemory",
+          "status": "completed",
+          "controllerMs": 1019.4466999999995,
+          "result": {
+            "processes": [
+              {
+                "type": "Browser",
+                "memory": {
+                  "workingSetSize": 108980,
+                  "peakWorkingSetSize": 124720,
+                  "privateBytes": 44684
+                }
+              },
+              {
+                "type": "GPU",
+                "memory": {
+                  "workingSetSize": 102480,
+                  "peakWorkingSetSize": 104296,
+                  "privateBytes": 122740
+                }
+              },
+              {
+                "type": "Utility",
+                "memory": {
+                  "workingSetSize": 51016,
+                  "peakWorkingSetSize": 51952,
+                  "privateBytes": 12116
+                }
+              },
+              {
+                "type": "Tab",
+                "memory": {
+                  "workingSetSize": 520548,
+                  "peakWorkingSetSize": 584432,
+                  "privateBytes": 460788
+                }
+              }
+            ],
+            "domCounters": {
+              "documents": 2,
+              "nodes": 207486,
+              "jsEventListeners": 709
+            },
+            "performance": [
+              {
+                "name": "LayoutDuration",
+                "value": 0.11141
+              },
+              {
+                "name": "RecalcStyleDuration",
+                "value": 0.080108
+              },
+              {
+                "name": "JSHeapUsedSize",
+                "value": 14834336
+              },
+              {
+                "name": "JSHeapTotalSize",
+                "value": 122867712
+              }
+            ],
+            "state": {
+              "elements": 398,
+              "richElements": 0,
+              "cache": {
+                "hits": 3,
+                "misses": 3,
+                "cachedCharacters": 1,
+                "cachedInputCharacters": 0,
+                "cachedOutputCharacters": 1,
+                "maxCharacters": 16777216
+              },
+              "sourceMode": false,
+              "historyCharacters": 0,
+              "historyStats": {
+                "undo": 0,
+                "redo": 0,
+                "bytes": 0,
+                "trimmed": false,
+                "maxBytes": 2097152,
+                "maxEntries": 200
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "variant": "old-3",
+      "rendererSha256": "50224dd6b416657909af63bf46c93b2de4da2306d5a1dcb2492d7139c7b1039d",
+      "rawReport": "test-output/render-stages-1794317167882/report.json",
+      "fixtureSha256": "727b198b447589817bcfca0c0180cf927b2b909a94facd5b237d8e8c9e8ff451",
+      "completed": true,
+      "errors": [],
+      "stages": [
+        {
+          "name": "launch",
+          "status": "completed",
+          "controllerMs": 187.91550000000007,
+          "result": {}
+        },
+        {
+          "name": "ready",
+          "status": "completed",
+          "controllerMs": 1611.3480000000002,
+          "result": {
+            "version": "0.3.7",
+            "isPackaged": false
+          }
+        },
+        {
+          "name": "instrument",
+          "status": "completed",
+          "controllerMs": 3.5648999999998523,
+          "result": null
+        },
+        {
+          "name": "smallBaselineMemory",
+          "status": "completed",
+          "controllerMs": 5.235199999999622,
+          "result": {
+            "processes": [
+              {
+                "type": "Browser",
+                "memory": {
+                  "workingSetSize": 120020,
+                  "peakWorkingSetSize": 120020,
+                  "privateBytes": 55840
+                }
+              },
+              {
+                "type": "GPU",
+                "memory": {
+                  "workingSetSize": 96364,
+                  "peakWorkingSetSize": 98700,
+                  "privateBytes": 95600
+                }
+              },
+              {
+                "type": "Utility",
+                "memory": {
+                  "workingSetSize": 51000,
+                  "peakWorkingSetSize": 51728,
+                  "privateBytes": 12172
+                }
+              },
+              {
+                "type": "Tab",
+                "memory": {
+                  "workingSetSize": 170888,
+                  "peakWorkingSetSize": 170888,
+                  "privateBytes": 115256
+                }
+              }
+            ],
+            "domCounters": {
+              "documents": 3,
+              "nodes": 7990,
+              "jsEventListeners": 708
+            },
+            "performance": [
+              {
+                "name": "LayoutDuration",
+                "value": 0.000877
+              },
+              {
+                "name": "RecalcStyleDuration",
+                "value": 0.000288
+              },
+              {
+                "name": "JSHeapUsedSize",
+                "value": 22056192
+              },
+              {
+                "name": "JSHeapTotalSize",
+                "value": 35008512
+              }
+            ],
+            "state": {
+              "elements": 925,
+              "richElements": 0,
+              "cache": {
+                "hits": 0,
+                "misses": 0,
+                "cachedCharacters": 0,
+                "cachedInputCharacters": 0,
+                "cachedOutputCharacters": 0,
+                "maxCharacters": 16777216
+              },
+              "sourceMode": true,
+              "historyCharacters": 409609,
+              "historyStats": {
+                "undo": 0,
+                "redo": 0,
+                "bytes": 0,
+                "trimmed": false,
+                "maxBytes": 2097152,
+                "maxEntries": 200
+              }
+            }
+          }
+        },
+        {
+          "name": "prepareSource",
+          "status": "completed",
+          "controllerMs": 18.285300000000007,
+          "result": {
+            "sourceMode": true,
+            "characters": 409630
+          }
+        },
+        {
+          "name": "sourceMemory",
+          "status": "completed",
+          "controllerMs": 7.518199999999979,
+          "result": {
+            "processes": [
+              {
+                "type": "Browser",
+                "memory": {
+                  "workingSetSize": 120132,
+                  "peakWorkingSetSize": 122116,
+                  "privateBytes": 56028
+                }
+              },
+              {
+                "type": "GPU",
+                "memory": {
+                  "workingSetSize": 97456,
+                  "peakWorkingSetSize": 99524,
+                  "privateBytes": 99888
+                }
+              },
+              {
+                "type": "Utility",
+                "memory": {
+                  "workingSetSize": 51000,
+                  "peakWorkingSetSize": 51728,
+                  "privateBytes": 12172
+                }
+              },
+              {
+                "type": "Tab",
+                "memory": {
+                  "workingSetSize": 173416,
+                  "peakWorkingSetSize": 176808,
+                  "privateBytes": 117640
+                }
+              }
+            ],
+            "domCounters": {
+              "documents": 3,
+              "nodes": 13836,
+              "jsEventListeners": 711
+            },
+            "performance": [
+              {
+                "name": "LayoutDuration",
+                "value": 0.000877
+              },
+              {
+                "name": "RecalcStyleDuration",
+                "value": 0.000288
+              },
+              {
+                "name": "JSHeapUsedSize",
+                "value": 22950472
+              },
+              {
+                "name": "JSHeapTotalSize",
+                "value": 35835904
+              }
+            ],
+            "state": {
+              "elements": 925,
+              "richElements": 0,
+              "cache": {
+                "hits": 0,
+                "misses": 0,
+                "cachedCharacters": 0,
+                "cachedInputCharacters": 0,
+                "cachedOutputCharacters": 0,
+                "maxCharacters": 16777216
+              },
+              "sourceMode": true,
+              "historyCharacters": 409630,
+              "historyStats": {
+                "undo": 1,
+                "redo": 0,
+                "bytes": 170,
+                "trimmed": false,
+                "maxBytes": 2097152,
+                "maxEntries": 200
+              }
+            }
+          }
+        },
+        {
+          "name": "hydrate",
+          "status": "completed",
+          "controllerMs": 3286.1121,
+          "result": {
+            "returnedMs": 3221.5,
+            "nextTaskMs": 3255.7999999821186,
+            "events": [
+              {
+                "name": "Md2VditorIRDOM",
+                "ms": 605.5,
+                "inputChars": 409630
+              },
+              {
+                "name": "root-innerHTML",
+                "ms": 67.59999999403954,
+                "inputChars": 5562389
+              },
+              {
+                "name": "VditorIRDOM2Md",
+                "ms": 888,
+                "inputChars": 5564672
+              },
+              {
+                "name": "Md2VditorIRDOM",
+                "ms": 621.4000000059605,
+                "inputChars": 409609
+              },
+              {
+                "name": "VditorIRDOM2Md",
+                "ms": 877.2000000178814,
+                "inputChars": 5562348
+              }
+            ],
+            "cache": {
+              "hits": 0,
+              "misses": 2,
+              "cachedCharacters": 5971426,
+              "cachedInputCharacters": 5562348,
+              "cachedOutputCharacters": 409078,
+              "maxCharacters": 16777216
+            },
+            "eventTotals": {
+              "Md2VditorIRDOM": {
+                "count": 2,
+                "ms": 1226.9000000059605
+              },
+              "root-innerHTML": {
+                "count": 1,
+                "ms": 67.59999999403954
+              },
+              "other-innerHTML": {
+                "count": 533,
+                "ms": 4.5
+              },
+              "VditorIRDOM2Md": {
+                "count": 2,
+                "ms": 1765.2000000178814
+              }
+            }
+          }
+        },
+        {
+          "name": "settledRichMemory",
+          "status": "completed",
+          "controllerMs": 1021.4246000000003,
+          "result": {
+            "processes": [
+              {
+                "type": "Browser",
+                "memory": {
+                  "workingSetSize": 123340,
+                  "peakWorkingSetSize": 127192,
+                  "privateBytes": 59276
+                }
+              },
+              {
+                "type": "GPU",
+                "memory": {
+                  "workingSetSize": 101792,
+                  "peakWorkingSetSize": 103484,
+                  "privateBytes": 119660
+                }
+              },
+              {
+                "type": "Utility",
+                "memory": {
+                  "workingSetSize": 51012,
+                  "peakWorkingSetSize": 51728,
+                  "privateBytes": 12176
+                }
+              },
+              {
+                "type": "Tab",
+                "memory": {
+                  "workingSetSize": 607056,
+                  "peakWorkingSetSize": 607056,
+                  "privateBytes": 549740
+                }
+              }
+            ],
+            "domCounters": {
+              "documents": 2,
+              "nodes": 223581,
+              "jsEventListeners": 706
+            },
+            "performance": [
+              {
+                "name": "LayoutDuration",
+                "value": 0.055161
+              },
+              {
+                "name": "RecalcStyleDuration",
+                "value": 0.033211
+              },
+              {
+                "name": "JSHeapUsedSize",
+                "value": 220893036
+              },
+              {
+                "name": "JSHeapTotalSize",
+                "value": 299704320
+              }
+            ],
+            "state": {
+              "elements": 101635,
+              "richElements": 98583,
+              "cache": {
+                "hits": 0,
+                "misses": 2,
+                "cachedCharacters": 5971426,
+                "cachedInputCharacters": 5562348,
+                "cachedOutputCharacters": 409078,
+                "maxCharacters": 16777216
+              },
+              "sourceMode": false,
+              "historyCharacters": 409630,
+              "historyStats": {
+                "undo": 1,
+                "redo": 0,
+                "bytes": 170,
+                "trimmed": false,
+                "maxBytes": 2097152,
+                "maxEntries": 200
+              }
+            }
+          }
+        },
+        {
+          "name": "editFlush",
+          "status": "completed",
+          "controllerMs": 1183.372300000001,
+          "result": {
+            "applied": true,
+            "inputMs": 81.40000000596046,
+            "flushedMs": 1163.7000000178814,
+            "events": [
+              {
+                "name": "VditorIRDOM2Md",
+                "ms": 1029,
+                "inputChars": 5564673
+              },
+              {
+                "name": "VditorIRDOM2Md",
+                "ms": 0,
+                "inputChars": 5564673
+              }
+            ],
+            "dirty": true,
+            "cache": {
+              "hits": 1,
+              "misses": 3,
+              "cachedCharacters": 5973773,
+              "cachedInputCharacters": 5564673,
+              "cachedOutputCharacters": 409100,
+              "maxCharacters": 16777216
+            },
+            "eventTotals": {
+              "other-innerHTML": {
+                "count": 533,
+                "ms": 6.199999988079071
+              },
+              "VditorIRDOM2Md": {
+                "count": 2,
+                "ms": 1029
+              }
+            }
+          }
+        },
+        {
+          "name": "switchSource",
+          "status": "completed",
+          "controllerMs": 121.19729999999981,
+          "result": {
+            "sourceMode": true
+          }
+        },
+        {
+          "name": "sourceRetainedMemory",
+          "status": "completed",
+          "controllerMs": 16.2484000000004,
+          "result": {
+            "processes": [
+              {
+                "type": "Browser",
+                "memory": {
+                  "workingSetSize": 110320,
+                  "peakWorkingSetSize": 127192,
+                  "privateBytes": 46068
+                }
+              },
+              {
+                "type": "GPU",
+                "memory": {
+                  "workingSetSize": 101808,
+                  "peakWorkingSetSize": 103484,
+                  "privateBytes": 119864
+                }
+              },
+              {
+                "type": "Utility",
+                "memory": {
+                  "workingSetSize": 51012,
+                  "peakWorkingSetSize": 51728,
+                  "privateBytes": 12176
+                }
+              },
+              {
+                "type": "Tab",
+                "memory": {
+                  "workingSetSize": 569480,
+                  "peakWorkingSetSize": 672332,
+                  "privateBytes": 510808
+                }
+              }
+            ],
+            "domCounters": {
+              "documents": 2,
+              "nodes": 213839,
+              "jsEventListeners": 703
+            },
+            "performance": [
+              {
+                "name": "LayoutDuration",
+                "value": 0.102412
+              },
+              {
+                "name": "RecalcStyleDuration",
+                "value": 0.07321
+              },
+              {
+                "name": "JSHeapUsedSize",
+                "value": 89312104
+              },
+              {
+                "name": "JSHeapTotalSize",
+                "value": 181882880
+              }
+            ],
+            "state": {
+              "elements": 101635,
+              "richElements": 98583,
+              "cache": {
+                "hits": 2,
+                "misses": 3,
+                "cachedCharacters": 5973773,
+                "cachedInputCharacters": 5564673,
+                "cachedOutputCharacters": 409100,
+                "maxCharacters": 16777216
+              },
+              "sourceMode": true,
+              "historyCharacters": 409100,
+              "historyStats": {
+                "undo": 2,
+                "redo": 0,
+                "bytes": 1637470,
+                "trimmed": false,
+                "maxBytes": 2097152,
+                "maxEntries": 200
+              }
+            }
+          }
+        },
+        {
+          "name": "newDocument",
+          "status": "completed",
+          "controllerMs": 25.959899999999834,
+          "result": {
+            "sourceMode": false,
+            "characters": 0
+          }
+        },
+        {
+          "name": "newDocumentMemory",
+          "status": "completed",
+          "controllerMs": 1008.8168999999998,
+          "result": {
+            "processes": [
+              {
+                "type": "Browser",
+                "memory": {
+                  "workingSetSize": 111576,
+                  "peakWorkingSetSize": 127192,
+                  "privateBytes": 47156
+                }
+              },
+              {
+                "type": "GPU",
+                "memory": {
+                  "workingSetSize": 101904,
+                  "peakWorkingSetSize": 103484,
+                  "privateBytes": 119876
+                }
+              },
+              {
+                "type": "Utility",
+                "memory": {
+                  "workingSetSize": 51012,
+                  "peakWorkingSetSize": 51728,
+                  "privateBytes": 12176
+                }
+              },
+              {
+                "type": "Tab",
+                "memory": {
+                  "workingSetSize": 570656,
+                  "peakWorkingSetSize": 672332,
+                  "privateBytes": 512044
+                }
+              }
+            ],
+            "domCounters": {
+              "documents": 2,
+              "nodes": 214019,
+              "jsEventListeners": 709
+            },
+            "performance": [
+              {
+                "name": "LayoutDuration",
+                "value": 0.105202
+              },
+              {
+                "name": "RecalcStyleDuration",
+                "value": 0.078033
+              },
+              {
+                "name": "JSHeapUsedSize",
+                "value": 89753952
+              },
+              {
+                "name": "JSHeapTotalSize",
+                "value": 181882880
+              }
+            ],
+            "state": {
+              "elements": 398,
+              "richElements": 0,
+              "cache": {
+                "hits": 3,
+                "misses": 4,
+                "cachedCharacters": 1,
+                "cachedInputCharacters": 0,
+                "cachedOutputCharacters": 1,
+                "maxCharacters": 16777216
+              },
+              "sourceMode": false,
+              "historyCharacters": 0,
+              "historyStats": {
+                "undo": 0,
+                "redo": 0,
+                "bytes": 0,
+                "trimmed": false,
+                "maxBytes": 2097152,
+                "maxEntries": 200
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "variant": "new-3",
+      "rendererSha256": "9437c4c702d9b2093b39a14c6d08ae9b57376efde4aa972c106e7234946e19ab",
+      "rawReport": "test-output/render-stages-1794317177797/report.json",
+      "fixtureSha256": "727b198b447589817bcfca0c0180cf927b2b909a94facd5b237d8e8c9e8ff451",
+      "completed": true,
+      "errors": [],
+      "stages": [
+        {
+          "name": "launch",
+          "status": "completed",
+          "controllerMs": 182.40970000000004,
+          "result": {}
+        },
+        {
+          "name": "ready",
+          "status": "completed",
+          "controllerMs": 1392.5867999999998,
+          "result": {
+            "version": "0.3.7",
+            "isPackaged": false
+          }
+        },
+        {
+          "name": "instrument",
+          "status": "completed",
+          "controllerMs": 3.3876000000000204,
+          "result": null
+        },
+        {
+          "name": "smallBaselineMemory",
+          "status": "completed",
+          "controllerMs": 6.018799999999828,
+          "result": {
+            "processes": [
+              {
+                "type": "Browser",
+                "memory": {
+                  "workingSetSize": 117592,
+                  "peakWorkingSetSize": 117900,
+                  "privateBytes": 53416
+                }
+              },
+              {
+                "type": "GPU",
+                "memory": {
+                  "workingSetSize": 96680,
+                  "peakWorkingSetSize": 98808,
+                  "privateBytes": 96240
+                }
+              },
+              {
+                "type": "Utility",
+                "memory": {
+                  "workingSetSize": 51116,
+                  "peakWorkingSetSize": 52088,
+                  "privateBytes": 12236
+                }
+              },
+              {
+                "type": "Tab",
+                "memory": {
+                  "workingSetSize": 170352,
+                  "peakWorkingSetSize": 170352,
+                  "privateBytes": 113604
+                }
+              }
+            ],
+            "domCounters": {
+              "documents": 3,
+              "nodes": 7990,
+              "jsEventListeners": 708
+            },
+            "performance": [
+              {
+                "name": "LayoutDuration",
+                "value": 0.00105
+              },
+              {
+                "name": "RecalcStyleDuration",
+                "value": 0.000491
+              },
+              {
+                "name": "JSHeapUsedSize",
+                "value": 22076532
+              },
+              {
+                "name": "JSHeapTotalSize",
+                "value": 34222080
+              }
+            ],
+            "state": {
+              "elements": 925,
+              "richElements": 0,
+              "cache": {
+                "hits": 0,
+                "misses": 0,
+                "cachedCharacters": 0,
+                "cachedInputCharacters": 0,
+                "cachedOutputCharacters": 0,
+                "maxCharacters": 16777216
+              },
+              "sourceMode": true,
+              "historyCharacters": 409609,
+              "historyStats": {
+                "undo": 0,
+                "redo": 0,
+                "bytes": 0,
+                "trimmed": false,
+                "maxBytes": 2097152,
+                "maxEntries": 200
+              }
+            }
+          }
+        },
+        {
+          "name": "prepareSource",
+          "status": "completed",
+          "controllerMs": 21.366700000000037,
+          "result": {
+            "sourceMode": true,
+            "characters": 409630
+          }
+        },
+        {
+          "name": "sourceMemory",
+          "status": "completed",
+          "controllerMs": 29.396900000000187,
+          "result": {
+            "processes": [
+              {
+                "type": "Browser",
+                "memory": {
+                  "workingSetSize": 117472,
+                  "peakWorkingSetSize": 119528,
+                  "privateBytes": 53384
+                }
+              },
+              {
+                "type": "GPU",
+                "memory": {
+                  "workingSetSize": 98120,
+                  "peakWorkingSetSize": 100344,
+                  "privateBytes": 107600
+                }
+              },
+              {
+                "type": "Utility",
+                "memory": {
+                  "workingSetSize": 51116,
+                  "peakWorkingSetSize": 52088,
+                  "privateBytes": 12236
+                }
+              },
+              {
+                "type": "Tab",
+                "memory": {
+                  "workingSetSize": 172972,
+                  "peakWorkingSetSize": 176528,
+                  "privateBytes": 115944
+                }
+              }
+            ],
+            "domCounters": {
+              "documents": 3,
+              "nodes": 13836,
+              "jsEventListeners": 711
+            },
+            "performance": [
+              {
+                "name": "LayoutDuration",
+                "value": 0.022971
+              },
+              {
+                "name": "RecalcStyleDuration",
+                "value": 0.003675
+              },
+              {
+                "name": "JSHeapUsedSize",
+                "value": 22970872
+              },
+              {
+                "name": "JSHeapTotalSize",
+                "value": 35049472
+              }
+            ],
+            "state": {
+              "elements": 925,
+              "richElements": 0,
+              "cache": {
+                "hits": 0,
+                "misses": 0,
+                "cachedCharacters": 0,
+                "cachedInputCharacters": 0,
+                "cachedOutputCharacters": 0,
+                "maxCharacters": 16777216
+              },
+              "sourceMode": true,
+              "historyCharacters": 409630,
+              "historyStats": {
+                "undo": 1,
+                "redo": 0,
+                "bytes": 170,
+                "trimmed": false,
+                "maxBytes": 2097152,
+                "maxEntries": 200
+              }
+            }
+          }
+        },
+        {
+          "name": "hydrate",
+          "status": "completed",
+          "controllerMs": 1881.1912000000002,
+          "result": {
+            "returnedMs": 1819.5,
+            "nextTaskMs": 1858.5,
+            "events": [
+              {
+                "name": "Md2VditorIRDOM",
+                "ms": 628,
+                "inputChars": 409630
+              },
+              {
+                "name": "root-innerHTML",
+                "ms": 78.09999999403954,
+                "inputChars": 5562389
+              },
+              {
+                "name": "VditorIRDOM2Md",
+                "ms": 957.6999999880791,
+                "inputChars": 5564672
+              }
+            ],
+            "cache": {
+              "hits": 0,
+              "misses": 1,
+              "cachedCharacters": 5973771,
+              "cachedInputCharacters": 5564672,
+              "cachedOutputCharacters": 409099,
+              "maxCharacters": 16777216
+            },
+            "eventTotals": {
+              "Md2VditorIRDOM": {
+                "count": 1,
+                "ms": 628
+              },
+              "root-innerHTML": {
+                "count": 1,
+                "ms": 78.09999999403954
+              },
+              "other-innerHTML": {
+                "count": 533,
+                "ms": 5.799999982118607
+              },
+              "VditorIRDOM2Md": {
+                "count": 1,
+                "ms": 957.6999999880791
+              }
+            }
+          }
+        },
+        {
+          "name": "settledRichMemory",
+          "status": "completed",
+          "controllerMs": 1021.0421999999999,
+          "result": {
+            "processes": [
+              {
+                "type": "Browser",
+                "memory": {
+                  "workingSetSize": 120692,
+                  "peakWorkingSetSize": 124500,
+                  "privateBytes": 56640
+                }
+              },
+              {
+                "type": "GPU",
+                "memory": {
+                  "workingSetSize": 100972,
+                  "peakWorkingSetSize": 102760,
+                  "privateBytes": 121248
+                }
+              },
+              {
+                "type": "Utility",
+                "memory": {
+                  "workingSetSize": 51116,
+                  "peakWorkingSetSize": 52088,
+                  "privateBytes": 12236
+                }
+              },
+              {
+                "type": "Tab",
+                "memory": {
+                  "workingSetSize": 452672,
+                  "peakWorkingSetSize": 452812,
+                  "privateBytes": 394008
+                }
+              }
+            ],
+            "domCounters": {
+              "documents": 2,
+              "nodes": 223581,
+              "jsEventListeners": 706
+            },
+            "performance": [
+              {
+                "name": "LayoutDuration",
+                "value": 0.058193
+              },
+              {
+                "name": "RecalcStyleDuration",
+                "value": 0.037237
+              },
+              {
+                "name": "JSHeapUsedSize",
+                "value": 114966164
+              },
+              {
+                "name": "JSHeapTotalSize",
+                "value": 189480960
+              }
+            ],
+            "state": {
+              "elements": 101635,
+              "richElements": 98583,
+              "cache": {
+                "hits": 0,
+                "misses": 1,
+                "cachedCharacters": 5973771,
+                "cachedInputCharacters": 5564672,
+                "cachedOutputCharacters": 409099,
+                "maxCharacters": 16777216
+              },
+              "sourceMode": false,
+              "historyCharacters": 409630,
+              "historyStats": {
+                "undo": 1,
+                "redo": 0,
+                "bytes": 170,
+                "trimmed": false,
+                "maxBytes": 2097152,
+                "maxEntries": 200
+              }
+            }
+          }
+        },
+        {
+          "name": "editFlush",
+          "status": "completed",
+          "controllerMs": 1030.0298000000003,
+          "result": {
+            "applied": true,
+            "inputMs": 75.60000002384186,
+            "flushedMs": 1016.1000000238419,
+            "events": [
+              {
+                "name": "VditorIRDOM2Md",
+                "ms": 884.4000000059605,
+                "inputChars": 5564673
+              },
+              {
+                "name": "VditorIRDOM2Md",
+                "ms": 0,
+                "inputChars": 5564673
+              }
+            ],
+            "dirty": true,
+            "cache": {
+              "hits": 1,
+              "misses": 2,
+              "cachedCharacters": 5973773,
+              "cachedInputCharacters": 5564673,
+              "cachedOutputCharacters": 409100,
+              "maxCharacters": 16777216
+            },
+            "eventTotals": {
+              "other-innerHTML": {
+                "count": 533,
+                "ms": 5.799999982118607
+              },
+              "VditorIRDOM2Md": {
+                "count": 2,
+                "ms": 884.4000000059605
+              }
+            }
+          }
+        },
+        {
+          "name": "switchSource",
+          "status": "completed",
+          "controllerMs": 124.1255000000001,
+          "result": {
+            "sourceMode": true
+          }
+        },
+        {
+          "name": "sourceRetainedMemory",
+          "status": "completed",
+          "controllerMs": 9.878499999999804,
+          "result": {
+            "processes": [
+              {
+                "type": "Browser",
+                "memory": {
+                  "workingSetSize": 107564,
+                  "peakWorkingSetSize": 124500,
+                  "privateBytes": 43176
+                }
+              },
+              {
+                "type": "GPU",
+                "memory": {
+                  "workingSetSize": 100988,
+                  "peakWorkingSetSize": 102760,
+                  "privateBytes": 121280
+                }
+              },
+              {
+                "type": "Utility",
+                "memory": {
+                  "workingSetSize": 51128,
+                  "peakWorkingSetSize": 52088,
+                  "privateBytes": 12240
+                }
+              },
+              {
+                "type": "Tab",
+                "memory": {
+                  "workingSetSize": 574756,
+                  "peakWorkingSetSize": 574852,
+                  "privateBytes": 515020
+                }
+              }
+            ],
+            "domCounters": {
+              "documents": 2,
+              "nodes": 240523,
+              "jsEventListeners": 707
+            },
+            "performance": [
+              {
+                "name": "LayoutDuration",
+                "value": 0.107183
+              },
+              {
+                "name": "RecalcStyleDuration",
+                "value": 0.074003
+              },
+              {
+                "name": "JSHeapUsedSize",
+                "value": 195188808
+              },
+              {
+                "name": "JSHeapTotalSize",
+                "value": 242728960
+              }
+            ],
+            "state": {
+              "elements": 101635,
+              "richElements": 98583,
+              "cache": {
+                "hits": 2,
+                "misses": 2,
+                "cachedCharacters": 5973773,
+                "cachedInputCharacters": 5564673,
+                "cachedOutputCharacters": 409100,
+                "maxCharacters": 16777216
+              },
+              "sourceMode": true,
+              "historyCharacters": 409100,
+              "historyStats": {
+                "undo": 2,
+                "redo": 0,
+                "bytes": 1637470,
+                "trimmed": false,
+                "maxBytes": 2097152,
+                "maxEntries": 200
+              }
+            }
+          }
+        },
+        {
+          "name": "newDocument",
+          "status": "completed",
+          "controllerMs": 25.862500000000182,
+          "result": {
+            "sourceMode": false,
+            "characters": 0
+          }
+        },
+        {
+          "name": "newDocumentMemory",
+          "status": "completed",
+          "controllerMs": 1015.5523999999996,
+          "result": {
+            "processes": [
+              {
+                "type": "Browser",
+                "memory": {
+                  "workingSetSize": 108936,
+                  "peakWorkingSetSize": 124500,
+                  "privateBytes": 44760
+                }
+              },
+              {
+                "type": "GPU",
+                "memory": {
+                  "workingSetSize": 101220,
+                  "peakWorkingSetSize": 102760,
+                  "privateBytes": 121760
+                }
+              },
+              {
+                "type": "Utility",
+                "memory": {
+                  "workingSetSize": 51128,
+                  "peakWorkingSetSize": 52088,
+                  "privateBytes": 12240
+                }
+              },
+              {
+                "type": "Tab",
+                "memory": {
+                  "workingSetSize": 579904,
+                  "peakWorkingSetSize": 579904,
+                  "privateBytes": 520156
+                }
+              }
+            ],
+            "domCounters": {
+              "documents": 2,
+              "nodes": 240703,
+              "jsEventListeners": 713
+            },
+            "performance": [
+              {
+                "name": "LayoutDuration",
+                "value": 0.109639
+              },
+              {
+                "name": "RecalcStyleDuration",
+                "value": 0.079459
+              },
+              {
+                "name": "JSHeapUsedSize",
+                "value": 195610488
+              },
+              {
+                "name": "JSHeapTotalSize",
+                "value": 242728960
+              }
+            ],
+            "state": {
+              "elements": 398,
+              "richElements": 0,
+              "cache": {
+                "hits": 3,
+                "misses": 3,
+                "cachedCharacters": 1,
+                "cachedInputCharacters": 0,
+                "cachedOutputCharacters": 1,
+                "maxCharacters": 16777216
+              },
+              "sourceMode": false,
+              "historyCharacters": 0,
+              "historyStats": {
+                "undo": 0,
+                "redo": 0,
+                "bytes": 0,
+                "trimmed": false,
+                "maxBytes": 2097152,
+                "maxEntries": 200
+              }
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "medians": {
+    "old": {
+      "hydrateReturnedMs": 3221.5,
+      "hydrateNextTaskMs": 3255.7999999821186,
+      "actualRichEditFlushMs": 1134.699999988079,
+      "settledPrivateMiB": 723.48828125,
+      "settledWorkingSetMiB": 862.5
+    },
+    "new": {
+      "hydrateReturnedMs": 1819.5,
+      "hydrateNextTaskMs": 1858.5,
+      "actualRichEditFlushMs": 1079,
+      "settledPrivateMiB": 570.44140625,
+      "settledWorkingSetMiB": 708.44921875
+    }
+  }
+}

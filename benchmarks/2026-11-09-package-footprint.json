@@ -1,0 +1,37 @@
+{
+  "method": "Clean ZIP uncompressed entry totals, excluding user data; archive bytes separately. Same Electron 45.2.3. No cache deletion or OS compression.",
+  "before": {
+    "version": "0.3.4",
+    "unpackedBytes": 411295898,
+    "zipBytes": 161255046,
+    "asarBytes": 37228378
+  },
+  "after": {
+    "version": "0.3.5",
+    "unpackedBytes": 399874137,
+    "zipBytes": 159960906,
+    "asarBytes": 25806073,
+    "localeBytes": 51195078,
+    "zipSha256": "7fcecb79f3ac2287e601cf6775d8585263702ede5d421740eadf767cf812d201"
+  },
+  "reqifComparison": {
+    "version": "0.1.15",
+    "directoryBytes": 9958288,
+    "externalRuntimeRequirements": [
+      ".NET 8 Windows Desktop Runtime x64",
+      "WebView2 Runtime"
+    ]
+  },
+  "retained": [
+    "all Chromium locales",
+    "GPU and software-rendering fallback",
+    "all diagram and math engines",
+    "fonts",
+    "all license text"
+  ],
+  "help": {
+    "plainBytes": 5876032,
+    "gzipBytes": 712250,
+    "entries": 542
+  }
+}

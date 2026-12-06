@@ -1,0 +1,4 @@
+'use strict';
+const assert=require('node:assert/strict');const {phases,readTrace}=require('./webview2-startup-phases');
+const names=['main.enter','app.configured','runtime.available','host.constructed','host.shown','manifest.ready','environment.begin','environment.end','ensure.begin','ensure.end','bridge.ready','navigate','navigation.completed','frontend.ready'];
+const trace={events:names.map((name,i)=>({name,elapsedMs:i*10,details:name==='frontend.ready'?{now:25,timeOrigin:1}:null}))};const result=phases(trace);assert.equal(result.environmentMs,10);assert.equal(result.ensureMs,10);assert.equal(result.navigateToFrontendReadyMs,20);assert.equal(result.managedMainToFrontendReadyMs,130);assert.equal(result.frontendPerformanceReadyMs,25);assert.equal(phases({events:[]}).environmentMs,null);assert.equal(readTrace('nonexistent-startup-trace-for-selftest.json'),null);console.log('PASS phase arithmetic and absent-trace handling. No app or filesystem writes.');

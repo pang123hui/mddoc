@@ -1,0 +1,613 @@
+{
+  "schemaVersion": 1,
+  "recordedAt": "2026-11-11T17:20:07.308Z",
+  "version": "0.3.12",
+  "sourceBaseCommit": "0f3941768505d67cba5002ac26f058360fe4cace",
+  "cpu": "12th Gen Intel(R) Core(TM) i5-12600K",
+  "logicalCpus": 16,
+  "os": "10.0.26300",
+  "node": "v24.16.0",
+  "asarSha256": "e66478293a9a815b4ca08b71052080e32883380f989dee442804d54994fafd27",
+  "scriptSha256": "c72ce42c088ff99525db4f98e9ecf048f6b743d26406db504c5c763751e05215",
+  "methodology": "Fresh process/profile, hidden window, background throttling disabled; uncontrolled/warm OS caches, not cold disk. No forced GC. appReady and subsequent editable-state observation are not painted frame. Natural resources before first edit after 1.5s settle and 1s idle. Aggregate working sets may double-count shared pages; privateBytes is private committed, not resident RAM. Summed Electron CPU percent is not whole-machine normalized. First edit: DOM execCommand insertText for rich, setRangeText + input event for source, not physical keyboard or IME. No find/mode roundtrip before edit. 30s bounded stages; Playwright launch cleanup may outlast its handshake timeout. Startup rejection is retained, not retried, and stops remaining samples if process exit cannot be independently confirmed. Function instrumentation only after natural resources sampling.",
+  "selection": "All 12 consecutive attempts retained: four fixtures, three fresh processes each; no failures, retries or exclusions. Fixture hashes equal the 0.3.11 clean baseline. Separate-time warm-cache observations are not a randomized paired comparison.",
+  "samples": [
+    {
+      "name": "tiny",
+      "sample": 1,
+      "bytes": 46,
+      "fixtureSha256": "98da91dd00c59563b545dea7384fcf6dffa2e56b47bdd45601a803c1ba92c5c3",
+      "version": "0.3.12",
+      "electron": "45.2.3",
+      "packaged": true,
+      "hidden": true,
+      "mode": "rich",
+      "richNodes": 3,
+      "openReadyMs": 636.6977999999999,
+      "editableObservedMs": 641.137,
+      "resources": {
+        "workingSetMiB": 391.015625,
+        "privateCommittedMiB": 231.78515625,
+        "idleCpuPercent": 0.10501572538275514
+      },
+      "firstEdit": {
+        "applied": true,
+        "inputMs": 3.199999988079071,
+        "flushMs": 2.100000023841858,
+        "flushedNextTaskMs": 6.899999976158142,
+        "dirty": true,
+        "cost": {
+          "VditorIRDOM2Md": {
+            "count": 1,
+            "ms": 0.3999999761581421
+          },
+          "getValue": {
+            "count": 1,
+            "ms": 0.3999999761581421
+          }
+        },
+        "roundTripMs": 9.317399999999907,
+        "cdp": {
+          "LayoutCount": 4,
+          "RecalcStyleCount": 6,
+          "LayoutDuration": 0.001308,
+          "RecalcStyleDuration": 0.000449,
+          "ScriptDuration": 0.002783,
+          "TaskDuration": 0.007454
+        }
+      },
+      "completed": true,
+      "errors": [],
+      "cleanup": {
+        "normalCloseCompleted": true,
+        "exitConfirmed": true,
+        "forcedTerminationRequested": false
+      }
+    },
+    {
+      "name": "tiny",
+      "sample": 2,
+      "bytes": 46,
+      "fixtureSha256": "98da91dd00c59563b545dea7384fcf6dffa2e56b47bdd45601a803c1ba92c5c3",
+      "version": "0.3.12",
+      "electron": "45.2.3",
+      "packaged": true,
+      "hidden": true,
+      "mode": "rich",
+      "richNodes": 3,
+      "openReadyMs": 519.2631999999999,
+      "editableObservedMs": 522.1056999999996,
+      "resources": {
+        "workingSetMiB": 391.37890625,
+        "privateCommittedMiB": 230.05859375,
+        "idleCpuPercent": 0.1103196864051063
+      },
+      "firstEdit": {
+        "applied": true,
+        "inputMs": 3.599999964237213,
+        "flushMs": 1.4000000357627869,
+        "flushedNextTaskMs": 5.799999952316284,
+        "dirty": true,
+        "cost": {
+          "VditorIRDOM2Md": {
+            "count": 1,
+            "ms": 0.5
+          },
+          "getValue": {
+            "count": 1,
+            "ms": 0.5
+          }
+        },
+        "roundTripMs": 7.811899999999696,
+        "cdp": {
+          "LayoutCount": 4,
+          "RecalcStyleCount": 6,
+          "LayoutDuration": 0.000864,
+          "RecalcStyleDuration": 0.000349,
+          "ScriptDuration": 0.003099,
+          "TaskDuration": 0.006685
+        }
+      },
+      "completed": true,
+      "errors": [],
+      "cleanup": {
+        "normalCloseCompleted": true,
+        "exitConfirmed": true,
+        "forcedTerminationRequested": false
+      }
+    },
+    {
+      "name": "tiny",
+      "sample": 3,
+      "bytes": 46,
+      "fixtureSha256": "98da91dd00c59563b545dea7384fcf6dffa2e56b47bdd45601a803c1ba92c5c3",
+      "version": "0.3.12",
+      "electron": "45.2.3",
+      "packaged": true,
+      "hidden": true,
+      "mode": "rich",
+      "richNodes": 3,
+      "openReadyMs": 558.4823999999999,
+      "editableObservedMs": 560.3586000000005,
+      "resources": {
+        "workingSetMiB": 389.22265625,
+        "privateCommittedMiB": 226.94140625,
+        "idleCpuPercent": 0.11792502694087272
+      },
+      "firstEdit": {
+        "applied": true,
+        "inputMs": 3.300000011920929,
+        "flushMs": 1.300000011920929,
+        "flushedNextTaskMs": 5.5,
+        "dirty": true,
+        "cost": {
+          "VditorIRDOM2Md": {
+            "count": 1,
+            "ms": 0.5
+          },
+          "getValue": {
+            "count": 1,
+            "ms": 0.5
+          }
+        },
+        "roundTripMs": 7.606200000000172,
+        "cdp": {
+          "LayoutCount": 4,
+          "RecalcStyleCount": 6,
+          "LayoutDuration": 0.000926,
+          "RecalcStyleDuration": 0.000397,
+          "ScriptDuration": 0.00279,
+          "TaskDuration": 0.006398999999999999
+        }
+      },
+      "completed": true,
+      "errors": [],
+      "cleanup": {
+        "normalCloseCompleted": true,
+        "exitConfirmed": true,
+        "forcedTerminationRequested": false
+      }
+    },
+    {
+      "name": "100KiB",
+      "sample": 1,
+      "bytes": 103426,
+      "fixtureSha256": "25eb75df29fb6110e2ca0e2b27d4b69c4b168af50738c57de32a873bc4e89939",
+      "version": "0.3.12",
+      "electron": "45.2.3",
+      "packaged": true,
+      "hidden": true,
+      "mode": "rich",
+      "richNodes": 12464,
+      "openReadyMs": 1183.070600000001,
+      "editableObservedMs": 1198.8564999999999,
+      "resources": {
+        "workingSetMiB": 507.62109375,
+        "privateCommittedMiB": 357.53515625,
+        "idleCpuPercent": 0.15907206295702203
+      },
+      "firstEdit": {
+        "applied": true,
+        "inputMs": 36.90000003576279,
+        "flushMs": 127.69999998807907,
+        "flushedNextTaskMs": 165.5,
+        "dirty": true,
+        "cost": {
+          "VditorIRDOM2Md": {
+            "count": 1,
+            "ms": 118.30000001192093
+          },
+          "getValue": {
+            "count": 1,
+            "ms": 121.60000002384186
+          }
+        },
+        "roundTripMs": 171.78130000000056,
+        "cdp": {
+          "LayoutCount": 4,
+          "RecalcStyleCount": 5,
+          "LayoutDuration": 0.003634,
+          "RecalcStyleDuration": 0.000652,
+          "ScriptDuration": 0.033408,
+          "TaskDuration": 0.171054
+        }
+      },
+      "completed": true,
+      "errors": [],
+      "cleanup": {
+        "normalCloseCompleted": true,
+        "exitConfirmed": true,
+        "forcedTerminationRequested": false
+      }
+    },
+    {
+      "name": "100KiB",
+      "sample": 2,
+      "bytes": 103426,
+      "fixtureSha256": "25eb75df29fb6110e2ca0e2b27d4b69c4b168af50738c57de32a873bc4e89939",
+      "version": "0.3.12",
+      "electron": "45.2.3",
+      "packaged": true,
+      "hidden": true,
+      "mode": "rich",
+      "richNodes": 12464,
+      "openReadyMs": 1166.5287000000008,
+      "editableObservedMs": 1184.8631000000005,
+      "resources": {
+        "workingSetMiB": 495.4609375,
+        "privateCommittedMiB": 341.6484375,
+        "idleCpuPercent": 0.10929175008708109
+      },
+      "firstEdit": {
+        "applied": true,
+        "inputMs": 31.600000023841858,
+        "flushMs": 121.89999997615814,
+        "flushedNextTaskMs": 154.5,
+        "dirty": true,
+        "cost": {
+          "VditorIRDOM2Md": {
+            "count": 1,
+            "ms": 113.90000003576279
+          },
+          "getValue": {
+            "count": 1,
+            "ms": 116.10000002384186
+          }
+        },
+        "roundTripMs": 161.52790000000095,
+        "cdp": {
+          "LayoutCount": 4,
+          "RecalcStyleCount": 5,
+          "LayoutDuration": 0.008526,
+          "RecalcStyleDuration": 0.000761,
+          "ScriptDuration": 0.023208,
+          "TaskDuration": 0.160321
+        }
+      },
+      "completed": true,
+      "errors": [],
+      "cleanup": {
+        "normalCloseCompleted": true,
+        "exitConfirmed": true,
+        "forcedTerminationRequested": false
+      }
+    },
+    {
+      "name": "100KiB",
+      "sample": 3,
+      "bytes": 103426,
+      "fixtureSha256": "25eb75df29fb6110e2ca0e2b27d4b69c4b168af50738c57de32a873bc4e89939",
+      "version": "0.3.12",
+      "electron": "45.2.3",
+      "packaged": true,
+      "hidden": true,
+      "mode": "rich",
+      "richNodes": 12464,
+      "openReadyMs": 1186.921699999999,
+      "editableObservedMs": 1202.7144000000008,
+      "resources": {
+        "workingSetMiB": 505.1875,
+        "privateCommittedMiB": 353.11328125,
+        "idleCpuPercent": 0.1520242084736731
+      },
+      "firstEdit": {
+        "applied": true,
+        "inputMs": 28.299999952316284,
+        "flushMs": 126.70000004768372,
+        "flushedNextTaskMs": 155.89999997615814,
+        "dirty": true,
+        "cost": {
+          "VditorIRDOM2Md": {
+            "count": 1,
+            "ms": 117.90000003576279
+          },
+          "getValue": {
+            "count": 1,
+            "ms": 120.10000002384186
+          }
+        },
+        "roundTripMs": 163.03209999999672,
+        "cdp": {
+          "LayoutCount": 4,
+          "RecalcStyleCount": 5,
+          "LayoutDuration": 0.007447,
+          "RecalcStyleDuration": 0.001438,
+          "ScriptDuration": 0.020303,
+          "TaskDuration": 0.163059
+        }
+      },
+      "completed": true,
+      "errors": [],
+      "cleanup": {
+        "normalCloseCompleted": true,
+        "exitConfirmed": true,
+        "forcedTerminationRequested": false
+      }
+    },
+    {
+      "name": "1MiB",
+      "sample": 1,
+      "bytes": 1049469,
+      "fixtureSha256": "4f4dd61a1f48649f7d6ffe327b369c5a02dda1c0170af49ba114354a1eed71b3",
+      "version": "0.3.12",
+      "electron": "45.2.3",
+      "packaged": true,
+      "hidden": true,
+      "mode": "source",
+      "richNodes": 0,
+      "openReadyMs": 715.6985000000022,
+      "editableObservedMs": 726.2151000000013,
+      "resources": {
+        "workingSetMiB": 480.4453125,
+        "privateCommittedMiB": 326.8984375,
+        "idleCpuPercent": 0.10939184682920851
+      },
+      "firstEdit": {
+        "applied": true,
+        "inputMs": 8.100000023841858,
+        "flushMs": 2,
+        "flushedNextTaskMs": 80.60000002384186,
+        "dirty": true,
+        "cost": {},
+        "roundTripMs": 88.65610000000015,
+        "cdp": {
+          "LayoutCount": 1,
+          "RecalcStyleCount": 3,
+          "LayoutDuration": 0.061791,
+          "RecalcStyleDuration": 0.006613,
+          "ScriptDuration": 0.001454,
+          "TaskDuration": 0.08752
+        }
+      },
+      "completed": true,
+      "errors": [],
+      "cleanup": {
+        "normalCloseCompleted": true,
+        "exitConfirmed": true,
+        "forcedTerminationRequested": false
+      }
+    },
+    {
+      "name": "1MiB",
+      "sample": 2,
+      "bytes": 1049469,
+      "fixtureSha256": "4f4dd61a1f48649f7d6ffe327b369c5a02dda1c0170af49ba114354a1eed71b3",
+      "version": "0.3.12",
+      "electron": "45.2.3",
+      "packaged": true,
+      "hidden": true,
+      "mode": "source",
+      "richNodes": 0,
+      "openReadyMs": 619.4254999999976,
+      "editableObservedMs": 636.5365999999995,
+      "resources": {
+        "workingSetMiB": 484.2421875,
+        "privateCommittedMiB": 334.875,
+        "idleCpuPercent": 0.09868753184215132
+      },
+      "firstEdit": {
+        "applied": true,
+        "inputMs": 7.300000011920929,
+        "flushMs": 2.199999988079071,
+        "flushedNextTaskMs": 79.69999998807907,
+        "dirty": true,
+        "cost": {},
+        "roundTripMs": 87.91779999999926,
+        "cdp": {
+          "LayoutCount": 1,
+          "RecalcStyleCount": 3,
+          "LayoutDuration": 0.060669,
+          "RecalcStyleDuration": 0.006907,
+          "ScriptDuration": 0.001765,
+          "TaskDuration": 0.08691700000000001
+        }
+      },
+      "completed": true,
+      "errors": [],
+      "cleanup": {
+        "normalCloseCompleted": true,
+        "exitConfirmed": true,
+        "forcedTerminationRequested": false
+      }
+    },
+    {
+      "name": "1MiB",
+      "sample": 3,
+      "bytes": 1049469,
+      "fixtureSha256": "4f4dd61a1f48649f7d6ffe327b369c5a02dda1c0170af49ba114354a1eed71b3",
+      "version": "0.3.12",
+      "electron": "45.2.3",
+      "packaged": true,
+      "hidden": true,
+      "mode": "source",
+      "richNodes": 0,
+      "openReadyMs": 778.9517000000014,
+      "editableObservedMs": 791.7898000000023,
+      "resources": {
+        "workingSetMiB": 483.5234375,
+        "privateCommittedMiB": 331.8125,
+        "idleCpuPercent": 0.10962686434387987
+      },
+      "firstEdit": {
+        "applied": true,
+        "inputMs": 7.399999976158142,
+        "flushMs": 1.699999988079071,
+        "flushedNextTaskMs": 78,
+        "dirty": true,
+        "cost": {},
+        "roundTripMs": 85.52769999999873,
+        "cdp": {
+          "LayoutCount": 1,
+          "RecalcStyleCount": 3,
+          "LayoutDuration": 0.060986,
+          "RecalcStyleDuration": 0.00605,
+          "ScriptDuration": 0.001256,
+          "TaskDuration": 0.084513
+        }
+      },
+      "completed": true,
+      "errors": [],
+      "cleanup": {
+        "normalCloseCompleted": true,
+        "exitConfirmed": true,
+        "forcedTerminationRequested": false
+      }
+    },
+    {
+      "name": "dense100KiB",
+      "sample": 1,
+      "bytes": 102868,
+      "fixtureSha256": "1b8a42bb556fb0bfd7dd43e77f1ac65230b881cc79679dbfb6df9d19e38844cb",
+      "version": "0.3.12",
+      "electron": "45.2.3",
+      "packaged": true,
+      "hidden": true,
+      "mode": "rich",
+      "richNodes": 19722,
+      "openReadyMs": 1764.1930999999968,
+      "editableObservedMs": 1787.0755999999965,
+      "resources": {
+        "workingSetMiB": 599.33984375,
+        "privateCommittedMiB": 447.44140625,
+        "idleCpuPercent": 0.187737387736396
+      },
+      "firstEdit": {
+        "applied": true,
+        "inputMs": 27.69999998807907,
+        "flushMs": 212.4000000357628,
+        "flushedNextTaskMs": 241.10000002384186,
+        "dirty": true,
+        "cost": {
+          "VditorIRDOM2Md": {
+            "count": 1,
+            "ms": 205.19999998807907
+          },
+          "getValue": {
+            "count": 1,
+            "ms": 210.60000002384186
+          }
+        },
+        "roundTripMs": 248.74470000000292,
+        "cdp": {
+          "LayoutCount": 4,
+          "RecalcStyleCount": 5,
+          "LayoutDuration": 0.005639,
+          "RecalcStyleDuration": 0.000704,
+          "ScriptDuration": 0.022077,
+          "TaskDuration": 0.247765
+        }
+      },
+      "completed": true,
+      "errors": [],
+      "cleanup": {
+        "normalCloseCompleted": true,
+        "exitConfirmed": true,
+        "forcedTerminationRequested": false
+      }
+    },
+    {
+      "name": "dense100KiB",
+      "sample": 2,
+      "bytes": 102868,
+      "fixtureSha256": "1b8a42bb556fb0bfd7dd43e77f1ac65230b881cc79679dbfb6df9d19e38844cb",
+      "version": "0.3.12",
+      "electron": "45.2.3",
+      "packaged": true,
+      "hidden": true,
+      "mode": "rich",
+      "richNodes": 19722,
+      "openReadyMs": 1788.7505999999994,
+      "editableObservedMs": 1828.9879,
+      "resources": {
+        "workingSetMiB": 606.94140625,
+        "privateCommittedMiB": 457.2734375,
+        "idleCpuPercent": 0.1342529678206409
+      },
+      "firstEdit": {
+        "applied": true,
+        "inputMs": 29.69999998807907,
+        "flushMs": 209,
+        "flushedNextTaskMs": 239.60000002384186,
+        "dirty": true,
+        "cost": {
+          "VditorIRDOM2Md": {
+            "count": 1,
+            "ms": 201.5
+          },
+          "getValue": {
+            "count": 1,
+            "ms": 206.80000001192093
+          }
+        },
+        "roundTripMs": 248.126400000001,
+        "cdp": {
+          "LayoutCount": 4,
+          "RecalcStyleCount": 5,
+          "LayoutDuration": 0.007552,
+          "RecalcStyleDuration": 0.000704,
+          "ScriptDuration": 0.022232,
+          "TaskDuration": 0.246918
+        }
+      },
+      "completed": true,
+      "errors": [],
+      "cleanup": {
+        "normalCloseCompleted": true,
+        "exitConfirmed": true,
+        "forcedTerminationRequested": false
+      }
+    },
+    {
+      "name": "dense100KiB",
+      "sample": 3,
+      "bytes": 102868,
+      "fixtureSha256": "1b8a42bb556fb0bfd7dd43e77f1ac65230b881cc79679dbfb6df9d19e38844cb",
+      "version": "0.3.12",
+      "electron": "45.2.3",
+      "packaged": true,
+      "hidden": true,
+      "mode": "rich",
+      "richNodes": 19722,
+      "openReadyMs": 1690.9285999999993,
+      "editableObservedMs": 1718.5450999999957,
+      "resources": {
+        "workingSetMiB": 609,
+        "privateCommittedMiB": 454.94140625,
+        "idleCpuPercent": 0.13326755347405472
+      },
+      "firstEdit": {
+        "applied": true,
+        "inputMs": 27.100000023841858,
+        "flushMs": 214.30000001192093,
+        "flushedNextTaskMs": 242.30000001192093,
+        "dirty": true,
+        "cost": {
+          "VditorIRDOM2Md": {
+            "count": 1,
+            "ms": 207.80000001192093
+          },
+          "getValue": {
+            "count": 1,
+            "ms": 212.80000001192093
+          }
+        },
+        "roundTripMs": 249.82480000000214,
+        "cdp": {
+          "LayoutCount": 4,
+          "RecalcStyleCount": 5,
+          "LayoutDuration": 0.006216,
+          "RecalcStyleDuration": 0.000722,
+          "ScriptDuration": 0.020909,
+          "TaskDuration": 0.248947
+        }
+      },
+      "completed": true,
+      "errors": [],
+      "cleanup": {
+        "normalCloseCompleted": true,
+        "exitConfirmed": true,
+        "forcedTerminationRequested": false
+      }
+    }
+  ]
+}
