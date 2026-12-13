@@ -88,6 +88,23 @@ function stageEntries(stage, complete) {
   if (!fs.lstatSync(path.join(stage, 'runtime')).isDirectory()) throw Error('Stage runtime must be a directory.');
 }
 function same(actual, expected, message) { if (digest(actual) !== digest(expected)) throw Error(message); }
+function normalizeLocale(value) { return String(value).trim().toLowerCase().replace(/_/g, '-'); }
+function localeMatches(wanted, language) { return wanted === language || language.startsWith(wanted + '-') || wanted.startsWith(language + '-'); }
+// Mirror electron-builder 26.18.0's locale pruning. If every configured locale is
+// unknown, the builder keeps all locale files to avoid an unstartable package.
+function keptElectronPayload(paths, languages) {
+  const wanted = (Array.isArray(languages) ? languages : languages == null ? [] : [languages]).map(normalizeLocale).filter(Boolean);
+  const localePaths = new Set(paths.filter(path => /^locales\/[^/]+\.pak$/.test(path)));
+  if (!wanted.length || !localePaths.size) return paths;
+  const keep = new Set();
+  for (const path of localePaths) {
+    const language = normalizeLocale(path.slice('locales/'.length, -'.pak'.length));
+    if (wanted.some(value => localeMatches(value, language))) keep.add(path);
+  }
+  if (!keep.size) return paths;
+  return paths.filter(path => !localePaths.has(path) || keep.has(path));
+}
+function configuredElectronLanguages(pkg) { return pkg.build?.win?.electronLanguages ?? pkg.build?.electronLanguages; }
 // Reject duplicate names, links and decompression bombs before JSZip inflates.
 // Portable releases are deliberately bounded below ZIP64 limits.
 function validateZipEnvelope(bytes, expectedFiles) {
@@ -132,8 +149,14 @@ async function verifyArtifacts(root, runtime, pkg) {
   const unpacked = path.join(runtime, 'win-unpacked'), runtimeFiles = inventory(unpacked);
   if (runtimeFiles.some(item => item.path.split('/').some(part => part.toLowerCase() === 'data'))) throw Error('Pristine stage must not contain data.');
   // Derive expected Electron payload names from the local locked distribution.
+  // Locale pruning must mirror the locked electron-builder behavior.
   const electron = inventory(path.join(root, 'node_modules/electron/dist'));
-  const expected = electron.filter(item => !['version', 'resources/default_app.asar'].includes(item.path)).map(item => ({...item, path: item.path === 'electron.exe' ? 'MdDoc.exe' : item.path === 'LICENSE' ? 'LICENSE.electron.txt' : item.path}));
+  const electronFiles = electron.filter(item => item.type === 'file').map(item => item.path);
+  const keptElectronFiles = new Set(keptElectronPayload(electronFiles, configuredElectronLanguages(pkg)));
+  const expected = electron
+    .filter(item => !['version', 'resources/default_app.asar'].includes(item.path))
+    .filter(item => item.type !== 'file' || keptElectronFiles.has(item.path))
+    .map(item => ({...item, path: item.path === 'electron.exe' ? 'MdDoc.exe' : item.path === 'LICENSE' ? 'LICENSE.electron.txt' : item.path}));
   const extras = ['README.md', 'CHANGELOG.md', 'LICENSE', 'THIRD-PARTY-NOTICES.txt'];
   const expectedNames = expected.map(item => item.path).concat(extras, ['resources/app.asar']).sort();
   same(runtimeFiles.map(item => item.path).sort(), expectedNames, 'Unknown or missing runtime payload.');
@@ -241,4 +264,4 @@ function markConsumed(root, id) {
   const stage = stagePath(root, id); stageEntries(stage, true);
   fs.writeFileSync(path.join(stage, 'consumed.json'), JSON.stringify({schema:1, id, reason:'Activation entered commit phase. Do not reuse this candidate.'}) + '\n', {encoding:'utf8', flag:'wx'});
 }
-module.exports = {INPUTS, inventory, captureInputs, stagePath, assertPlainAncestors, createStageManifest, verifyStage, verifyArtifacts, verifyArtifactDirectory, verifyArtifactFiles, validateZipEnvelope, readStable, markConsumed};
+module.exports = {INPUTS, inventory, captureInputs, stagePath, assertPlainAncestors, createStageManifest, verifyStage, verifyArtifacts, verifyArtifactDirectory, verifyArtifactFiles, validateZipEnvelope, readStable, markConsumed, keptElectronPayload};

@@ -8,6 +8,12 @@
     view.className = 'source-search-paint'; view.hidden = true;
     view.setAttribute('aria-hidden', 'true');
     view.append(paper); source.before(view);
+    let resize = null;
+    function ensureResizeObserver() {
+      if (resize) return;
+      resize = new ResizeObserver(() => { geometry(); onScroll(); });
+      resize.observe(source);
+    }
     let rich = null, richText = '', parts = [], dirty = true, mirrorText = null, painted = null;
     const batchSize = 1024;
     let paintStart = -1, paintEnd = -1, lastPaint = null, frame = 0;
@@ -28,8 +34,6 @@
         if (lastPaint) paint(lastPaint.matches,lastPaint.index,lastPaint.inSource);
       });
     }
-    const resize = new ResizeObserver(() => { geometry(); onScroll(); });
-    resize.observe(source);
     source.addEventListener('scroll', () => {
       if (!view.hidden) paper.style.transform = 'translate(' + (-source.scrollLeft) + 'px,' + (-source.scrollTop) + 'px)';
       onScroll();
@@ -100,6 +104,7 @@
         view.hidden = true; paper.replaceChildren(); source.classList.remove('source-search-active'); return;
       }
       if (inSource) {
+        ensureResizeObserver();
         if(mirrorText!==source.value){mirrorText=source.value;paper.textContent=mirrorText+'\n';painted=null;}
         view.hidden=false;source.classList.add('source-search-active');geometry();
       } else {

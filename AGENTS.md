@@ -1,6 +1,6 @@
 # MdDoc 开发协作指南
 
-当前跨电脑接续入口为 `HANDOFF.md`；旧版 `HANDOFF_HOME_*.md` 仅保留历史事实，不能替代当前版本及验收边界。
+当前跨电脑接续入口为 `HANDOFF.md`；`0.3.39` 及更早的历史交接已归档至 `docs/archive/HANDOFF_HISTORY.md`（早先的 `HANDOFF_HOME_0.3.7.md`/`0.3.8.md` 已移除，需要时从 Git 历史查阅），历史记录不能替代当前版本及验收边界。
 
 ## 目标与范围
 
@@ -55,6 +55,9 @@
 - 多标签/历史变更运行 npm run test:tabs-undo，覆盖跨模式撤销、原始文本、延迟 IPC、独立保存/关闭取消、多个草稿恢复及异常恢复文件保留；新增功能同时运行 npm run test:performance-budget；大纲相关变更另运行 npm run test:outline-navigation，文件拖入变更运行 npm run test:document-drop。
 - 图片/导出变更验证：中文、空格和 `#` 文件名，相对路径、另存目录、越界和符号链接拒绝、缺失图片、公式、Mermaid、所有导出格式。Word 图表/公式目前保留源码，不得声称原生转换。
 - 功能与安全变更至少执行 `npm run build`、`npm test`、`npm run test:integration`；脚本尚未登记时用 `node scripts/integration.js`。测试使用隔离的 `MDDOC_TEST_DATA`，不得覆盖真实数据；`MDDOC_TEST_HIDDEN=1` 隐藏测试窗口。
+- 发布文档一致性用 `npm run test:release` 检查 README 首行、当前 ZIP 名和 CHANGELOG 版本标题；本地完整验证用 `npm run verify`（build、单元、集成、性能预算），它不能与 `pack`/`build-update` 并发，也不替代便携包和导出内容验收。
+- `electronLanguages` 变更必须同步 `scripts/pack-stage-manifest.js` 的 locale 过滤和 `test/pack-stage-manifest.test.js`；裁剪后至少执行一次 stage-only 实包和候选集成，不能只跑合成 fixture。
+- `pack-preservation` 必须把新构建中已不存在的旧 `locales/*.pak` 视为运行时载荷，而不是用户额外文件；locale 裁剪后的激活必须核对安装目录 locale 数量，不能只验证 ZIP。
 - 交付前执行 `npm run pack`，检查 `dist\win-unpacked\MdDoc.exe` 便携启动和 ZIP 内容。实际检查代表性界面及 PDF、PNG、HTML、Word，文件存在或签名头正确不等于内容正确。
 - 如实报告执行命令、结果及剩余限制。未执行/失败不能标为通过，不得删测试或放宽断言来隐藏回归。
 

@@ -97,30 +97,25 @@ test('throwing configuration changes invalidate before partial mutation',()=>{
  assert.equal(lute.VditorIRDOM2Md('A'),'changed:A');
 });
 
-// Isolate the real prepareExport body. These tests verify control flow and cleanup;
-// the full Electron integration suite is still required for rendered export content.
-const renderer=fs.readFileSync(path.join(__dirname,'../src/ui/renderer.js'),'utf8');
-const exportStart=renderer.indexOf('async function prepareExport(){');
-const exportEnd=renderer.indexOf('\nasync function command(',exportStart);
-assert(exportStart>=0&&exportEnd>exportStart,'prepareExport boundaries must remain explicit');
-const exportFunction=renderer.slice(exportStart,exportEnd);
+const { create: createExportPipeline } = require('../src/ui/export-pipeline');
+
 function exportFixture(failure){
  const error=Error('original '+failure+' error');
  const stage={innerHTML:'old document',clears:0,replaceChildren(){this.innerHTML='';this.clears++;},querySelectorAll(){return [];}};
- const scope={
-  $:selector=>{assert.equal(selector,'#export-stage');return stage;},
-  CDN:'mddoc://app/vendor/vditor',
-  current:()=>{if(failure==='current')throw error;return '# content';},
-  documentState:{imageBase:'mddoc://doc/review/'},
-  Vditor:{preview:async element=>{element.innerHTML='<p>Prepared content</p>';if(failure==='preview')throw error;}},
+ const pipeline=createExportPipeline({
+  cdn:'mddoc://app/vendor/vditor',
+  querySelector:selector=>{assert.equal(selector,'#export-stage');return stage;},
+  getCurrentText:()=>{if(failure==='current')throw error;return '# content';},
+  getDocumentState:()=>({kind:'markdown',imageBase:'mddoc://doc/review/'}),
+  isRaw:()=>false,
+  Vditor:()=>({preview:async element=>{element.innerHTML='<p>Prepared content</p>';if(failure==='preview')throw error;}}),
   setTimeout:callback=>{callback();return 0;},
-  MdDocTables:{apply(){}},
-  MdDocCalloutRender:{prepare:markdown=>{if(failure==='callout')throw error;return {markdown,transform:html=>html};}},
-  DOMPurify:{sanitize:html=>{if(failure==='sanitize')throw error;return html;}},
+  MdDocTables:()=>({apply(){}}),
+  MdDocCalloutRender:()=>({prepare:markdown=>{if(failure==='callout')throw error;return {markdown,transform:html=>html};}}),
+  DOMPurify:()=>({sanitize:html=>{if(failure==='sanitize')throw error;return html;}}),
   cssForExport:async()=>{if(failure==='css')throw error;return 'body{color:black}';}
- };
- vm.createContext(scope);vm.runInContext(fs.readFileSync(path.join(__dirname,'../src/ui/renderer.js'),'utf8').split('\n').filter(line=>/^const (isRaw|rawLabel)=/.test(line)).join('\n'),scope);vm.runInContext(exportFunction,scope);
- return {stage,error,run:()=>scope.prepareExport()};
+ });
+ return {stage,error,run:()=>pipeline.prepareExport()};
 }
 
 test('export cleanup leaves returned HTML/CSS intact and no retained preview children',async()=>{

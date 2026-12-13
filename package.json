@@ -1,13 +1,16 @@
 {
   "name": "mddoc",
-  "version": "0.3.38",
+  "version": "0.3.43",
   "description": "Offline portable Markdown studio for Windows",
   "main": "src/main.js",
-  "author": "MdDoc contributors",
+  "author": "pang hui",
   "license": "MIT",
   "scripts": {
     "start": "electron .",
     "test": "node --test test/*.test.js",
+    "test:ci": "node --test --test-concurrency=4 --test-timeout=90000 test/*.test.js",
+    "test:release": "node scripts/release-consistency-check.js",
+    "verify": "node scripts/verify.js",
     "build": "node scripts/build.js",
     "pack": "node scripts/pack.js",
     "test:integration": "node scripts/integration.js",
@@ -90,6 +93,10 @@
       "!src/ui/vendor/vditor/dist/index.js",
       "!src/ui/vendor/vditor/dist/method.js",
       "!src/ui/vendor/help-data.json"
+    ],
+    "electronLanguages": [
+      "zh-CN",
+      "en-US"
     ],
     "win": {
       "target": [

@@ -30,6 +30,18 @@ test('fresh snapshot preserves data, nested extras and empty directories without
   assert.equal(fs.readFileSync(path.join(f.next, 'data', 'recovery', 'draft.json'), 'utf8'), 'synthetic draft');
   assert.ok(fs.statSync(path.join(f.next, 'empty')).isDirectory());
 });
+test('ignored removed runtime locales are not preserved as user extras', t => {
+  const f = fixture(t);
+  for (const base of [f.previous, f.next]) fs.mkdirSync(path.join(base, 'locales'), { recursive: true });
+  fs.writeFileSync(path.join(f.previous, 'locales', 'fr.pak'), 'old fr');
+  fs.writeFileSync(path.join(f.previous, 'locales', 'en-US.pak'), 'old en');
+  fs.writeFileSync(path.join(f.next, 'locales', 'en-US.pak'), 'new en');
+  const s = capturePreservation(f.previous, f.next, { ignore: relative => /^locales\/[^/]+\.pak$/i.test(relative) });
+  copyPreservation(s, f.previous, f.next);
+  assert.equal(fs.existsSync(path.join(f.next, 'locales', 'fr.pak')), false);
+  assert.equal(fs.readFileSync(path.join(f.next, 'locales', 'en-US.pak'), 'utf8'), 'new en');
+  assert.equal(verifyPreservation(s, f.previous, f.next), true);
+});
 for (const mutation of ['modify', 'add', 'delete', 'replace']) test('source ' + mutation + ' after capture fails before copying', t => {
   const f = fixture(t), s = capturePreservation(f.previous, f.next);
   if (mutation === 'modify') fs.writeFileSync(f.draft, 'changed contents');

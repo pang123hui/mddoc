@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { releaseEntries, stagingEntries, copyPortableData } = require('../scripts/pack');
+const { releaseEntries, stagingEntries, copyPortableData, findBlockingProcesses, assertNotRunning } = require('../scripts/pack');
 const temp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'mddoc-pack-test-'));
 
 test('release cleanup selects only known output names', () => {
@@ -59,4 +59,24 @@ test('a linked diagnostic is rejected without reading or deleting its target', {
   fs.symlinkSync(target, path.join(dir, 'builder-effective-config.yaml'), 'junction');
   assert.throws(() => stagingEntries(dir, 'MdDoc-0.3.11-Windows-x64.zip'), /regular file/);
   assert.equal(fs.readFileSync(path.join(target, 'sentinel.txt'), 'utf8'), 'private sentinel');
+});
+
+test('process guard ignores terminated 0-thread 0-handle ghost stubs while failing closed on live or unknown processes', () => {
+  const dist = path.join('D:', 'MdDoc', 'dist');
+  const distExe = path.join(dist, 'win-unpacked', 'MdDoc.exe');
+  assert.deepEqual(findBlockingProcesses([{ id: 44556, path: null, threads: 0, handles: 0 }], dist), []);
+  assert.deepEqual(findBlockingProcesses([{ id: 1001, path: path.join('C:', 'Other', 'MdDoc.exe'), threads: 8, handles: 120 }], dist), []);
+  assert.doesNotThrow(() => assertNotRunning(dist, dist, () => [{ id: 44556, path: null, threads: 0, handles: 0 }]));
+
+  for (const proc of [
+    { id: 1, path: null, threads: 1, handles: 0 },
+    { id: 2, path: null, threads: 0, handles: 1 },
+    { id: 3, path: null, threads: null, handles: null },
+    { id: 4, path: distExe, threads: 12, handles: 240 },
+    { id: 5, path: distExe, threads: 0, handles: 0 },
+    { id: 7, path: path.join(dist, 'win-unpacked', 'sub', '..', 'MdDoc.exe'), threads: 1, handles: 10 },
+  ]) {
+    assert.equal(findBlockingProcesses([proc], dist).length, 1, JSON.stringify(proc));
+    assert.throws(() => assertNotRunning(dist, dist, () => [proc]), /Close MdDoc before packing/);
+  }
 });

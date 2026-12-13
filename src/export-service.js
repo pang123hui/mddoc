@@ -1,0 +1,191 @@
+'use strict';
+
+const DEFAULT_EXPORT_TIMEOUT_MS = 60000;
+
+/**
+ * Creates the isolated document export service (DOCX, HTML, PDF, and PNG).
+ * PDF/PNG rendering runs inside a dedicated scriptless, non-persistent Electron session.
+ */
+function createExportService(deps) {
+  const {
+    session,
+    BrowserWindow,
+    dialog,
+    nativeImage,
+    fs,
+    path,
+    crypto,
+    atomicWrite,
+    imagePath,
+    isRawText,
+    secureSession,
+    getWin,
+    markdownToDocx = () => require('./export-docx').markdownToDocx,
+    timeoutMs = DEFAULT_EXPORT_TIMEOUT_MS,
+    setTimeout: setTimer = setTimeout,
+    clearTimeout: clearTimer = clearTimeout,
+    Response: ResponseClass = Response,
+  } = deps;
+
+  let exportSession;
+  const exportPages = new Map();
+
+  function getExportSession() {
+    if (exportSession) return exportSession;
+    const s = session.fromPartition('export', { cache: false });
+    secureSession(s);
+    s.webRequest.onBeforeRequest((details, callback) => {
+      const page = exportPages.get(details.url);
+      const isMainDoc = page && details.method === 'GET' && details.resourceType === 'mainFrame' && page.webContentsId === details.webContentsId;
+      const isEmbedded = details.url.startsWith('data:') && ['image', 'font'].includes(details.resourceType);
+      callback({ cancel: !isMainDoc && !isEmbedded });
+    });
+    s.protocol.handle('mddoc', request => {
+      const page = exportPages.get(request.url);
+      if (request.method !== 'GET' || !page) return new ResponseClass('Denied', { status: 403 });
+      return new ResponseClass(page.html, {
+        headers: {
+          'Content-Type': 'text/html; charset=utf-8',
+          'Content-Security-Policy': page.csp,
+          'X-Content-Type-Options': 'nosniff',
+          'Cache-Control': 'no-store',
+        },
+      });
+    });
+    exportSession = s;
+    return s;
+  }
+
+  async function exportDocument(kind, payload, doc) {
+    if (isRawText(doc.kind)) throw Error('TXT / C / H / JSON 文档不支持 Markdown 导出。');
+    if (!['pdf', 'html', 'png', 'docx'].includes(kind)) throw Error('不支持的导出格式。');
+    const win = getWin();
+    const r = await dialog.showSaveDialog(win, {
+      title: `导出 ${kind.toUpperCase()}`,
+      defaultPath: (doc.path ? doc.path.replace(/\.[^.]+$/, '') : '文档') + '.' + kind,
+      filters: [{ name: kind.toUpperCase(), extensions: [kind] }],
+      properties: ['showOverwriteConfirmation', 'createDirectory'],
+    });
+    if (r.canceled) return null;
+
+    if (kind === 'docx') {
+      const toDocx = markdownToDocx();
+      const bytes = await toDocx(doc.text, {
+        title: path.basename(r.filePath),
+        resolveImage: async src => {
+          try {
+            const file = imagePath(path.dirname(doc.path), src);
+            const data = await fs.promises.readFile(file);
+            const image = nativeImage.createFromBuffer(data);
+            return { data: image.toPNG(), ...image.getSize() };
+          } catch {
+            return null;
+          }
+        },
+      });
+      atomicWrite(r.filePath, bytes);
+      return r.filePath;
+    }
+
+    if (typeof payload?.html !== 'string' || payload.html.length > 80 * 1024 * 1024) {
+      throw Error('导出内容无效。');
+    }
+
+    // The HTML is sanitized in the renderer. A scriptless, isolated export window provides a second boundary.
+    const csp = "default-src 'none'; img-src data: mddoc:; style-src 'unsafe-inline' mddoc:; font-src data: mddoc:; script-src 'none'; base-uri 'none'; form-action 'none'";
+    const html = `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${csp}"><meta name="viewport" content="width=device-width"><title>MdDoc export</title><style>${payload.css || ''}</style></head><body><article class="vditor-reset">${payload.html}</article></body></html>`;
+    if (kind === 'html') {
+      atomicWrite(r.filePath, html);
+      return r.filePath;
+    }
+
+    const render = new BrowserWindow({
+      show: false,
+      width: 1040,
+      height: 900,
+      webPreferences: {
+        sandbox: true,
+        contextIsolation: true,
+        nodeIntegration: false,
+        session: getExportSession(),
+        webSecurity: true,
+      },
+    });
+
+    let settled = false;
+    let abortError = null;
+    let timeout;
+    let abort;
+    let exportURL = '';
+    const assertActive = () => {
+      if (settled) throw abortError || Error('导出已取消。');
+    };
+
+    try {
+      exportURL = 'mddoc://export/' + crypto.randomUUID();
+      const aborted = new Promise((_, reject) => {
+        abort = err => {
+          if (settled) return;
+          settled = true;
+          abortError = err;
+          reject(err);
+        };
+      });
+      aborted.catch(() => {});
+      timeout = setTimer(() => abort(Error('导出超时，已取消。请重试或拆分文档。')), timeoutMs);
+      render.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+      render.webContents.on('will-navigate', e => e.preventDefault());
+      render.webContents.on('render-process-gone', (_event, details) =>
+        abort(Error('导出渲染进程意外终止（' + (details?.reason || 'unknown') + '）。'))
+      );
+      exportPages.set(exportURL, { html, csp, webContentsId: render.webContents.id });
+
+      return await Promise.race([
+        (async () => {
+          await render.loadURL(exportURL);
+          assertActive();
+          await render.webContents.executeJavaScript(
+            'document.fonts.ready.then(()=>Promise.all(Array.from(document.images).map(i=>i.complete?Promise.resolve():new Promise(r=>{i.onload=r;i.onerror=r}))))'
+          );
+          assertActive();
+          if (kind === 'pdf') {
+            const bytes = await render.webContents.printToPDF({
+              printBackground: true,
+              pageSize: 'A4',
+              preferCSSPageSize: true,
+              margins: { top: 0.55, bottom: 0.55, left: 0.6, right: 0.6 },
+            });
+            assertActive();
+            atomicWrite(r.filePath, bytes);
+          } else {
+            const height = await render.webContents.executeJavaScript('Math.ceil(document.documentElement.scrollHeight)');
+            assertActive();
+            if (height > 16000) throw Error('文档过长，PNG 导出限制为 16000 像素。请改用 PDF。');
+            render.setContentSize(1040, Math.max(200, height));
+            await new Promise(res => setTimer(res, 300));
+            assertActive();
+            const img = await render.webContents.capturePage({
+              x: 0,
+              y: 0,
+              width: 1040,
+              height: Math.max(200, height),
+            });
+            assertActive();
+            atomicWrite(r.filePath, img.toPNG());
+          }
+          return r.filePath;
+        })(),
+        aborted,
+      ]);
+    } finally {
+      settled = true;
+      clearTimer(timeout);
+      if (exportURL) exportPages.delete(exportURL);
+      if (!render.isDestroyed()) render.destroy();
+    }
+  }
+
+  return { getExportSession, exportPages, exportDocument };
+}
+
+module.exports = { DEFAULT_EXPORT_TIMEOUT_MS, createExportService };

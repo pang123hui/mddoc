@@ -1,6 +1,6 @@
 'use strict';
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
-const {launch}=require('../../scripts/webview2-benchmark');
+const {launch}=require('../../scripts/archive/webview2-benchmark');
 async function main(){
  const root=path.resolve(__dirname,'../..'),out=path.join(root,'test-output/webview2','stage2-engine-'+Date.now());fs.mkdirSync(out,{recursive:true});
  const report={timestamp:new Date().toISOString(),nativeDialogsVerified:false,mode:'Debug + explicit synthetic-target override; engine/file integrity only',checks:[]};

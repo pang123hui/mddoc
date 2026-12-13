@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { main, parseArguments, activateStage, replaceRelease } = require('../scripts/pack');
+const { main, parseArguments, buildStage, activateStage, replaceRelease } = require('../scripts/pack');
 function root() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mddoc-stage-workflow-'));
   fs.writeFileSync(path.join(dir, 'package.json'), JSON.stringify({ version: '0.3.17', build: { directories: { output: 'dist' } } }));
@@ -16,6 +16,17 @@ test('CLI is explicit and rejects paths, force, ambiguous combinations', () => {
   assert.deepEqual(parseArguments(['--stage-only']), { mode: 'stage' });
   assert.deepEqual(parseArguments(['--activate', id]), { mode: 'activate', id });
   for (const args of [['--force'], ['--activate'], ['--activate', '../'+id], ['--activate', 'C:\\'+id], ['--stage-only','--activate',id]]) assert.throws(() => parseArguments(args), /Usage/);
+});
+test('stage build can use a local Electron distribution for offline builds', async () => {
+  const dir=root(), calls=[], previous=process.env.MDDOC_ELECTRON_DIST;
+  process.env.MDDOC_ELECTRON_DIST='C:/electron-dist';
+  try {
+    const identity={captureInputs:()=>[],stagePath:(r,id)=>path.join(r,'stage-'+id),createStageManifest:async()=>{}};
+    await buildStage(dir,{version:'0.3.17'},{identity,run:(_exe,args)=>{calls.push(args);}});
+    assert(calls.some(args=>args.includes('--config.electronDist=C:/electron-dist')));
+  } finally {
+    if(previous===undefined)delete process.env.MDDOC_ELECTRON_DIST;else process.env.MDDOC_ELECTRON_DIST=previous;
+  }
 });
 test('stage-only never invokes installed guard or activation even when installed app is running', async () => {
   const dir = root(), events = [];
@@ -67,7 +78,10 @@ test('rollback failure preserves all remaining evidence and reports uncertainty'
 function activationFixture() {
   const dir=root(), stage=path.join(dir,'test-output',id),runtime=path.join(stage,'runtime'),dist=path.join(dir,'dist'),zipName='MdDoc-0.3.17-Windows-x64.zip';
   fs.mkdirSync(path.join(runtime,'win-unpacked'),{recursive:true});fs.mkdirSync(path.join(dist,'win-unpacked','data'),{recursive:true});
+  fs.mkdirSync(path.join(runtime,'win-unpacked','locales'),{recursive:true});fs.mkdirSync(path.join(dist,'win-unpacked','locales'),{recursive:true});
   fs.writeFileSync(path.join(runtime,'win-unpacked','MdDoc.exe'),'new');fs.writeFileSync(path.join(runtime,zipName),'new zip');
+  fs.writeFileSync(path.join(runtime,'win-unpacked','locales','en-US.pak'),'new en');
+  fs.writeFileSync(path.join(dist,'win-unpacked','locales','en-US.pak'),'old en');fs.writeFileSync(path.join(dist,'win-unpacked','locales','fr.pak'),'old fr');fs.writeFileSync(path.join(dist,'win-unpacked','locales','notes.txt'),'user note');
   fs.writeFileSync(path.join(dist,'win-unpacked','MdDoc.exe'),'old');fs.writeFileSync(path.join(dist,'win-unpacked','data','draft'),'fresh');fs.writeFileSync(path.join(dist,'win-unpacked','extra.txt'),'extra');fs.writeFileSync(path.join(dist,'unrelated.txt'),'keep');
   let consumed=false;
   const identity={verifyStage:async()=>{assert.equal(consumed,false);return {stage,runtime,zipName,manifest:{}};},verifyArtifactDirectory(){},verifyArtifactFiles(){},markConsumed(){consumed=true;}};
@@ -80,9 +94,13 @@ test('synthetic activation clones pristine stage, preserves fresh profile/extras
   assert.equal(fs.readFileSync(path.join(f.dist,'win-unpacked','MdDoc.exe'),'utf8'),'new');
   assert.equal(fs.readFileSync(path.join(f.dist,'win-unpacked','data','draft'),'utf8'),'fresh');
   assert.equal(fs.readFileSync(path.join(f.dist,'win-unpacked','extra.txt'),'utf8'),'extra');
+  assert.equal(fs.readFileSync(path.join(f.dist,'win-unpacked','locales','en-US.pak'),'utf8'),'new en');
+  assert.equal(fs.existsSync(path.join(f.dist,'win-unpacked','locales','fr.pak')),false);
+  assert.equal(fs.readFileSync(path.join(f.dist,'win-unpacked','locales','notes.txt'),'utf8'),'user note');
   assert.equal(fs.readFileSync(path.join(f.dist,'unrelated.txt'),'utf8'),'keep');
   assert.equal(fs.existsSync(path.join(f.runtime,'win-unpacked','data')),false);
   assert.equal(fs.readFileSync(path.join(result.backup,'win-unpacked','MdDoc.exe'),'utf8'),'old');
+  assert.equal(fs.readFileSync(path.join(result.backup,'win-unpacked','locales','fr.pak'),'utf8'),'old fr');
 });
 test('activation refuses target-stage process and installed restart at each later guard',async()=>{
   for(const failAt of [2,3,4,5,6,7,8]) {

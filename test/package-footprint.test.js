@@ -26,9 +26,9 @@ test('owned runtime source does not reference removed browser entry points',()=>
  const sources=files(path.join(root,'src')).filter(f=>!relative(f).includes('/vendor/')&&/\.(?:js|html)$/.test(f)).map(f=>fs.readFileSync(f,'utf8')).join('\n');
  for(const fragment of ['vditor/dist/index.js','vditor/dist/method.js','docx/dist/index.umd.cjs','docx/dist/index.iife.js','docx/dist/index.mjs','jszip/dist/','pako/dist/','xml-js/dist/','node_modules/markdown-it/dist/markdown-it'])assert(!sources.includes(fragment),fragment);
 });
-test('packaging retains all Chromium locales and does not strip graphics or licenses',()=>{
- assert.equal(pkg.build.electronLanguages,undefined);
- for(const file of ['locales/en-US.pak','locales/zh-CN.pak','locales/fr.pak','dxcompiler.dll','vk_swiftshader.dll','d3dcompiler_47.dll','ffmpeg.dll','LICENSES.chromium.html'])assert(!excluded(file),file);
+test('packaging keeps the configured Chromium locales and does not strip graphics or licenses',()=>{
+ assert.deepEqual(pkg.build.electronLanguages,['zh-CN','en-US']);
+ for(const file of ['locales/en-US.pak','locales/zh-CN.pak','dxcompiler.dll','vk_swiftshader.dll','d3dcompiler_47.dll','ffmpeg.dll','LICENSES.chromium.html'])assert(!excluded(file),file);
 });
 
 test('license help keeps the lossless compressed archive rather than its duplicate JSON',()=>{

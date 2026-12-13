@@ -9,15 +9,19 @@ async function zipRuntime(runtime, name) {
   for(const item of stage.inventory(path.join(runtime,'win-unpacked'))) if(item.type==='file') zip.file(item.path,fs.readFileSync(path.join(runtime,'win-unpacked',item.path)));
   fs.writeFileSync(path.join(runtime,name),await zip.generateAsync({type:'nodebuffer'}));
 }
-async function fixture(t) {
+async function fixture(t, {electronLanguages}={}) {
   const root=fs.mkdtempSync(path.join(os.tmpdir(),'mddoc-stage-test-'));
   t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
   for(const name of stage.INPUTS)write(root,name,'fixture: '+name);
-  const pkg={name:'mddoc',version:'0.3.17',main:'src/main.js',author:'MdDoc contributors',license:'MIT',dependencies:{},build:{files:['src/**/*','package.json'],extraFiles:[]}};
+  const pkg={name:'mddoc',version:'0.3.17',main:'src/main.js',author:'pang hui',license:'MIT',dependencies:{},build:{files:['src/**/*','package.json'],extraFiles:[], ...(electronLanguages?{electronLanguages}:{})}};
   write(root,'package.json',JSON.stringify(pkg)); write(root,'src/main.js','module.exports = 1;'); write(root,'src/ui/vendor/asset.js','vendor asset');
   const exe=Buffer.alloc(64); exe.write('MZ'); write(root,'node_modules/electron/dist/electron.exe',exe); write(root,'node_modules/electron/dist/LICENSE','electron license'); write(root,'node_modules/electron/dist/version','45.2.3'); write(root,'node_modules/electron/dist/resources/default_app.asar','default app');
   const id='pack-'+randomUUID(), runtime=path.join(stage.stagePath(root,id),'runtime');
   write(runtime,'win-unpacked/MdDoc.exe',exe); write(runtime,'win-unpacked/LICENSE.electron.txt','electron license');
+  for(const locale of ['en-US','zh-CN','fr']) {
+    write(root,'node_modules/electron/dist/locales/'+locale+'.pak','locale '+locale);
+    if(!electronLanguages||electronLanguages.includes(locale))write(runtime,'win-unpacked/locales/'+locale+'.pak','locale '+locale);
+  }
   for(const name of ['README.md','CHANGELOG.md','LICENSE','THIRD-PARTY-NOTICES.txt'])write(runtime,'win-unpacked/'+name,fs.readFileSync(path.join(root,name)));
   const app=path.join(root,'fixture-app'); fs.cpSync(path.join(root,'src'),path.join(app,'src'),{recursive:true}); write(app,'package.json',JSON.stringify(pkg));
   fs.mkdirSync(path.join(runtime,'win-unpacked/resources'),{recursive:true});
@@ -89,6 +93,25 @@ test('ZIP mismatch and data entries are rejected',async t=>{
   await assert.rejects(stage.verifyArtifacts(f.root,f.runtime,pkg),/ZIP does not match/);
   zip.file('README.md',fs.readFileSync(path.join(f.root,'README.md'))); zip.file('data/private.json','private'); fs.writeFileSync(path.join(f.runtime,f.zipName),await zip.generateAsync({type:'nodebuffer'}));
   await assert.rejects(stage.verifyArtifacts(f.root,f.runtime,pkg),/data-containing/);
+});
+test('electron locale pruning mirrors the locked builder and keeps all when nothing matches',()=>{
+  const paths=['locales','locales/en-US.pak','locales/zh-CN.pak','locales/fr.pak','locales/en-GB.pak','dxcompiler.dll'];
+  assert.deepEqual(stage.keptElectronPayload(paths,['zh-CN','en-US']).sort(),['dxcompiler.dll','locales','locales/en-US.pak','locales/zh-CN.pak'].sort());
+  assert.deepEqual(stage.keptElectronPayload(paths,['en']).sort(),['dxcompiler.dll','locales','locales/en-US.pak','locales/en-GB.pak'].sort());
+  assert.deepEqual(stage.keptElectronPayload(paths,[]),paths);
+  assert.deepEqual(stage.keptElectronPayload(paths,['xx-YY']),paths);
+});
+test('configured electronLanguages are required in staged payload and unexpected locales fail',async t=>{
+  const f=await fixture(t,{electronLanguages:['zh-CN','en-US']});
+  assert(fs.existsSync(path.join(f.runtime,'win-unpacked/locales/zh-CN.pak')));
+  assert(!fs.existsSync(path.join(f.runtime,'win-unpacked/locales/fr.pak')));
+  await stage.verifyStage(f.root,f.id);
+  const pkg=JSON.parse(fs.readFileSync(path.join(f.root,'package.json')));
+  write(f.runtime,'win-unpacked/locales/fr.pak','locale fr');
+  await assert.rejects(stage.verifyArtifacts(f.root,f.runtime,pkg),/Unknown or missing runtime/);
+  fs.unlinkSync(path.join(f.runtime,'win-unpacked/locales/fr.pak'));
+  fs.unlinkSync(path.join(f.runtime,'win-unpacked/locales/zh-CN.pak'));
+  await assert.rejects(stage.verifyArtifacts(f.root,f.runtime,pkg),/Unknown or missing runtime/);
 });
 test('unknown runtime files and adjacent data are rejected',async t=>{
   const f=await fixture(t), pkg=JSON.parse(fs.readFileSync(path.join(f.root,'package.json')));

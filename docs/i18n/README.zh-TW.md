@@ -1,0 +1,90 @@
+# MdDoc 0.3.43
+
+> [简体中文](../../README.md) | [English](README.en.md) | **繁體中文** | [日本語](README.ja.md) | [한국어](README.ko.md)
+
+**安靜、離線、免安裝的 Windows x64 可攜式 Markdown 與工程文件工作台**（基於 Electron 45 與 Vditor 4）。
+單欄即時渲染、Markdown 原始碼模式與多分頁編排一體整合；所有內容留在本地，不依賴雲端、圖床或遠端 CDN。
+
+![MdDoc 淺色主介面：單欄即時渲染、左側大綱、Callout 提示框與緊湊表格](../assets/screenshots/editor-light.png)
+
+---
+
+## 介面與功能導覽
+
+### 1. 淺色工作台：單欄即時渲染與大綱導覽
+- **寫讀同頁**：支援標題、工作清單、程式碼區塊、引用、依內容採樣排版的緊湊表格，以及 `:::callout` 提示框（雙擊展開原始指令語法編輯）。
+- **直覺閱讀控制**：左側常駐即時標題大綱與最近開啟入口；頂部支援 **14–26 px 字級調整**與**寬幅 / 舒適閱讀寬度**切換，偏好自動記憶。
+- **逐行變更狀態條**：編輯區左側綠色細條表示與磁碟基準一致，修改或新增段落即時標紅，復原後回到綠色。
+
+### 2. 深色主題與工程圖表 / 數學公式
+![MdDoc 深色主題：本地 Mermaid 流程圖、KaTeX 公式、程式碼高亮與變更標記](../assets/screenshots/editor-dark.png)
+
+- **完全離線渲染**：內建 KaTeX（僅隨包打包 `.woff2` 字型）與按需載入的 Mermaid 流程圖，一般文件啟動時不預先載入圖表引擎。
+- **啟動即匹配底色**：支援淺色 / 深色主題一鍵切換，建立視窗時直接套用對應底色，降低深色模式啟動閃白。
+
+### 3. 原始碼視圖與容量安全的尋找取代
+![MdDoc 原始碼視圖：文件尋找醒目提示與安全取代](../assets/screenshots/source-search.png)
+
+- **一鍵切換原始碼（`Ctrl+/`）**：跨模式共用有上限的增量復原／重做歷史，未變動存檔保留原始 `BOM` 與 `LF`/`CRLF` 換行格式。
+- **大文件保護**：超過 40 萬字元預設以原始碼模式開啟，避免卡頓；尋找與取代（`Ctrl+F` / `Ctrl+Alt+F`）先檢查編碼、單檔及工作階段總量預算，超限即安全取消。
+
+### 4. 原文無損編輯：`.txt` / `.c` / `.h` / `.json`
+![MdDoc C 語言原文模式與唯讀語法著色預覽](../assets/screenshots/code-preview.png)
+
+- **原位元組通道**：原生開啟 `.txt`、`.c`、`.h`、`.json`，以有效 UTF-8 解碼並保留原有換行；混合換行或獨立 CR 自動唯讀保護。
+- **按需著色預覽與背景檢查**：`.c` / `.h` / `.json` 提供可隨時關閉釋放的唯讀「語法著色預覽」（僅以文字節點呈現，不執行程式碼）；`.json` 背景 Worker 提供 2 秒逾時上限的非阻斷語法檢查。
+
+---
+
+## 核心特性一覽
+
+| 面向 | 核心能力與實測邊界 |
+| :--- | :--- |
+| **寫作與排版** | 單欄即時渲染、原始碼切換、`[TOC]`、內容比例緊湊表格（與匯出共用規則）、`:::callout` 提示框、40 萬字元以上預設原始碼 |
+| **多分頁與復原** | 單編輯器核心最多 20 分頁（單檔上限 12 MiB，開啟總量上限 48 MiB）；支援拖曳開啟、Windows 二次啟動複用視窗、異常退出草稿復原 |
+| **本地圖片與監控** | 存檔後可貼上或拖入圖片（統一轉存 `檔名.assets` PNG，單圖上限 24 MiB）；「複製文件與圖片…」產生獨立可攜副本；外部修改自動重載或提示選擇 |
+| **多格式離線匯出** | **HTML**（盡力內嵌本地圖片與所需字型）、**PDF**、**PNG**（高度上限 16,000 px）與可編輯 **Word (`.docx`)**；*註：Word 匯出保留公式與 Mermaid 原文* |
+| **隱私與安全** | 渲染端沙箱、環境隔離並停用 Node 整合；Mermaid 嚴格模式與 DOMPurify 清理；拒絕路徑越界與符號連結，外網連結須確認後才交系統瀏覽器 |
+| **可攜效能** | 僅保留 `zh-CN` / `en-US` 語言資源（應用程式介面目前為簡體中文）；`0.3.40`–`0.3.43` 強化啟動預載、字型瘦身、離屏匯出保護與模組化架構 |
+
+---
+
+## 快速開始
+
+### 直接執行可攜版（無需 Node.js）
+1. 解壓 `MdDoc-0.3.43-Windows-x64.zip` 至具寫入權限的本地資料夾，並保留完整目錄結構。
+2. 雙擊 `MdDoc.exe`（或專案根目錄 `启动 MdDoc.cmd`）啟動。
+3. 使用者設定與未儲存草稿存於同層 `data/` 目錄（未加密），更新或搬移前請先備份；程式未經程式碼簽章，遇 SmartScreen 請核實來源。
+
+### 從原始碼本地建置（Windows x64）
+需 [Node.js 24 LTS x64](https://nodejs.org/)（最低 ≥ 22.12.0、npm ≥ 10）與 Git：
+
+```powershell
+git clone --depth 1 https://github.com/pang123hui/mddoc.git
+cd mddoc
+.\build-update.bat --no-pause
+```
+
+或分步執行：`npm ci --registry=https://registry.npmjs.org` → `npm run verify` → `npm run pack`。
+
+---
+
+## 常用快捷鍵
+
+| 快捷鍵 | 功能 | 快捷鍵 | 功能 |
+| :--- | :--- | :--- | :--- |
+| `Ctrl + N` | 新增文件 | `Ctrl + F` | 尋找原文 |
+| `Ctrl + O` | 開啟本地檔案 | `Ctrl + Alt + F` | 取代（原始碼模式） |
+| `Ctrl + S` | 儲存 | `Ctrl + Shift + P` | 命令面板 |
+| `Ctrl + Shift + S` | 另存新檔 | `Ctrl + /` | 切換即時渲染 / 原始碼 |
+| `Ctrl + P` | 匯出 PDF | `F8` | 專注模式 |
+| `Ctrl + Tab` / `Shift+Tab` | 切換分頁 | `Ctrl + Alt + O` | 快速切換已開啟分頁 |
+| `Ctrl + W` | 關閉目前分頁 | `Ctrl + 按一下` | 開啟工作區相對文件 / 報告 / 網頁 |
+
+---
+
+## 文件與授權
+
+- 版本紀錄：[CHANGELOG.md](../../CHANGELOG.md) ｜ 跨機交接：[HANDOFF.md](../../HANDOFF.md)
+- 效能實測：[PERFORMANCE.md](../../PERFORMANCE.md) ｜ 驗證報告：[VALIDATION.md](../../VALIDATION.md)
+- 原創程式與文件採用 **MIT License**（[LICENSE](../../LICENSE)），第三方元件授權見 [THIRD-PARTY-NOTICES.txt](../../THIRD-PARTY-NOTICES.txt)。
