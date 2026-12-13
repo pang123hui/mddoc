@@ -1,0 +1,44 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const { checkReleaseDocs } = require('../scripts/release-consistency-check');
+
+function fixture(t, version = '1.2.3') {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'mddoc-release-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  fs.writeFileSync(path.join(root, 'package.json'), JSON.stringify({ version }));
+  fs.writeFileSync(path.join(root, 'README.md'), '# MdDoc ' + version + '\n\n安装包 `MdDoc-' + version + '-Windows-x64.zip`。\n');
+  fs.writeFileSync(path.join(root, 'CHANGELOG.md'), '# MdDoc 升级记录\n\n## ' + version + ' · 2026-01-01（记录日期）\n\n- 修复：示例。\n');
+  return root;
+}
+
+test('release docs match the package version', t => {
+  assert.deepEqual(checkReleaseDocs(fixture(t)), []);
+  assert.deepEqual(checkReleaseDocs(path.resolve(__dirname, '..')), []);
+});
+
+test('a stale README title is rejected', t => {
+  const root = fixture(t);
+  fs.writeFileSync(path.join(root, 'README.md'), '# MdDoc 1.2.2\n\n安装包 `MdDoc-1.2.3-Windows-x64.zip`。\n');
+  assert.match(checkReleaseDocs(root).join('\n'), /README\.md 首行/);
+});
+
+test('a stale ZIP name is rejected', t => {
+  const root = fixture(t);
+  fs.writeFileSync(path.join(root, 'README.md'), '# MdDoc 1.2.3\n\n安装包 `MdDoc-1.2.2-Windows-x64.zip`。\n');
+  assert.match(checkReleaseDocs(root).join('\n'), /未引用当前安装包/);
+});
+
+test('a missing CHANGELOG version heading is rejected', t => {
+  const root = fixture(t);
+  fs.writeFileSync(path.join(root, 'CHANGELOG.md'), '# MdDoc 升级记录\n\n## 1.2.2 · 2026-01-01（记录日期）\n');
+  assert.match(checkReleaseDocs(root).join('\n'), /CHANGELOG\.md 缺少/);
+});
+
+test('an invalid package version is rejected', t => {
+  const root = fixture(t, '1.2');
+  assert.match(checkReleaseDocs(root).join('\n'), /不是有效版本号/);
+});

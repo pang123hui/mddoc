@@ -69,9 +69,10 @@ function paths(snapshot, previous, next) {
   if (snapshot.previous !== path.resolve(previous) || snapshot.next !== path.resolve(next)) throw new Error('Preservation snapshot belongs to different paths.');
   plainAncestors(previous); plainAncestors(next);
 }
-function capturePreservation(previous, next) {
+function capturePreservation(previous, next, { ignore } = {}) {
   previous = path.resolve(previous); next = path.resolve(next);
   if (previous === next || previous.startsWith(next + path.sep) || next.startsWith(previous + path.sep)) throw new Error('Preservation roots must be separate.');
+  const skip = typeof ignore === 'function' ? ignore : () => false;
   const original = inventory(previous, true), pristine = inventory(next);
   if (pristine[0]?.type !== 'directory' || (original.length && original[0].type !== 'directory')) throw new Error('Portable roots must be directories.');
   if (pristine.some(item => item.path.split('/')[0].toLowerCase() === 'data')) throw new Error('New build unexpectedly contains data.');
@@ -81,7 +82,7 @@ function capturePreservation(previous, next) {
     if (!item.path) continue;
     const target = targets.get(item.path.toLowerCase());
     if (target && target.type !== item.type) throw new Error('User-file/runtime type conflict.');
-    if (!target) preserved.push(item);
+    if (!target && !skip(item.path)) preserved.push(item);
   }
   // A second complete pass detects additions/deletions during initial capture.
   if (!same(original, inventory(previous, true)) || !same(pristine, inventory(next))) changed();

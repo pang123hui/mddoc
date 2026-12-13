@@ -20,7 +20,7 @@ let app;
  await app.evaluate(({Menu})=>Menu.getApplicationMenu().items[3].submenu.items[0].click());
  await page.waitForFunction(()=>document.querySelector('.mddoc-help-changelog').textContent.includes('Ctrl+Alt+F'));
  assert.match(await dialog.locator('.mddoc-help-changelog').innerText(),/40 万字符/);
- assert.equal(await dialog.locator('.mddoc-help-copyright').innerText(),'Copyright © MdDoc contributors');
+ assert.equal(await dialog.locator('.mddoc-help-copyright').innerText(),'Copyright © pang hui');
  const sourceTitles=fs.readFileSync(path.resolve('CHANGELOG.md'),'utf8').split(/\r?\n/).filter(line=>/^## /.test(line)).map(line=>line.slice(3));
  assert.deepEqual(await dialog.locator('.mddoc-release-version').allTextContents(),sourceTitles,'Every version and date matches local Markdown');
  assert(sourceTitles[0].startsWith(version+' · '));

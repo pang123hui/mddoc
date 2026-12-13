@@ -80,13 +80,45 @@ function run(command, args, cwd) {
   if (result.error) throw result.error;
   if (result.status !== 0) throw new Error(path.basename(command) + ' failed (' + result.status + ').');
 }
+function runCapture(command, args, cwd) {
+  const result = spawnSync(command, args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true });
+  if (result.error) throw result.error;
+  if (result.status !== 0) {
+    const detail = (result.stderr || result.stdout || '').trim();
+    throw new Error(path.basename(command) + ' failed (' + result.status + ')' + (detail ? ': ' + detail : '.'));
+  }
+  return result.stdout || '';
+}
 function quotePS(value) { return "'" + value.replace(/'/g, "''") + "'"; }
 function powershell(script, root) {
   run(path.join(process.env.SystemRoot, 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe'),
     ['-NoProfile', '-NonInteractive', '-Command', "$ErrorActionPreference='Stop'; " + script + '; exit 0'], root);
 }
-function assertNotRunning(dist, root) {
-  powershell(`$base=${quotePS(dist + path.sep)}; Get-Process -Name MdDoc -ErrorAction SilentlyContinue | ForEach-Object { if (!$_.Path -or $_.Path.StartsWith($base,[StringComparison]::OrdinalIgnoreCase)) { throw 'Close MdDoc before packing; the existing release has not been replaced.' } }`, root);
+function isTerminatedGhostProcess(proc) {
+  return !!proc && proc.threads === 0 && proc.handles === 0 && !proc.path;
+}
+function findBlockingProcesses(processes, dist) {
+  const resolved = path.resolve(dist);
+  const base = (resolved.endsWith(path.sep) ? resolved : resolved + path.sep).toLowerCase();
+  return processes.filter(proc => {
+    if (isTerminatedGhostProcess(proc)) return false;
+    if (typeof proc?.path !== 'string' || !proc.path) return true;
+    const candidate = path.resolve(proc.path).toLowerCase();
+    return candidate === resolved.toLowerCase() || candidate.startsWith(base);
+  });
+}
+function listMdDocProcesses(root) {
+  const ps = path.join(process.env.SystemRoot, 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
+  const script = "$ErrorActionPreference='Stop'; $items=@(Get-Process -Name MdDoc -ErrorAction SilentlyContinue | ForEach-Object { $p=$null; $t=$null; $h=$null; try { $p=$_.Path } catch {}; try { if ($null -ne $_.Threads) { $t=[int]$_.Threads.Count } } catch {}; try { if ($null -ne $_.HandleCount) { $h=[int]$_.HandleCount } } catch {}; [PSCustomObject]@{ id=[int]$_.Id; path=$p; threads=$t; handles=$h } }); ConvertTo-Json -InputObject $items -Compress; exit 0";
+  const stdout = runCapture(ps, ['-NoProfile', '-NonInteractive', '-Command', script], root).trim();
+  if (!stdout) return [];
+  const parsed = JSON.parse(stdout);
+  return Array.isArray(parsed) ? parsed : [parsed];
+}
+function assertNotRunning(dist, root, listProcesses = listMdDocProcesses) {
+  if (findBlockingProcesses(listProcesses(root), dist).length > 0) {
+    throw new Error('Close MdDoc before packing; the existing release has not been replaced.');
+  }
 }
 function recycle(targets, base, root) {
   for (const target of targets) {
@@ -136,8 +168,11 @@ async function buildStage(root, pkg, deps = {}) {
   const id = 'pack-' + randomUUID(), stage = identity.stagePath(root, id);
   const runtime = path.join(stage, 'runtime');
   fs.mkdirSync(runtime, { recursive: true });
+  // Optional offline fallback: a local unpacked Electron distribution of the locked version.
+  const electronDist = process.env.MDDOC_ELECTRON_DIST;
+  const electronArgs = electronDist ? ['--config.electronDist=' + electronDist] : [];
   execute(process.execPath, [require.resolve('electron-builder/out/cli/cli.js'), '--win', 'dir', 'zip', '--x64', '--publish', 'never',
-    '--config.directories.output=' + runtime], root);
+    '--config.directories.output=' + runtime, ...electronArgs], root);
   await identity.createStageManifest(root, id, before);
   return id;
 }
@@ -161,7 +196,11 @@ async function activateStage(root, id, deps = {}) {
   const previous = releaseEntries(dist);
   for (const name of previous) assertNoLinks(path.join(dist, name));
   const oldRuntime = path.join(dist, 'win-unpacked'), newRuntime = path.join(staging, 'win-unpacked');
-  const snapshot = preservation.capturePreservation(oldRuntime, newRuntime);
+  // Locale paks removed by electronLanguages are runtime payload, not user extras.
+  const localeDirectory = path.join(newRuntime, 'locales');
+  const localeFiles = fs.existsSync(localeDirectory) ? fs.readdirSync(localeDirectory).filter(name => /\.pak$/i.test(name)) : [];
+  const ignore = localeFiles.length ? relative => /^locales\/[^/]+\.pak$/i.test(relative) : undefined;
+  const snapshot = preservation.capturePreservation(oldRuntime, newRuntime, { ignore });
   preservation.copyPreservation(snapshot, oldRuntime, newRuntime);
   await identity.verifyStage(root, id);
   guard(dist, root); guard(candidate.stage, root);
@@ -224,7 +263,7 @@ async function main(args = process.argv.slice(2), deps = {}) {
     throw error;
   } finally { releaseBuildLock(lock, failure); }
 }
-module.exports = { releaseEntries, stagingEntries, copyPortableData, copyPortableExtras, replaceRelease, assertPlainAncestors, assertNotRunning, parseArguments, buildStage, activateStage, main };
+module.exports = { releaseEntries, stagingEntries, copyPortableData, copyPortableExtras, replaceRelease, assertPlainAncestors, findBlockingProcesses, assertNotRunning, parseArguments, buildStage, activateStage, main };
 if (require.main === module) {
   main().catch(error => { console.error(error.message); process.exitCode = 1; });
 }

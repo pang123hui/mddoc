@@ -32,16 +32,15 @@ test('rejected replacement reports Chinese text and does not claim success', asy
 });
 
 test('missing callout export stylesheet reports a Chinese error', async () => {
-  const source = read('renderer.js');
-  const start = source.indexOf('async function cssForExport()');
-  const end = source.indexOf('async function prepareExport()', start);
-  assert(start >= 0 && end > start);
-  const context = { exportCSS: null, CDN: 'local-vendor', fetch: async url => ({
-    ok: !url.endsWith('/callout.css'), text: async () => ''
-  }) };
-  vm.createContext(context);
-  vm.runInContext(source.slice(start, end), context);
-  await assert.rejects(context.cssForExport(), { message: '提示块导出样式无法读取，请检查应用文件是否完整。' });
+  const { create } = require('../src/ui/export-pipeline');
+  const pipeline = create({
+    cdn: 'local-vendor',
+    fetch: async url => ({
+      ok: !url.endsWith('/callout.css'),
+      text: async () => '',
+    }),
+  });
+  await assert.rejects(pipeline.cssForExport(), { message: '提示块导出样式无法读取，请检查应用文件是否完整。' });
 });
 
 for (const scenario of ['missing', 'order']) {

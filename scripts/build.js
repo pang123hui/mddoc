@@ -2,12 +2,33 @@
 const fs=require('node:fs'),path=require('node:path');
 const root=path.resolve(__dirname,'..');
 const vendor=path.join(root,'src','ui','vendor');fs.mkdirSync(vendor,{recursive:true});
-fs.cpSync(path.join(root,'node_modules','vditor','dist'),path.join(vendor,'vditor','dist'),{recursive:true});
+const vditorDistSrc=path.join(root,'node_modules','vditor','dist');
+const vditorVendorRoot=path.join(vendor,'vditor');
+const vditorDistDst=path.join(vditorVendorRoot,'dist');
+fs.rmSync(vditorVendorRoot,{recursive:true,force:true});
+function keepVditorAsset(src){
+ const rel=path.relative(vditorDistSrc,src).split(path.sep).join('/');
+ if(!rel)return true;
+ if(rel==='ts'||rel.startsWith('ts/')||rel==='types'||rel.startsWith('types/')||rel.endsWith('.d.ts'))return false;
+ if(rel==='index.js'||rel==='method.js')return false;
+ if(rel==='js/mathjax'||rel.startsWith('js/mathjax/'))return false;
+ if(rel==='js/icons/material.js')return false;
+ if(rel.startsWith('js/i18n/')&&rel!=='js/i18n/zh_CN.js')return false;
+ if(rel.startsWith('js/highlight.js/styles/')&&rel!=='js/highlight.js/styles/github.min.css'&&rel!=='js/highlight.js/styles/github-dark.min.css')return false;
+ if(rel.startsWith('js/katex/fonts/')&&(rel.endsWith('.ttf')||rel.endsWith('.woff')))return false;
+ return true;
+}
+fs.cpSync(vditorDistSrc,vditorDistDst,{recursive:true,filter:keepVditorAsset});
+const katexCssFile=path.join(vditorDistDst,'js','katex','katex.min.css');
+if(fs.existsSync(katexCssFile)){
+ const katexCss=fs.readFileSync(katexCssFile,'utf8').replace(/,url\(([^)]+\.(?:woff|ttf))\) format\("(?:woff|truetype)"\)/g,'');
+ fs.writeFileSync(katexCssFile,katexCss,'utf8');
+}
 // Apply checksum-guarded loader/traversal adapters; upstream files stay untouched.
 const {patchVditorMermaidPolicy}=require('./vditor-mermaid-policy-patch');
-fs.writeFileSync(path.join(vendor,'vditor','dist','index.min.js'),patchVditorMermaidPolicy(fs.readFileSync(path.join(root,'node_modules','vditor','dist','index.min.js'))));
+fs.writeFileSync(path.join(vditorDistDst,'index.min.js'),patchVditorMermaidPolicy(fs.readFileSync(path.join(vditorDistSrc,'index.min.js'))));
 const {patchLute}=require('./lute-performance-patch');
-fs.writeFileSync(path.join(vendor,'vditor','dist','js','lute','lute.min.js'),patchLute(fs.readFileSync(path.join(root,'node_modules','vditor','dist','js','lute','lute.min.js'))));
+fs.writeFileSync(path.join(vditorDistDst,'js','lute','lute.min.js'),patchLute(fs.readFileSync(path.join(vditorDistSrc,'js','lute','lute.min.js'))));
 fs.copyFileSync(path.join(root,'node_modules','dompurify','dist','purify.min.js'),path.join(vendor,'purify.min.js'));
 fs.copyFileSync(path.join(root,'node_modules','markdown-it','dist','markdown-it.min.js'),path.join(vendor,'markdown-it.min.js'));
 console.log('Offline editor assets prepared.');

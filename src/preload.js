@@ -41,7 +41,7 @@ contextBridge.exposeInMainWorld('desktop', Object.freeze({
   onExternalChange:callback=>{const listener=(_event,state)=>callback(state);ipcRenderer.on('mddoc:external-change',listener);return()=>ipcRenderer.removeListener('mddoc:external-change',listener);},
   onDocumentDrop:callback=>{documentDropListener=callback;return()=>{if(documentDropListener===callback)documentDropListener=undefined;};},
   openDropped:token=>{const drop=forgetDrop(token);if(!drop||drop.expires<Date.now())return Promise.reject(Error('拖入文件已失效，请重新拖入。'));return ipcRenderer.invoke('mddoc:open-dropped',drop.paths);},
-  preflightEdit:invoke('preflight-edit'), activate:invoke('activate'), closeDocument:invoke('close-document'), closeReady:invoke('close-ready'), bootstrap:invoke('bootstrap'), refreshPreferences:invoke('refresh-preferences'), open:invoke('open'), newDocument:invoke('new'), save:invoke('save'), change:invoke('change'),
+  preflightEdit:invoke('preflight-edit'), activate:invoke('activate'), closeDocument:invoke('close-document'), closeReady:invoke('close-ready'), closeCancel:invoke('close-cancel'), rendererReady:invoke('renderer-ready'), bootstrap:invoke('bootstrap'), refreshPreferences:invoke('refresh-preferences'), open:invoke('open'), newDocument:invoke('new'), save:invoke('save'), change:invoke('change'),
   hasPendingLaunch:()=>ipcRenderer.invoke('mddoc:has-pending-launch'),
   openLaunch:()=>ipcRenderer.invoke('mddoc:open-launch'),
   copyDocument:invoke('copy-document'), importImages:invoke('import-images'), chooseImages:invoke('choose-images'), exportFile:invoke('export'),

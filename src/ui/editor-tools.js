@@ -1,10 +1,11 @@
 /* Source offsets are UTF-16, matching textarea selection and JavaScript strings. */
 (function(root,factory){if(typeof module==='object'&&module.exports)module.exports=factory(require('markdown-it'));else root.MdDocEditorTools=factory(root.markdownit);})(typeof window==='object'?window:globalThis,function(MarkdownIt){
  'use strict';
- const parser=new MarkdownIt({html:false,linkify:false,typographer:false});
+ let parser;
+ const getParser=()=>parser||(parser=new MarkdownIt({html:false,linkify:false,typographer:false}));
  function headings(text){
   const lines=text.split('\n'),offsets=[0];for(const line of lines)offsets.push(offsets[offsets.length-1]+line.length+1);
-  const tokens=parser.parse(text,{}),result=[];
+  const tokens=getParser().parse(text,{}),result=[];
   for(let i=0;i<tokens.length;i++){const token=tokens[i];if(token.type!=='heading_open'||!token.map)continue;const inline=tokens[i+1];
    const label=(inline.children||[]).map(t=>t.type==='softbreak'||t.type==='hardbreak'?' ':['text','code_inline','image','html_inline'].includes(t.type)?t.content:'').join('');
    result.push({level:Number(token.tag.slice(1)),text:label||inline.content,start:offsets[token.map[0]],end:Math.min(text.length,offsets[token.map[1]]-1),line:token.map[0]+1});
@@ -17,7 +18,7 @@
   const point=end>start?end-1:Math.min(start,Math.max(0,text.length-1)),lines=text.split('\n'),offsets=[0];
   for(const line of lines)offsets.push(offsets[offsets.length-1]+line.length+1);
   let line=0;while(line+1<lines.length&&offsets[line+1]<=point)line++;
-  const token=parser.parse(text,{}).find(token=>token.level===0&&token.map&&token.map[0]<=line&&line<token.map[1]);
+  const token=getParser().parse(text,{}).find(token=>token.level===0&&token.map&&token.map[0]<=line&&line<token.map[1]);
   let at=token?Math.min(text.length,offsets[token.map[1]]):offsets[line];
   // An unterminated EOF fence would swallow a following Mermaid block. Put the
   // diagram before it instead of silently adding a closing fence to user text.

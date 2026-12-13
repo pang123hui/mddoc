@@ -15,20 +15,41 @@
     const doc = options.document || document;
     const prefix = 'mddoc-command-' + (++serial);
     let commands = options.commands || [], visible = [], selected = 0, previous = null, selection = null, ranges = [], destroyed = false;
-    const dialog = doc.createElement('dialog');
-    dialog.className = 'command-palette';
-    dialog.setAttribute('aria-labelledby', prefix + '-title');
-    dialog.setAttribute('aria-modal', 'true');
-    const header = doc.createElement('div'); header.className = 'command-palette-header';
-    const title = doc.createElement('h2'); title.id = prefix + '-title'; title.textContent = '命令面板';
-    const closeButton = doc.createElement('button'); closeButton.type = 'button'; closeButton.textContent = '关闭'; closeButton.setAttribute('aria-label', '关闭命令面板');
-    header.append(title, closeButton);
-    const input = doc.createElement('input'); input.type = 'text'; input.className = 'command-palette-query'; input.placeholder = '搜索命令…';
-    input.setAttribute('aria-label', '搜索命令'); input.setAttribute('role', 'combobox'); input.setAttribute('aria-autocomplete', 'list'); input.setAttribute('aria-expanded', 'true'); input.setAttribute('aria-controls', prefix + '-list'); input.autocomplete = 'off'; input.spellcheck = false;
-    const list = doc.createElement('div'); list.id = prefix + '-list'; list.className = 'command-palette-list'; list.setAttribute('role', 'listbox'); list.setAttribute('aria-label', '可用命令');
-    const status = doc.createElement('p'); status.className = 'command-palette-status'; status.setAttribute('role', 'status');
-    const help = doc.createElement('p'); help.className = 'command-palette-help'; help.textContent = '↑ ↓ 选择 · Enter 执行 · Esc 关闭';
-    dialog.append(header, input, list, status, help); doc.body.append(dialog);
+    let dialog = null, input, list, status;
+    function ensureDialog() {
+      if (dialog) return;
+      dialog = doc.createElement('dialog');
+      dialog.className = 'command-palette';
+      dialog.setAttribute('aria-labelledby', prefix + '-title');
+      dialog.setAttribute('aria-modal', 'true');
+      const header = doc.createElement('div'); header.className = 'command-palette-header';
+      const title = doc.createElement('h2'); title.id = prefix + '-title'; title.textContent = '命令面板';
+      const closeButton = doc.createElement('button'); closeButton.type = 'button'; closeButton.textContent = '关闭'; closeButton.setAttribute('aria-label', '关闭命令面板');
+      header.append(title, closeButton);
+      input = doc.createElement('input'); input.type = 'text'; input.className = 'command-palette-query'; input.placeholder = '搜索命令…';
+      input.setAttribute('aria-label', '搜索命令'); input.setAttribute('role', 'combobox'); input.setAttribute('aria-autocomplete', 'list'); input.setAttribute('aria-expanded', 'true'); input.setAttribute('aria-controls', prefix + '-list'); input.autocomplete = 'off'; input.spellcheck = false;
+      list = doc.createElement('div'); list.id = prefix + '-list'; list.className = 'command-palette-list'; list.setAttribute('role', 'listbox'); list.setAttribute('aria-label', '可用命令');
+      status = doc.createElement('p'); status.className = 'command-palette-status'; status.setAttribute('role', 'status');
+      const help = doc.createElement('p'); help.className = 'command-palette-help'; help.textContent = '↑ ↓ 选择 · Enter 执行 · Esc 关闭';
+      dialog.append(header, input, list, status, help); doc.body.append(dialog);
+      input.addEventListener('input', render);
+      dialog.addEventListener('keydown', event => {
+        if (event.isComposing || event.keyCode === 229) return;
+        if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); close(); }
+        else if (event.target === input && ['ArrowDown', 'ArrowUp', 'Enter'].includes(event.key)) {
+          event.preventDefault(); event.stopPropagation();
+          if (event.key === 'Enter') execute(selected);
+          else if (visible.length) { selected = (selected + (event.key === 'ArrowDown' ? 1 : -1) + visible.length) % visible.length; highlight(); }
+        }
+      });
+      closeButton.addEventListener('click', close);
+      dialog.addEventListener('cancel', event => { event.preventDefault(); close(); });
+      dialog.addEventListener('click', event => {
+        if (event.target !== dialog) return;
+        const rect = dialog.getBoundingClientRect();
+        if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) close();
+      });
+    }
     function enabled(command) { return typeof command.enabled === 'function' ? command.enabled() : command.enabled !== false; }
     function highlight() {
       Array.from(list.children).forEach((row, index) => row.setAttribute('aria-selected', String(index === selected)));
@@ -61,7 +82,7 @@
       previous = null; selection = null; ranges = [];
     }
     function close() {
-      if (!dialog.open) return;
+      if (!dialog?.open) return;
       dialog.close(); restoreFocus();
     }
     function reportError(error) {
@@ -76,6 +97,7 @@
     }
     function open() {
       if (destroyed) return;
+      ensureDialog();
       if (dialog.open) { input.focus(); return; }
       previous = doc.activeElement;
       selection = previous && typeof previous.selectionStart === 'number' ? [previous.selectionStart, previous.selectionEnd, previous.selectionDirection] : null;
@@ -83,27 +105,10 @@
       for (let i = 0; current && i < current.rangeCount; i++) ranges.push(current.getRangeAt(i).cloneRange());
       input.value = ''; render(); dialog.showModal(); input.focus();
     }
-    input.addEventListener('input', render);
-    dialog.addEventListener('keydown', event => {
-      if (event.isComposing || event.keyCode === 229) return;
-      if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); close(); }
-      else if (event.target === input && ['ArrowDown', 'ArrowUp', 'Enter'].includes(event.key)) {
-        event.preventDefault(); event.stopPropagation();
-        if (event.key === 'Enter') execute(selected);
-        else if (visible.length) { selected = (selected + (event.key === 'ArrowDown' ? 1 : -1) + visible.length) % visible.length; highlight(); }
-      }
-    });
-    closeButton.addEventListener('click', close);
-    dialog.addEventListener('cancel', event => { event.preventDefault(); close(); });
-    dialog.addEventListener('click', event => {
-      if (event.target !== dialog) return;
-      const rect = dialog.getBoundingClientRect();
-      if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) close();
-    });
     return {
-      open, close, isOpen: () => dialog.open,
-      setCommands(next) { commands = next; if (dialog.open) render(); },
-      destroy() { close(); dialog.remove(); destroyed = true; }
+      open, close, isOpen: () => !!dialog?.open,
+      setCommands(next) { commands = next; if (dialog?.open) render(); },
+      destroy() { close(); dialog?.remove(); dialog = null; destroyed = true; }
     };
   }
   return {create, filterCommands};
