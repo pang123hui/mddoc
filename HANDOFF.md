@@ -9,6 +9,17 @@
 - 本机需 Windows x64、官方 Node.js ≥ 22.12.0（推荐 24 LTS）与 npm ≥ 10，双击根目录 `build-update.bat` 或按顺序运行 `npm ci` → `npm run verify` → `npm run pack` 完成构建与安全替换（已构建好的便携包运行无需 Node.js）。
 - 打包自动保留现有 `data` 与不冲突的额外文件，旧构建送入回收站，检测到运行中的 `MdDoc.exe` 会停止替换；历史 `scripts/portable-manifest.json` 与 `verify-portable.ps1` 仅对应 `0.3.10`，不用于新版验收。
 
+## 2026-12-14 恢复草稿异步写盘与退出兜底（源码 0.3.45，记录日期 UTC+08:00）
+
+- **改造内容**：
+  - [src/file-utils.js](src/file-utils.js)：新增并导出 `atomicWriteAsync(file, bytes, { shouldAbort })`，支持基于 `fs.promises` 的异步临时文件写入、原子重命名与中止后临时文件清理。
+  - [src/close-controller.js](src/close-controller.js) 与 [src/main.js](src/main.js)：`recordRecovery()` 防抖到期后改为通过 `runRecoveryAsync()` 执行串行异步写盘（合并在途并发请求并以 `recoveryEpoch` / `closing` 守卫防止旧快照覆盖）；`completeClose()` 在清理 `recovery.json` 前先调用 `abortPendingRecovery()` 并等待 `waitRecoveryIdle()` 落定，避免关闭清理后在途异步写入回魂；`will-quit` 在非干净退出且存在未落盘/待重试脏草稿时同步调用 `writeRecovery()` 兜底。
+  - 测试与文档：补充 [test/file-utils.test.js](test/file-utils.test.js)、[test/close-recovery-failure.test.js](test/close-recovery-failure.test.js) 与 [test/close-exit-resilience.test.js](test/close-exit-resilience.test.js)（共新增 4 项单测），同步更新 `package.json`、`package-lock.json`、`README.md` 与 `CHANGELOG.md` 至 `0.3.45`。
+- **验证与 `dist` 激活结果（已更新正式 `dist`）**：
+  - 源码门禁：`npm run test:release` 通过（`0.3.45`）；`npm run verify` 5/5 全通过（单元测试 `579/579`、`test:integration` `17/17`、`test:performance-budget` `12/12`）；`npm run test:tabs-undo`（`25/25`）、`test/close-recovery-failure.electron.js`、`test/close-partial-save.electron.js` 与 `test/exit-processes.electron.js`（`2/2`）全通过。
+  - 候选包 `pack-54970e43-80da-4b69-9b08-1d995cb5180c` 通过 `exit-processes.electron.js`（`2/2`，`remaining: []`）、`test:integration`（`17/17`）与 `test/close-recovery-failure.electron.js`；已执行 `--activate` 更新正式 `dist/`（由 `0.3.44` 升至 `0.3.45`）：ZIP `146,660,700` B，`app.asar` `18,592,661` B，`MdDoc.exe` `249,836,032` B，`win-unpacked` 含 `data` 合计 `353,765,856` B（候选纯运行时 `342,675,177` B），`locales` `2` 个（`en-US.pak`、`zh-CN.pak`），原有 `data` `75` 个文件逐文件 SHA-256 100% 一致（`DATA_MISMATCH=0`）。
+  - 最终已安装 `dist\win-unpacked\MdDoc.exe` 隔离回归：`exit-processes.electron.js`（`2/2`，退出码 `0`，无活子进程残留）、`test:integration`（`17/17`，导出 HTML `512,673` B、PDF `106,209` B、PNG `40,243` B、DOCX `9,508` B）与 `test/close-recovery-failure.electron.js` 全通过。
+
 ## 2026-12-14 侧边栏调宽、顶部折叠与监听/构建加固（源码 0.3.44，记录日期 UTC+08:00）
 
 - **改造内容**：

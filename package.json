@@ -1,6 +1,6 @@
 {
   "name": "mddoc",
-  "version": "0.3.44",
+  "version": "0.3.45",
   "description": "Offline portable Markdown studio for Windows",
   "main": "src/main.js",
   "author": "pang hui",
