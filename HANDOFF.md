@@ -9,6 +9,18 @@
 - 本机需 Windows x64、官方 Node.js ≥ 22.12.0（推荐 24 LTS）与 npm ≥ 10，双击根目录 `build-update.bat` 或按顺序运行 `npm ci` → `npm run verify` → `npm run pack` 完成构建与安全替换（已构建好的便携包运行无需 Node.js）。
 - 打包自动保留现有 `data` 与不冲突的额外文件，旧构建送入回收站，检测到运行中的 `MdDoc.exe` 会停止替换；历史 `scripts/portable-manifest.json` 与 `verify-portable.ps1` 仅对应 `0.3.10`，不用于新版验收。
 
+## 2026-12-14 多语言 README 同步、高频桌面交互与双远端工程收尾（源码 0.3.46，记录日期 UTC+08:00）
+
+- **改造内容**：
+  - [docs/i18n/](docs/i18n/)、[scripts/release-consistency-check.js](scripts/release-consistency-check.js) 与 [test/release-consistency.test.js](test/release-consistency.test.js)：将 `README.en.md`、`README.zh-TW.md`、`README.ja.md`、`README.ko.md` 同步升级至 `0.3.46` 并补齐 `0.3.44`–`0.3.46` 功能与快捷键；扩展 `test:release` 自动核验 `docs/i18n/README.*.md` 首行版本和当前 ZIP 包名；在 `package.json` 注册 `test:chrome-layout`。
+  - [src/main.js](src/main.js)、[src/preload.js](src/preload.js)、[src/ui/index.html](src/ui/index.html)、[src/ui/style.css](src/ui/style.css) 与 [src/ui/renderer.js](src/ui/renderer.js)：持久化 `sidebarHidden` 并为“显示/隐藏侧边栏”和“折叠/展开顶部栏”绑定快捷键（`CmdOrCtrl+Alt+B` / `CmdOrCtrl+Alt+H`）；支持标签鼠标中键关闭、溢出时滚轮横向滚动与“关闭其他标签”（`close-other-documents`）；最近打开扩展至全部 10 条滚动展示、新增 `#clear-recent`（`clear-recent`）一键清空，点击已删除的最近文件时提示并自动从 `preferences.recent` 移除。
+  - [.github/workflows/ci.yml](.github/workflows/ci.yml)、[scripts/sync-github.js](scripts/sync-github.js) 与 [test/sync-github.test.js](test/sync-github.test.js)：新增 GitHub Actions Windows 验证工作流（`test:release`、`build`、`test:ci`）；新增双远端同步脚本与单测，在执行公开 `commit-tree` 同步前审计被跟踪目录边界、50 MiB 文件上限及新增差异敏感特征。
+  - 测试与文档：扩展 [test/chrome-layout.electron.js](test/chrome-layout.electron.js) 覆盖快捷键注册、`sidebarHidden` 重启持久化、中键关闭/滚轮横向滚动/关闭其他标签及失效最近记录移除与清空，同步更新 `package.json`、`package-lock.json`、`README.md` 与 `CHANGELOG.md` 至 `0.3.46`。
+- **验证与 `dist` 激活结果（已更新正式 `dist`）**：
+  - 源码门禁：`npm run test:release` 通过（`0.3.46`）；`npm run verify` 5/5 全通过（单元测试 `583/583`、`test:integration` `17/17`、`test:performance-budget` `12/12`）；`npm run test:chrome-layout`、`npm run test:tabs-undo`（`25/25`）、`npm run test:document-bar`、`npm run test:unified-toolbar`（`9/9`）、`npm run test:layout`、`npm run test:palette`、`node test/exit-processes.electron.js`（`2/2`）与 `test/sync-github.test.js`（`3/3`，工作区差异隐私自检 0 命中）全通过。
+  - 候选包 `pack-3d25d599-c462-4b94-a820-73d25ca6d9ad` 通过 `exit-processes.electron.js`（`2/2`，`remaining: []`）、`test:integration`（`17/17`）与 `test:chrome-layout`；已执行 `--activate` 更新正式 `dist/`（由 `0.3.45` 升至 `0.3.46`）：ZIP `146,662,201` B（SHA-256 `58a31bd288a1f2783240f46c66b8fa5754aac1316ce92cb97ea8155988f06ffd`），`app.asar` `18,597,069` B，`MdDoc.exe` `249,836,032` B，`win-unpacked` 含 `data` 合计 `353,771,506` B，`locales` `2` 个（`en-US.pak`、`zh-CN.pak`），原有 `data` `75` 个文件逐文件 SHA-256 100% 一致（`DATA_MISMATCH=0`）。
+  - 最终已安装 `dist\win-unpacked\MdDoc.exe` 隔离回归：`exit-processes.electron.js`（`2/2`，退出码 `0`，无活子进程残留）、`test:integration`（`17/17`，导出 HTML `512,673` B / PDF `106,209` B / PNG `40,243` B / DOCX `9,509` B 文件头核验有效）与 `test:chrome-layout` 全通过；工作区改动保留未提交、未推送。
+
 ## 2026-12-14 恢复草稿异步写盘与退出兜底（源码 0.3.45，记录日期 UTC+08:00）
 
 - **改造内容**：

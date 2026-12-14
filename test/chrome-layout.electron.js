@@ -9,16 +9,34 @@ const out = path.join(root, 'test-output', 'chrome-layout-' + Date.now());
 fs.mkdirSync(out, { recursive: true });
 const data = path.join(out, 'data');
 
-async function launch() {
+async function launch(extraArgs = [path.join(root, 'src', 'welcome.md')]) {
   const args = process.env.MDDOC_EXECUTABLE
-    ? [path.join(root, 'src', 'welcome.md')]
-    : [root, path.join(root, 'src', 'welcome.md')];
+    ? extraArgs
+    : [root, ...extraArgs];
   return electron.launch({
     ...(process.env.MDDOC_EXECUTABLE ? { executablePath: process.env.MDDOC_EXECUTABLE } : {}),
     args,
     env: { ...process.env, MDDOC_TEST_DATA: data, MDDOC_TEST_HIDDEN: '1' },
     timeout: 60000,
   });
+}
+
+async function menuItemByLabel(app, label) {
+  await app.evaluate(({ Menu, BrowserWindow }, targetLabel) => {
+    const scan = items => {
+      for (const item of items) {
+        if (item.label === targetLabel) return item;
+        if (item.submenu) {
+          const hit = scan(item.submenu.items);
+          if (hit) return hit;
+        }
+      }
+      return null;
+    };
+    const found = scan(Menu.getApplicationMenu().items);
+    if (!found) throw new Error('Menu item not found: ' + targetLabel);
+    found.click(found, BrowserWindow.getAllWindows()[0]);
+  }, label);
 }
 
 async function dragResizer(page, dx) {
@@ -54,12 +72,24 @@ async function metrics(page) {
 
 (async () => {
   const report = {};
+  const recentA = path.join(out, 'recent-a.md');
+  const recentB = path.join(out, 'recent-b.md');
+  fs.writeFileSync(recentA, '# Recent A\n\nFirst recent doc.\n');
+  fs.writeFileSync(recentB, '# Recent B\n\nSecond recent doc.\n');
+
   let app = await launch();
   try {
     const page = await app.firstWindow();
     await page.waitForFunction(() => window.appReady === true);
     await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setContentSize(1320, 900));
     await page.waitForTimeout(300);
+
+    const accelerators = await app.evaluate(({ Menu }) => {
+      const scan = items => items.flatMap(i => [i.accelerator, ...(i.submenu ? scan(i.submenu.items) : [])]);
+      return scan(Menu.getApplicationMenu().items).filter(Boolean);
+    });
+    assert(accelerators.includes('CmdOrCtrl+Alt+B'), 'CmdOrCtrl+Alt+B must be registered');
+    assert(accelerators.includes('CmdOrCtrl+Alt+H'), 'CmdOrCtrl+Alt+H must be registered');
 
     const initial = await metrics(page);
     assert.equal(initial.sidebarWidth, 235);
@@ -101,9 +131,42 @@ async function metrics(page) {
     assert(custom.sidebarWidth >= 290 && custom.sidebarWidth <= 310, 'custom sidebar: ' + custom.sidebarWidth);
     report.custom = custom;
 
+    // Test middle-click close, horizontal wheel scroll, and close-other-tabs.
+    for (let i = 0; i < 14; i++) {
+      await page.locator('.tab-new').click();
+      await page.waitForFunction(count => !operation && document.querySelectorAll('.document-tab').length === count, i + 2);
+    }
+    const countBeforeMiddle = await page.locator('.document-tab').count();
+    await page.locator('.document-tab').nth(1).locator('.tab-select').click({ button: 'middle' });
+    await page.waitForFunction(count => !operation && document.querySelectorAll('.document-tab').length === count, countBeforeMiddle - 1);
+
+    const wheelResult = await page.evaluate(() => {
+      const el = document.querySelector('#document-tabs');
+      el.scrollLeft = 0;
+      const before = el.scrollLeft;
+      const overflow = el.scrollWidth > el.clientWidth;
+      el.dispatchEvent(new WheelEvent('wheel', { deltaY: 180, deltaX: 0, bubbles: true, cancelable: true }));
+      return { overflow, before, after: el.scrollLeft };
+    });
+    assert.equal(wheelResult.overflow, true, 'document tabs must overflow when 14 tabs exist');
+    assert(wheelResult.after > wheelResult.before, 'vertical wheel over overflowing tabs must scroll horizontally');
+
+    await menuItemByLabel(app, '关闭其他标签');
+    await page.waitForFunction(() => !operation && document.querySelectorAll('.document-tab').length === 1);
+    report.tabs = { wheelResult, remainingAfterCloseOthers: await page.locator('.document-tab').count() };
+
+    // Open two real files so recent list contains removable targets.
+    for (const file of [recentA, recentB]) {
+      await app.evaluate(({ dialog }, target) => {
+        dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [target] });
+      }, file);
+      await menuItemByLabel(app, '打开…');
+      await page.waitForFunction(expected => !operation && documentState.path && documentState.path.toLowerCase() === expected.toLowerCase(), fs.realpathSync(file));
+    }
+
     const beforeCollapse = await metrics(page);
-    await page.locator('#toggle-header').click();
-    await page.waitForTimeout(200);
+    await menuItemByLabel(app, '折叠 / 展开顶部栏');
+    await page.waitForFunction(() => document.body.classList.contains('header-collapsed'));
     const collapsed = await metrics(page);
     assert.equal(collapsed.headerCollapsed, true);
     assert.equal(collapsed.headerHeight, 0);
@@ -123,36 +186,64 @@ async function metrics(page) {
     assert.equal(expanded.headerCollapsed, false);
     assert(expanded.headerHeight >= 75);
 
+    // Leave both headerCollapsed=true and sidebarHidden=true for restart persistence check.
     await page.locator('#toggle-header').click();
+    await page.waitForTimeout(150);
+    await page.locator('#toggle-sidebar-compact').click();
     await page.waitForTimeout(250);
     const boot = await page.evaluate(() => desktop.bootstrap());
     assert.equal(boot.document.dirty, false);
     assert(boot.preferences.sidebarWidth >= 290 && boot.preferences.sidebarWidth <= 310);
     assert.equal(boot.preferences.headerCollapsed, true);
+    assert.equal(boot.preferences.sidebarHidden, true);
     report.collapsed = collapsed;
   } finally {
     await app.close();
   }
 
-  app = await launch();
+  fs.unlinkSync(recentB);
+  app = await launch([]);
   try {
     const page = await app.firstWindow();
     await page.waitForFunction(() => window.appReady === true);
     await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setContentSize(1320, 900));
     await page.waitForTimeout(250);
     const persisted = await metrics(page);
-    assert(persisted.sidebarWidth >= 290 && persisted.sidebarWidth <= 310, 'persisted sidebarWidth: ' + persisted.sidebarWidth);
     assert.equal(persisted.headerCollapsed, true);
     assert.equal(persisted.headerHeight, 0);
+    assert.equal(persisted.sidebarHidden, true, 'sidebarHidden must persist across restarts');
     assert.equal(await page.locator('#toggle-sidebar-compact').isVisible(), true);
-    assert.equal((await page.evaluate(() => desktop.bootstrap())).document.dirty, false);
-    report.persisted = persisted;
+
+    // Reveal sidebar via compact toggle and verify persisted width + recent removal/clear.
+    await page.locator('#toggle-sidebar-compact').click();
+    await page.waitForTimeout(250);
+    const revealed = await metrics(page);
+    assert.equal(revealed.sidebarHidden, false);
+    assert(revealed.sidebarWidth >= 290 && revealed.sidebarWidth <= 310, 'persisted sidebarWidth: ' + revealed.sidebarWidth);
+
+    const recentBefore = await page.locator('#recent button').count();
+    assert(recentBefore >= 2, 'expected at least 2 recent items, got ' + recentBefore);
+    assert.equal(await page.locator('#clear-recent').isVisible(), true);
+
+    await page.locator('#recent button').first().click();
+    await page.waitForFunction(expected => document.querySelectorAll('#recent button').length === expected, recentBefore - 1);
+    const toastText = await page.locator('#toast').innerText();
+    assert.match(toastText, /移除/);
+
+    await page.locator('#clear-recent').click();
+    await page.waitForFunction(() => document.querySelectorAll('#recent button').length === 0);
+    assert.equal(await page.locator('#clear-recent').isVisible(), false);
+    const bootAfter = await page.evaluate(() => desktop.bootstrap());
+    assert.equal(bootAfter.preferences.sidebarHidden, false);
+    assert.deepEqual(bootAfter.preferences.recent, []);
+    assert.equal(bootAfter.document.dirty, false);
+    report.persisted = revealed;
   } finally {
     await app.close();
   }
 
   fs.writeFileSync(path.join(out, 'report.json'), JSON.stringify(report, null, 2));
-  console.log('PASS chrome layout: sidebar drag resize, min/max bounds, header collapse, compact sidebar toggle and persistence. OUTPUT', out);
+  console.log('PASS chrome layout: sidebar drag/hide persistence, header collapse, tab middle-click/wheel/close-others, recent cleanup and persistence. OUTPUT', out);
 })().catch(error => {
   console.error(error);
   process.exitCode = 1;

@@ -18,6 +18,22 @@ function escapeRegExp(value) {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
+function checkReadmeDoc(root, relPath, version, problems) {
+  const content = read(root, relPath);
+  if (content === null) {
+    problems.push(`缺少 ${relPath}。`);
+    return;
+  }
+  const firstLine = content.split(/\r?\n/).find(line => line.trim()) || '';
+  if (firstLine.trim() !== '# MdDoc ' + version) {
+    problems.push(`${relPath} 首行应为 "# MdDoc ${version}"，实际为 "${firstLine.trim()}"。`);
+  }
+  const zipName = 'MdDoc-' + version + '-Windows-x64.zip';
+  if (!content.includes(zipName)) {
+    problems.push(`${relPath} 未引用当前安装包 ${zipName}。`);
+  }
+}
+
 function checkReleaseDocs(root = ROOT) {
   const problems = [];
   let pkg;
@@ -31,17 +47,14 @@ function checkReleaseDocs(root = ROOT) {
     problems.push('package.json 的 version 不是有效版本号：' + (version || '(空)'));
   }
   if (version) {
-    const readme = read(root, 'README.md');
-    if (readme === null) {
-      problems.push('缺少 README.md。');
-    } else {
-      const firstLine = readme.split(/\r?\n/).find(line => line.trim()) || '';
-      if (firstLine.trim() !== '# MdDoc ' + version) {
-        problems.push('README.md 首行应为 "# MdDoc ' + version + '"，实际为 "' + firstLine.trim() + '"。');
-      }
-      const zipName = 'MdDoc-' + version + '-Windows-x64.zip';
-      if (!readme.includes(zipName)) {
-        problems.push('README.md 未引用当前安装包 ' + zipName + '。');
+    checkReadmeDoc(root, 'README.md', version, problems);
+    const i18nDir = path.join(root, 'docs', 'i18n');
+    if (fs.existsSync(i18nDir)) {
+      const entries = fs.readdirSync(i18nDir)
+        .filter(name => /^README\.[^.]+\.md$/i.test(name))
+        .sort();
+      for (const name of entries) {
+        checkReadmeDoc(root, path.posix.join('docs', 'i18n', name), version, problems);
       }
     }
     const changelog = read(root, 'CHANGELOG.md');

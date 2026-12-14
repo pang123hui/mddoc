@@ -11,6 +11,8 @@ function fixture(t, version = '1.2.3') {
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   fs.writeFileSync(path.join(root, 'package.json'), JSON.stringify({ version }));
   fs.writeFileSync(path.join(root, 'README.md'), '# MdDoc ' + version + '\n\n安装包 `MdDoc-' + version + '-Windows-x64.zip`。\n');
+  fs.mkdirSync(path.join(root, 'docs', 'i18n'), { recursive: true });
+  fs.writeFileSync(path.join(root, 'docs', 'i18n', 'README.en.md'), '# MdDoc ' + version + '\n\nExtract `MdDoc-' + version + '-Windows-x64.zip`.\n');
   fs.writeFileSync(path.join(root, 'CHANGELOG.md'), '# MdDoc 升级记录\n\n## ' + version + ' · 2026-01-01（记录日期）\n\n- 修复：示例。\n');
   return root;
 }
@@ -41,4 +43,13 @@ test('a missing CHANGELOG version heading is rejected', t => {
 test('an invalid package version is rejected', t => {
   const root = fixture(t, '1.2');
   assert.match(checkReleaseDocs(root).join('\n'), /不是有效版本号/);
+});
+
+test('stale i18n README title or ZIP name is rejected', t => {
+  const root = fixture(t);
+  fs.writeFileSync(path.join(root, 'docs', 'i18n', 'README.en.md'), '# MdDoc 1.2.2\n\nExtract `MdDoc-1.2.3-Windows-x64.zip`.\n');
+  assert.match(checkReleaseDocs(root).join('\n'), /docs\/i18n\/README\.en\.md 首行/);
+
+  fs.writeFileSync(path.join(root, 'docs', 'i18n', 'README.en.md'), '# MdDoc 1.2.3\n\nExtract `MdDoc-1.2.2-Windows-x64.zip`.\n');
+  assert.match(checkReleaseDocs(root).join('\n'), /docs\/i18n\/README\.en\.md 未引用当前安装包/);
 });
