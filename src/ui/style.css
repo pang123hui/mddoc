@@ -142,3 +142,18 @@ body.dark #editor-toolbar { --toolbar-icon-color: #a5b49d; }
 .source-search-paint ::highlight(mddoc-search-current){color:transparent;text-decoration:none}
 body.dark .source-search-paint ::highlight(mddoc-search-hit){background:#745800}
 body.dark .source-search-paint ::highlight(mddoc-search-current){background:#8a6900}
+
+/* Resizable sidebar (min 180px) and collapsible header chrome. */
+#sidebar{overflow:hidden}
+#sidebar .brand strong,#sidebar .brand small,#sidebar .local-badge>div{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+body.sidebar-custom-width #sidebar{width:var(--sidebar-width,235px);min-width:180px;max-width:min(480px,calc(100vw - 480px))}
+#sidebar-resizer{flex:0 0 6px;width:6px;margin:0 0 0 -6px;position:relative;z-index:15;cursor:col-resize;touch-action:none;outline:none}
+#sidebar-resizer::after{content:'';position:absolute;top:0;bottom:0;right:0;width:2px;background:transparent;transition:background .14s}
+#sidebar-resizer:hover::after,#sidebar-resizer:focus-visible::after,body.sidebar-resizing #sidebar-resizer::after{background:var(--accent)}
+body.sidebar-hidden #sidebar-resizer,body.focus #sidebar-resizer{display:none}
+body.sidebar-resizing{cursor:col-resize;user-select:none}
+body.header-collapsed header{display:none}
+.bar-icon-btn{width:28px;height:28px;padding:0;flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;font-size:14px;line-height:1;color:#7b847a;border-radius:6px}
+#toggle-sidebar-compact{display:none}
+body.header-collapsed #toggle-sidebar-compact{display:inline-flex}
+body.dark .bar-icon-btn{color:#9ca899}

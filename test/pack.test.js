@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { releaseEntries, stagingEntries, copyPortableData, findBlockingProcesses, assertNotRunning } = require('../scripts/pack');
+const { releaseEntries, stagingEntries, copyPortableData, findBlockingProcesses, parseProcessListOutput, assertNotRunning } = require('../scripts/pack');
 const temp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'mddoc-pack-test-'));
 
 test('release cleanup selects only known output names', () => {
@@ -78,5 +78,32 @@ test('process guard ignores terminated 0-thread 0-handle ghost stubs while faili
   ]) {
     assert.equal(findBlockingProcesses([proc], dist).length, 1, JSON.stringify(proc));
     assert.throws(() => assertNotRunning(dist, dist, () => [proc]), /Close MdDoc before packing/);
+  }
+});
+
+test('process list parser isolates framed JSON from external stdout noise and fails closed on malformed markers', () => {
+  assert.deepEqual(parseProcessListOutput('MDDOC_PROCESS_JSON_BEGIN\r\n[]\r\nMDDOC_PROCESS_JSON_END\r\n'), []);
+  assert.deepEqual(
+    parseProcessListOutput('MDDOC_PROCESS_JSON_BEGIN\r\n{"id":42,"path":null,"threads":0,"handles":0}\r\nMDDOC_PROCESS_JSON_END\r\n'),
+    [{ id: 42, path: null, threads: 0, handles: 0 }]
+  );
+  assert.deepEqual(
+    parseProcessListOutput('noise before\r\nMDDOC_PROCESS_JSON_BEGIN\r\n[{"id":1},{"id":2}]\r\nMDDOC_PROCESS_JSON_END\r\n[0x7FFA3C125A00] ANOMALY: meaningless REX prefix used\r\n'),
+    [{ id: 1 }, { id: 2 }]
+  );
+  assert.deepEqual(parseProcessListOutput('MDDOC_PROCESS_JSON_BEGIN\r\n\r\nMDDOC_PROCESS_JSON_END\r\n'), []);
+  for (const bad of [
+    '',
+    '[]',
+    'MDDOC_PROCESS_JSON_BEGIN\r\n[]',
+    '[]\r\nMDDOC_PROCESS_JSON_END',
+    'MDDOC_PROCESS_JSON_END\r\n[]\r\nMDDOC_PROCESS_JSON_BEGIN',
+    'MDDOC_PROCESS_JSON_BEGIN\r\nMDDOC_PROCESS_JSON_BEGIN\r\n[]\r\nMDDOC_PROCESS_JSON_END',
+    'MDDOC_PROCESS_JSON_BEGIN\r\n[]\r\nMDDOC_PROCESS_JSON_END\r\nMDDOC_PROCESS_JSON_END',
+    'MDDOC_PROCESS_JSON_BEGIN\r\n[{"id":\r\nMDDOC_PROCESS_JSON_END',
+    'MDDOC_PROCESS_JSON_BEGIN\r\n123\r\nMDDOC_PROCESS_JSON_END',
+    'MDDOC_PROCESS_JSON_BEGIN\r\nnull\r\nMDDOC_PROCESS_JSON_END',
+  ]) {
+    assert.throws(() => parseProcessListOutput(bad));
   }
 });

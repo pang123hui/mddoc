@@ -68,6 +68,7 @@
         <span>⌁</span>
       </div>
     </aside>
+    <div id="sidebar-resizer" role="separator" aria-orientation="vertical" aria-label="调整侧边栏宽度" aria-valuemin="180" aria-valuemax="480" aria-valuenow="235" tabindex="0" title="拖动调整侧边栏宽度，双击恢复默认"></div>
     <main>
       <header>
         <div class="file-heading">
@@ -97,11 +98,13 @@
         </div>
       </header>
       <section class="document-bar">
+        <button id="toggle-sidebar-compact" class="bar-icon-btn" type="button" title="显示 / 隐藏侧边栏" aria-label="显示或隐藏侧边栏" aria-pressed="true">☰</button>
         <nav id="document-tabs" role="tablist" aria-label="打开的文档"></nav>
         <div class="mode-switch">
           <button id="rich-mode" class="active" aria-pressed="true">即时渲染</button>
           <button id="source-mode" aria-pressed="false">Markdown 源码</button>
         </div>
+        <button id="toggle-header" class="bar-icon-btn" type="button" title="折叠顶部标题栏" aria-label="折叠顶部标题栏" aria-pressed="false">⌃</button>
       </section>
       <div id="editor-area">
         <div id="toolbar-controls" hidden>
