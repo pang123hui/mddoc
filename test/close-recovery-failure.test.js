@@ -93,3 +93,46 @@ test('missing recovery file and canceled save retain original close semantics', 
   assert.equal(h.state.closing, false);
   assert.deepEqual(h.events, []);
 });
+
+test('completeClose aborts pending recovery and awaits in-flight recovery write before unlink', async () => {
+  const events = [];
+  let releaseWrite;
+  const inFlight = new Promise(resolve => { releaseWrite = resolve; });
+  const state = { closeRequested: true, closing: false };
+  const controller = createCloseController({
+    exclusive: fn => fn(),
+    getWin: () => ({ close: () => events.push('close'), isDestroyed: () => false }),
+    getCloseRequested: () => state.closeRequested,
+    setCloseRequested: v => { state.closeRequested = v; },
+    getClosing: () => state.closing,
+    setClosing: v => { state.closing = v; },
+    getRendererReady: () => true,
+    setRendererReady: () => {},
+    isBusy: () => false,
+    hasReservations: () => false,
+    clearReservations: () => {},
+    getOrderedDocuments: () => [{ id: 'a', dirty: false }],
+    mayLeave: async () => true,
+    tabList: () => ['a'],
+    allSafeDocs: () => [{ id: 'a', dirty: false }],
+    recoveryFile: 'recovery',
+    fs: {
+      existsSync: () => true,
+      unlinkSync: () => events.push('unlink'),
+    },
+    clearRecoveryTimer: () => events.push('clear'),
+    abortPendingRecovery: () => events.push('abort'),
+    waitRecoveryIdle: () => inFlight.then(() => events.push('idle')),
+    recordRecovery: () => {},
+    showErrorBox: () => {},
+    quitApp: () => events.push('quit'),
+    onError: () => {},
+  });
+
+  const closingPromise = controller.completeClose({ fromRenderer: false });
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(events, ['abort']);
+  releaseWrite();
+  assert.equal(await closingPromise, true);
+  assert.deepEqual(events, ['abort', 'idle', 'unlink', 'clear', 'close']);
+});

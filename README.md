@@ -1,4 +1,4 @@
-# MdDoc 0.3.44
+# MdDoc 0.3.45
 
 > **简体中文** | [English](docs/i18n/README.en.md) | [繁體中文](docs/i18n/README.zh-TW.md) | [日本語](docs/i18n/README.ja.md) | [한국어](docs/i18n/README.ko.md)
 
@@ -54,7 +54,7 @@
 ## 快速开始
 
 ### 方式一：直接运行便携版（无需 Node.js）
-1. 下载或构建完整便携压缩包 `MdDoc-0.3.44-Windows-x64.zip` 并解压至有写入权限的本地目录。
+1. 下载或构建完整便携压缩包 `MdDoc-0.3.45-Windows-x64.zip` 并解压至有写入权限的本地目录。
 2. 双击 `MdDoc.exe`（或仓库根目录 `启动 MdDoc.cmd`）即可使用。
 3. **重要**：请保留完整解压目录，不要只复制单个 `MdDoc.exe`；用户偏好、会话与未保存草稿保存在同目录 `data` 中（未加密），升级或移动前请提前备份。程序目前未做代码签名，若出现 Windows SmartScreen 提示请核实来源后放行。
 
@@ -74,8 +74,8 @@ cd mddoc
 
 ```powershell
 npm ci --registry=https://registry.npmjs.org   # 按锁文件安装官方依赖
-npm run verify                                 # 发布检查 + 构建 + 575 项单测 + 集成与性能预算
-npm run pack                                   # 安全打包至 dist\win-unpacked 与 MdDoc-0.3.44-Windows-x64.zip
+npm run verify                                 # 发布检查 + 构建 + 579 项单测 + 集成与性能预算
+npm run pack                                   # 安全打包至 dist\win-unpacked 与 MdDoc-0.3.45-Windows-x64.zip
 ```
 
 > 跨机更新提醒：再次 `git pull --ff-only` 或执行 `build-update.bat` 前，请先关闭当前 MdDoc 并把既有 `dist\win-unpacked\data` 备份至仓库之外；打包工具会自动保留原有 `data` 并把旧版运行时送入回收站。切勿对工作区运行 `git clean -fdx`。
@@ -98,7 +98,7 @@ npm run pack                                   # 安全打包至 dist\win-unpack
 
 ## 相关文档与历史版本
 
-- 完整版本变更记录：[CHANGELOG.md](CHANGELOG.md)（含 `0.3.15`–`0.3.44` 逐版详情）
+- 完整版本变更记录：[CHANGELOG.md](CHANGELOG.md)（含 `0.3.15`–`0.3.45` 逐版详情）
 - 跨电脑拉取与交付接续：[HANDOFF.md](HANDOFF.md)（早期记录归档于 [docs/archive/HANDOFF_HISTORY.md](docs/archive/HANDOFF_HISTORY.md)）
 - 性能实测与方法边界：[PERFORMANCE.md](PERFORMANCE.md)（早期诊断归档于 [docs/archive/PERFORMANCE_HISTORY.md](docs/archive/PERFORMANCE_HISTORY.md)）
 - 自动化验证与限制说明：[VALIDATION.md](VALIDATION.md)（早期验证归档于 [docs/archive/VALIDATION_HISTORY.md](docs/archive/VALIDATION_HISTORY.md)）

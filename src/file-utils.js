@@ -31,5 +31,20 @@ function atomicWrite(file, bytes, backup=false) {
     fs.renameSync(temp,file);
   } finally { if(fs.existsSync(temp)) fs.unlinkSync(temp); }
 }
-module.exports={hash,inside,decodeDocument,encodeDocument,imagePath,atomicWrite,MAX_DOCUMENT};
+async function atomicWriteAsync(file, bytes, { shouldAbort } = {}) {
+  const temp = `${file}.${crypto.randomBytes(6).toString('hex')}.tmp`;
+  let renamed = false;
+  try {
+    await fs.promises.writeFile(temp, bytes, { flag: 'wx' });
+    if (shouldAbort?.()) return false;
+    await fs.promises.rename(temp, file);
+    renamed = true;
+    return true;
+  } finally {
+    if (!renamed) {
+      try { await fs.promises.unlink(temp); } catch (error) { if (error.code !== 'ENOENT') console.error('Temp cleanup:', error.message); }
+    }
+  }
+}
+module.exports={hash,inside,decodeDocument,encodeDocument,imagePath,atomicWrite,atomicWriteAsync,MAX_DOCUMENT};
 

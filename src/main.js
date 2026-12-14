@@ -1,7 +1,7 @@
 'use strict';
 const {app,BrowserWindow,ipcMain,dialog,Menu,protocol,session,nativeImage,shell,screen} = require('electron');
 const fs=require('node:fs'), path=require('node:path'), crypto=require('node:crypto');
-const {hash,inside,decodeDocument,encodeDocument,imagePath,atomicWrite,MAX_DOCUMENT}=require('./file-utils');
+const {hash,inside,decodeDocument,encodeDocument,imagePath,atomicWrite,atomicWriteAsync,MAX_DOCUMENT}=require('./file-utils');
 const {documentWriteError}=require('./save-error');
 const {isRawText,documentExtension,validateTextScalars,documentKind,detectEolPolicy,textCapabilities,encodeTextDocument}=require('./document-kind');
 const {themeBackgroundColor,normalizeWindowState,captureWindowState,SIDEBAR_BOUNDS}=require('./window-state');
@@ -18,7 +18,7 @@ const initialLaunchFiles=parseLaunchFiles(process.argv,process.cwd(),app.isPacka
 const hasSingleInstanceLock=app.requestSingleInstanceLock({mddocLaunch:1,files:initialLaunchFiles});if(!hasSingleInstanceLock){app.exit(0);}
 const launchQueue=createLaunchQueue(initialLaunchFiles);
 const emptyDocument=()=>({id:crypto.randomUUID(),generation:0,path:null,text:'',original:'',dirty:false,bom:false,eol:'\n',diskHash:null,...textCapabilities('', 'markdown')});
-let win,closing=false,closeRequested=false,busy=false,rendererReady=false,recoveryTimer,recoveryRetryNeeded=false,windowStateTimer,windowStateArmTimer,windowTrackingReady=false,windowBaseline=null,windowStateDirty=false,doc=emptyDocument();
+let win,closing=false,closeRequested=false,busy=false,rendererReady=false,recoveryTimer,recoveryRetryNeeded=false,recoveryWritePromise=null,recoveryWritePending=false,recoveryEpoch=0,windowStateTimer,windowStateArmTimer,windowTrackingReady=false,windowBaseline=null,windowStateDirty=false,doc=emptyDocument();
 const documents=new Map([[doc.id,doc]]),MAX_TABS=20,MAX_SESSION=48*1024*1024;
 const reservations=new Map(),finishedReloads=new Map();
 const {createMonitor,fingerprint}=require('./external-file-monitor');
@@ -56,7 +56,32 @@ function scheduleWindowStateSave(){if((typeof closing==='boolean'&&closing)||!wi
 function flushWindowState(){clearTimeout(windowStateArmTimer);windowStateArmTimer=undefined;clearTimeout(windowStateTimer);windowStateTimer=undefined;if(!windowStateDirty)return;try{storePrefs();}catch(e){console.error('Window state:',e.message);}}
 function remember(file){prefs.recent=[file,...prefs.recent.filter(p=>p!==file)].slice(0,10);storePrefs();}
 function writeRecovery(){const dirtyDocs=[...documents.values()].filter(d=>d.dirty||d.preserveMissing);const drafts=dirtyDocs.map(d=>({path:d.path,text:d.text,bom:d.bom,eol:d.eol,kind:d.kind||'markdown',extension:documentExtension(d.kind),eolPolicy:d.eolPolicy||detectEolPolicy(d.text),readOnly:!!d.readOnly}));if(drafts.length)atomicWrite(recoveryFile,JSON.stringify({version:4,active:Math.max(0,dirtyDocs.findIndex(d=>d.id===doc.id)),documents:drafts,time:new Date().toISOString()}));else if(fs.existsSync(recoveryFile))fs.unlinkSync(recoveryFile);}
-function recordRecovery(){if(typeof closing==='boolean'&&closing)return;clearTimeout(recoveryTimer);recoveryTimer=setTimeout(()=>{recoveryTimer=undefined;if(typeof closing==='boolean'&&closing)return;try{writeRecovery();recoveryRetryNeeded=false;}catch(e){recoveryRetryNeeded=true;console.error('Recovery:',e.message);if(win&&!win.isDestroyed())win.webContents.send('mddoc:command','recovery-error');}},500);}
+function recordRecovery(){if(typeof closing==='boolean'&&closing)return;clearTimeout(recoveryTimer);recoveryTimer=setTimeout(()=>{recoveryTimer=undefined;if(typeof closing==='boolean'&&closing)return;if(typeof atomicWriteAsync==='function'&&fs.promises?.unlink){runRecoveryAsync();return;}try{writeRecovery();recoveryRetryNeeded=false;}catch(e){recoveryRetryNeeded=true;console.error('Recovery:',e.message);if(win&&!win.isDestroyed())win.webContents.send('mddoc:command','recovery-error');}},500);}
+function recoverySnapshot(){const dirtyDocs=[...documents.values()].filter(d=>d.dirty||d.preserveMissing);const drafts=dirtyDocs.map(d=>({path:d.path,text:d.text,bom:d.bom,eol:d.eol,kind:d.kind||'markdown',extension:documentExtension(d.kind),eolPolicy:d.eolPolicy||detectEolPolicy(d.text),readOnly:!!d.readOnly}));return {drafts,payload:drafts.length?JSON.stringify({version:4,active:Math.max(0,dirtyDocs.findIndex(d=>d.id===doc.id)),documents:drafts,time:new Date().toISOString()}):null};}
+function runRecoveryAsync(){
+ if(typeof closing==='boolean'&&closing)return;
+ if(recoveryWritePromise){recoveryWritePending=true;return;}
+ const epoch=++recoveryEpoch,{drafts,payload}=recoverySnapshot();
+ recoveryWritePromise=(async()=>{
+  try{
+   if(drafts.length){
+    const wrote=await atomicWriteAsync(recoveryFile,payload,{shouldAbort:()=>(typeof closing==='boolean'&&closing)||epoch!==recoveryEpoch});
+    if(wrote)recoveryRetryNeeded=false;
+   }else if(!(typeof closing==='boolean'&&closing)&&epoch===recoveryEpoch){
+    try{await fs.promises.unlink(recoveryFile);}catch(err){if(err.code!=='ENOENT')throw err;}
+    recoveryRetryNeeded=false;
+   }
+  }catch(e){
+   if(!(typeof closing==='boolean'&&closing)&&epoch===recoveryEpoch){
+    recoveryRetryNeeded=true;console.error('Recovery:',e.message);
+    if(win&&!win.isDestroyed())win.webContents.send('mddoc:command','recovery-error');
+   }
+  }finally{
+   recoveryWritePromise=null;
+   if(!(typeof closing==='boolean'&&closing)&&recoveryWritePending){recoveryWritePending=false;runRecoveryAsync();}
+  }
+ })();
+}
 function docByteLength(d){if(d._bl?.t===d.text)return d._bl.b;const b=Buffer.byteLength(d.text);Object.defineProperty(d,'_bl',{value:{t:d.text,b},writable:true,configurable:true});return b;}
 function sessionBytes(extra=0,overrideId=null,overrideBytes=0){let sum=extra;for(const d of documents.values())sum+=d.id===overrideId?overrideBytes:docByteLength(d);return sum;}
 function title(){if(typeof Menu!=='undefined'){const menu=Menu.getApplicationMenu();if(menu)for(const id of ['source','copy-document','exports','replace']){const item=menu.getMenuItemById(id);if(item)item.enabled=!(isRawText(doc.kind)&&(['source','copy-document','exports'].includes(id)||doc.readOnly));}}if(win&&!win.isDestroyed())win.setTitle(`${doc.dirty?'● ':''}${doc.path?path.basename(doc.path):('未命名'+documentExtension(doc.kind))} · MdDoc`);}
@@ -241,6 +266,8 @@ const closeController=createCloseController({
  recoveryFile,
  fs,
  clearRecoveryTimer:()=>{clearTimeout(recoveryTimer);recoveryTimer=undefined;},
+ abortPendingRecovery:()=>{clearTimeout(recoveryTimer);recoveryTimer=undefined;recoveryWritePending=false;recoveryEpoch++;},
+ waitRecoveryIdle:()=>recoveryWritePromise,
  recordRecovery,
  showErrorBox:(titleText,messageText)=>dialog.showErrorBox(titleText,messageText),
  quitApp:()=>app.quit(),
@@ -318,7 +345,7 @@ app.on('second-instance',(_event,argv,workingDirectory,additionalData)=>{
  }
 });
 app.on('window-all-closed',()=>app.quit());
-app.on('will-quit',()=>{clearTimeout(recoveryTimer);recoveryTimer=undefined;flushWindowState();monitor.dispose();});
+app.on('will-quit',()=>{const needsSyncRecovery=!closing&&(recoveryTimer!==undefined||recoveryWritePending||recoveryRetryNeeded)&&[...documents.values()].some(d=>d.dirty||d.preserveMissing);clearTimeout(recoveryTimer);recoveryTimer=undefined;recoveryWritePending=false;recoveryEpoch++;if(needsSyncRecovery){try{writeRecovery();recoveryRetryNeeded=false;}catch(e){console.error('Recovery:',e.message);}}flushWindowState();monitor.dispose();});
 
 
 

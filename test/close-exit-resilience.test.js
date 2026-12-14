@@ -348,3 +348,37 @@ test('captureOperationView returns null safely when session is not yet initializ
   vm.runInContext(line, ctx);
   assert.equal(ctx.captureOperationView(), null);
 });
+
+test('debounced async recovery writes recovery.json without blocking and never resurrects after close cleanup', async t => {
+  const h = createMainHarness(t, { messageResults: [1] });
+  await h.ready();
+  h.api.doc.dirty = true;
+  h.api.doc.text = 'async debounced draft';
+  h.api.recordRecovery();
+  assert.equal(fs.existsSync(h.api.recoveryFile), false);
+  for (let i = 0; i < 60 && !fs.existsSync(h.api.recoveryFile); i++) {
+    await new Promise(resolve => setTimeout(resolve, 25));
+  }
+  assert.equal(fs.existsSync(h.api.recoveryFile), true);
+  assert.equal(JSON.parse(fs.readFileSync(h.api.recoveryFile, 'utf8')).documents[0].text, 'async debounced draft');
+
+  h.api.doc.text = 'canceled before quit';
+  h.api.recordRecovery();
+  h.api.closeRequested = true;
+  assert.equal(await h.api.closeController.completeClose({ fromRenderer: false }), true);
+  await new Promise(resolve => setTimeout(resolve, 600));
+  assert.equal(fs.existsSync(h.api.recoveryFile), false);
+});
+
+test('will-quit synchronously flushes pending dirty draft when not closing cleanly', async t => {
+  const h = createMainHarness(t);
+  await h.ready();
+  h.api.doc.dirty = true;
+  h.api.doc.text = 'urgent quit draft';
+  h.api.recordRecovery();
+  assert.equal(fs.existsSync(h.api.recoveryFile), false);
+  h.appEvents.get('will-quit')();
+  assert.equal(h.api.recoveryTimer, undefined);
+  assert.equal(fs.existsSync(h.api.recoveryFile), true);
+  assert.equal(JSON.parse(fs.readFileSync(h.api.recoveryFile, 'utf8')).documents[0].text, 'urgent quit draft');
+});

@@ -24,6 +24,8 @@ function createCloseController(deps) {
     recoveryFile,
     fs,
     clearRecoveryTimer,
+    abortPendingRecovery = null,
+    waitRecoveryIdle = null,
     recordRecovery,
     showErrorBox,
     quitApp,
@@ -60,6 +62,11 @@ function createCloseController(deps) {
       }
 
       try {
+        abortPendingRecovery?.();
+        if (waitRecoveryIdle) {
+          const pending = waitRecoveryIdle();
+          if (pending && typeof pending.then === 'function') await pending;
+        }
         if (fs.existsSync(recoveryFile)) fs.unlinkSync(recoveryFile);
       } catch (error) {
         onError('Close recovery cleanup:', error);
