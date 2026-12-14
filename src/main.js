@@ -4,7 +4,7 @@ const fs=require('node:fs'), path=require('node:path'), crypto=require('node:cry
 const {hash,inside,decodeDocument,encodeDocument,imagePath,atomicWrite,MAX_DOCUMENT}=require('./file-utils');
 const {documentWriteError}=require('./save-error');
 const {isRawText,documentExtension,validateTextScalars,documentKind,detectEolPolicy,textCapabilities,encodeTextDocument}=require('./document-kind');
-const {themeBackgroundColor,normalizeWindowState,captureWindowState}=require('./window-state');
+const {themeBackgroundColor,normalizeWindowState,captureWindowState,SIDEBAR_BOUNDS}=require('./window-state');
 const {createCloseController}=require('./close-controller');
 const {createExportService}=require('./export-service');
 protocol.registerSchemesAsPrivileged([{scheme:'mddoc',privileges:{standard:true,secure:true,supportFetchAPI:true,corsEnabled:true}}]);
@@ -21,7 +21,8 @@ const emptyDocument=()=>({id:crypto.randomUUID(),generation:0,path:null,text:'',
 let win,closing=false,closeRequested=false,busy=false,rendererReady=false,recoveryTimer,recoveryRetryNeeded=false,windowStateTimer,windowStateArmTimer,windowTrackingReady=false,windowBaseline=null,windowStateDirty=false,doc=emptyDocument();
 const documents=new Map([[doc.id,doc]]),MAX_TABS=20,MAX_SESSION=48*1024*1024;
 const reservations=new Map(),finishedReloads=new Map();
-const monitor=require('./external-file-monitor').createMonitor({getDocuments:()=>[...documents.values()],onCandidate(id,candidate){
+const {createMonitor,fingerprint}=require('./external-file-monitor');
+const monitor=createMonitor({getDocuments:()=>[...documents.values()],onCandidate(id,candidate){
  const d=documents.get(id);if(!d)return;
  if(candidate.status==='missing'){d.preserveMissing=true;recordRecovery();}
  if(candidate.status==='unchanged'&&candidate.hash===d.diskHash&&d.preserveMissing){d.preserveMissing=false;recordRecovery();}
@@ -42,7 +43,7 @@ async function authorizeWrite(d,target,initialObserved){
  }
  throw Error('磁盘文件持续变化，未写入。请稍后重试。');
 }
-function checkCapacity(extra=0){if(documents.size>=MAX_TABS)throw Error('最多同时打开 20 个标签，请先关闭一些文档。');if([...documents.values()].reduce((n,d)=>n+(d._bl?.t===d.text?d._bl.b:(Object.defineProperty(d,'_bl',{value:{t:d.text,b:Buffer.byteLength(d.text)},writable:true,configurable:true}),d._bl.b)),extra)>MAX_SESSION)throw Error('打开文档的文本总量限制为 48 MB，请先关闭一些文档。');}
+function checkCapacity(extra=0){if(documents.size>=MAX_TABS)throw Error('最多同时打开 20 个标签，请先关闭一些文档。');if(sessionBytes(extra)>MAX_SESSION)throw Error('打开文档的文本总量限制为 48 MB，请先关闭一些文档。');}
 function activeDocument(id=doc.id){if(id!==doc.id)throw Error('文档已切换，请重试当前操作。');return doc;}
 const tabList=()=>[...documents.values()].map(d=>({id:d.id,kind:d.kind,readOnly:d.readOnly,name:d.path?path.basename(d.path):('未命名'+documentExtension(d.kind)),path:d.path,dirty:d.dirty}));
 let prefs={theme:'light',fontSize:18,pageWidth:'wide',recent:[]};
@@ -56,8 +57,10 @@ function flushWindowState(){clearTimeout(windowStateArmTimer);windowStateArmTime
 function remember(file){prefs.recent=[file,...prefs.recent.filter(p=>p!==file)].slice(0,10);storePrefs();}
 function writeRecovery(){const dirtyDocs=[...documents.values()].filter(d=>d.dirty||d.preserveMissing);const drafts=dirtyDocs.map(d=>({path:d.path,text:d.text,bom:d.bom,eol:d.eol,kind:d.kind||'markdown',extension:documentExtension(d.kind),eolPolicy:d.eolPolicy||detectEolPolicy(d.text),readOnly:!!d.readOnly}));if(drafts.length)atomicWrite(recoveryFile,JSON.stringify({version:4,active:Math.max(0,dirtyDocs.findIndex(d=>d.id===doc.id)),documents:drafts,time:new Date().toISOString()}));else if(fs.existsSync(recoveryFile))fs.unlinkSync(recoveryFile);}
 function recordRecovery(){if(typeof closing==='boolean'&&closing)return;clearTimeout(recoveryTimer);recoveryTimer=setTimeout(()=>{recoveryTimer=undefined;if(typeof closing==='boolean'&&closing)return;try{writeRecovery();recoveryRetryNeeded=false;}catch(e){recoveryRetryNeeded=true;console.error('Recovery:',e.message);if(win&&!win.isDestroyed())win.webContents.send('mddoc:command','recovery-error');}},500);}
+function docByteLength(d){if(d._bl?.t===d.text)return d._bl.b;const b=Buffer.byteLength(d.text);Object.defineProperty(d,'_bl',{value:{t:d.text,b},writable:true,configurable:true});return b;}
+function sessionBytes(extra=0,overrideId=null,overrideBytes=0){let sum=extra;for(const d of documents.values())sum+=d.id===overrideId?overrideBytes:docByteLength(d);return sum;}
 function title(){if(typeof Menu!=='undefined'){const menu=Menu.getApplicationMenu();if(menu)for(const id of ['source','copy-document','exports','replace']){const item=menu.getMenuItemById(id);if(item)item.enabled=!(isRawText(doc.kind)&&(['source','copy-document','exports'].includes(id)||doc.readOnly));}}if(win&&!win.isDestroyed())win.setTitle(`${doc.dirty?'● ':''}${doc.path?path.basename(doc.path):('未命名'+documentExtension(doc.kind))} · MdDoc`);}
-function loadFile(file){const kind=documentKind(file),target=fs.realpathSync(path.resolve(file));if(documentKind(target)!==kind)throw Error('文件别名与实际文件的文档类型不一致。');const existing=[...documents.values()].find(d=>d.path&&d.path.toLowerCase()===target.toLowerCase());if(existing){monitor.request(existing.id);if(doc!==existing&&[...documents.values()].some(d=>d.dirty))recordRecovery();doc=existing;title();return safeDoc();}if(fs.statSync(target).size>MAX_DOCUMENT)throw Error('文档超过 12 MB。');const bytes=fs.readFileSync(target),parsed=decodeDocument(bytes),textBytes=Buffer.byteLength(parsed.text);checkCapacity(textBytes);doc={id:crypto.randomUUID(),generation:0,path:target,text:parsed.text,original:parsed.text,dirty:false,bom:parsed.bom,eol:parsed.eol,diskHash:hash(bytes),...textCapabilities(parsed.text,kind)};Object.defineProperty(doc,'_bl',{value:{t:doc.text,b:textBytes},writable:true,configurable:true});documents.set(doc.id,doc);monitor.reconcile();let openWarning;try{remember(doc.path);}catch(error){console.error('Recent files:',error);openWarning='文档已打开，但最近文件记录未能写入。可继续编辑和保存。';}recordRecovery();title();return {...safeDoc(),...(openWarning?{openWarning}:{})};}
+function loadFile(file){const kind=documentKind(file),target=fs.realpathSync(path.resolve(file));if(documentKind(target)!==kind)throw Error('文件别名与实际文件的文档类型不一致。');const existing=[...documents.values()].find(d=>d.path&&d.path.toLowerCase()===target.toLowerCase());if(existing){monitor.request(existing.id);if(doc!==existing&&[...documents.values()].some(d=>d.dirty))recordRecovery();doc=existing;title();return safeDoc();}const stat=fs.statSync(target);if(stat.size>MAX_DOCUMENT)throw Error('文档超过 12 MB。');const bytes=fs.readFileSync(target),parsed=decodeDocument(bytes),textBytes=Buffer.byteLength(parsed.text);checkCapacity(textBytes);doc={id:crypto.randomUUID(),generation:0,path:target,text:parsed.text,original:parsed.text,dirty:false,bom:parsed.bom,eol:parsed.eol,diskHash:hash(bytes),diskFingerprint:typeof fingerprint==='function'?fingerprint(stat):null,...textCapabilities(parsed.text,kind)};Object.defineProperty(doc,'_bl',{value:{t:doc.text,b:textBytes},writable:true,configurable:true});documents.set(doc.id,doc);monitor.reconcile();let openWarning;try{remember(doc.path);}catch(error){console.error('Recent files:',error);openWarning='文档已打开，但最近文件记录未能写入。可继续编辑和保存。';}recordRecovery();title();return {...safeDoc(),...(openWarning?{openWarning}:{})};}
 // Called only with native launch arguments or trusted File objects from the preload.
 function openDroppedFiles(files){
  if(!Array.isArray(files)||!files.length||files.length>20)throw Error('每次最多拖入 20 个文档。');
@@ -85,7 +88,7 @@ async function save(as=false,targetDoc=doc){
   const r=await dialog.showMessageBox(win,{type:'info',message:'另存到新目录时，已有相对图片链接不会自动搬移。请同时复制图片文件夹，或保存在原目录。',buttons:['取消','继续另存'],defaultId:0,cancelId:0});if(r.response===0)return null;
  }
  const occupied=[...documents.values()].find(d=>d.id!==doc.id&&d.path&&path.resolve(d.path).toLowerCase()===path.resolve(target).toLowerCase());if(occupied)throw Error('目标文件已在另一个标签打开。请切换到该标签，或选择不同文件名。');
- const bytes=isRawText(doc.kind)?encodeTextDocument(doc):encodeDocument(doc.text,doc);if(isRawText(doc.kind)&&bytes.length>MAX_DOCUMENT)throw Error('编码后的文档超过 12 MB，未写入文件。');if(isRawText(doc.kind)&&[...documents.values()].reduce((n,d)=>n+(d.id===doc.id?bytes.length-(doc.bom?3:0):(d._bl?.t===d.text?d._bl.b:(Object.defineProperty(d,'_bl',{value:{t:d.text,b:Buffer.byteLength(d.text)},writable:true,configurable:true}),d._bl.b))),0)>MAX_SESSION)throw Error('保存后的文档文本总量超过 48 MB，未写入文件。');const allowed=await authorizeWrite(doc,target,precheckedDisk);if(allowed==='cancel')return null;if(allowed==='save-as')return save(true,doc);try{atomicWrite(target,bytes,true);}catch(error){throw documentWriteError(error);}doc.path=target;doc.preserveMissing=false;doc.generation=(doc.generation||0)+1;if(isRawText(doc.kind)){doc.text=bytes.toString('utf8').slice(doc.bom?1:0);if(!doc.readOnly&&doc.eolPolicy==='none')doc.eolPolicy=detectEolPolicy(doc.text);}doc.original=doc.text;doc.diskHash=hash(bytes);doc.dirty=false;monitor.reconcile();monitor.accepted(doc.id);let saveWarning;try{remember(target);}catch(error){console.error('Recent files:',error);saveWarning='文档已保存，但最近文件记录未能写入。可继续编辑；下次保存时将再次尝试。';}recordRecovery();title();return {...safeDoc(doc),...(saveWarning?{saveWarning}:{})};
+ const bytes=isRawText(doc.kind)?encodeTextDocument(doc):encodeDocument(doc.text,doc);if(isRawText(doc.kind)&&bytes.length>MAX_DOCUMENT)throw Error('编码后的文档超过 12 MB，未写入文件。');if(isRawText(doc.kind)&&sessionBytes(0,doc.id,bytes.length-(doc.bom?3:0))>MAX_SESSION)throw Error('保存后的文档文本总量超过 48 MB，未写入文件。');const allowed=await authorizeWrite(doc,target,precheckedDisk);if(allowed==='cancel')return null;if(allowed==='save-as')return save(true,doc);try{atomicWrite(target,bytes,true);}catch(error){throw documentWriteError(error);}doc.path=target;doc.preserveMissing=false;doc.generation=(doc.generation||0)+1;if(isRawText(doc.kind)){doc.text=bytes.toString('utf8').slice(doc.bom?1:0);if(!doc.readOnly&&doc.eolPolicy==='none')doc.eolPolicy=detectEolPolicy(doc.text);}doc.original=doc.text;doc.diskHash=hash(bytes);let nextFp=null;try{if(typeof fingerprint==='function'&&fs.statSync)nextFp=fingerprint(fs.statSync(target));}catch{}doc.diskFingerprint=nextFp;doc.dirty=false;monitor.reconcile();monitor.accepted(doc.id,nextFp);let saveWarning;try{remember(target);}catch(error){console.error('Recent files:',error);saveWarning='文档已保存，但最近文件记录未能写入。可继续编辑；下次保存时将再次尝试。';}recordRecovery();title();return {...safeDoc(doc),...(saveWarning?{saveWarning}:{})};
 }
 async function mayLeave(doc){if(doc.path&&!doc.preserveMissing){try{fs.statSync(doc.path);}catch(error){if(error.code!=='ENOENT')throw error;doc.preserveMissing=true;recordRecovery();}}if(!doc.dirty&&!doc.preserveMissing)return true;const r=await dialog.showMessageBox(win,{type:'question',message:'保存对当前文档的修改？',detail:doc.path||('未命名'+documentExtension(doc.kind)),buttons:['保存','不保存','取消'],defaultId:0,cancelId:2});if(r.response===2)return false;if(r.response===0)return !!(await save(false,doc));return true;}
 async function exclusive(fn){if(busy||reservations.size)return {busy:true};busy=true;try{return await fn();}finally{busy=false;}}
@@ -114,12 +117,12 @@ function registerIPC(){
   if(!d||generation!==(d.generation||0)||candidate?.version!==version||candidate.status!=='changed')return {stale:true};
   if(candidate.hash===d.diskHash)return {stale:true};
   if(candidate.kind!==d.kind)throw Error('外部文件类型改变，已保留当前内容。');
-  if([...documents.values()].reduce((n,item)=>n+(item.id===id?Buffer.byteLength(candidate.text):(item._bl?.t===item.text?item._bl.b:(Object.defineProperty(item,'_bl',{value:{t:item.text,b:Buffer.byteLength(item.text)},writable:true,configurable:true}),item._bl.b))),0)>MAX_SESSION)throw Error('重新加载会超过 48 MiB 会话容量，已保留当前内容。');
+  if(sessionBytes(0,id,Buffer.byteLength(candidate.text))>MAX_SESSION)throw Error('重新加载会超过 48 MiB 会话容量，已保留当前内容。');
   busy=true;
   try{
    if(d.dirty){if(!discard)return {dirty:true};const answer=await dialog.showMessageBox(win,{type:'warning',title:'重新加载磁盘内容',message:'这会丢弃此标签的未保存修改和撤销历史。',buttons:['取消','丢弃修改并重新加载'],defaultId:0,cancelId:0});if(answer.response!==1)return {canceled:true};}
    if(documents.get(id)!==d||(d.generation||0)!==generation||monitor.candidate(id)?.version!==version||diskState(d.path)!==candidate.hash){monitor.request(id);return {stale:true};}
-   const token=crypto.randomUUID(),replacement={...d,...candidate,original:candidate.text,diskHash:candidate.hash,dirty:false,preserveMissing:false,generation:generation+1};
+   const token=crypto.randomUUID(),replacement={...d,...candidate,original:candidate.text,diskHash:candidate.hash,diskFingerprint:candidate.fingerprint||null,dirty:false,preserveMissing:false,generation:generation+1};
    delete replacement.version;delete replacement.status;delete replacement.hash;delete replacement.fingerprint;
    reservations.set(id,{token,source:d,path:d.path,generation,candidate,replacement});
    return {token,document:safeDoc(replacement)};
@@ -133,7 +136,7 @@ function registerIPC(){
   if(!applied){reservations.delete(id);return {canceled:true};}
   Object.assign(d,reservation.replacement);reservations.delete(id);finishedReloads.set(id,{token,generation:d.generation});
   for(const key of finishedReloads.keys())if(!documents.has(key))finishedReloads.delete(key);
-  recordRecovery();title();monitor.accepted(id);return safeDoc(d);
+  recordRecovery();title();monitor.accepted(id,d.diskFingerprint);return safeDoc(d);
  });
  register('close-ready',()=>closeController.completeClose({fromRenderer:true}));
  register('close-cancel',()=>closeController.cancelClose());
@@ -152,7 +155,7 @@ function registerIPC(){
  register('bootstrap',()=>{monitor.checkAll();return {document:safeDoc(),preferences:prefs,version:app.getVersion(),dataDir};});
  register('refresh-preferences',()=>{monitor.checkAll();return prefs;});
  register('preflight-edit',(id,text,generation)=>{const target=documents.get(id);if(!target||activeDocument().id!==id||reservations.has(id)||(generation??0)!==(target.generation||0))throw Error('文档状态已变化，未执行替换。请重试。');require('./edit-capacity').validatePlannedEdit(target,text,documents.values());return true;});
- register('change',(id,text,dirty,generation)=>{const doc=documents.get(id);if(!doc)return false;if(reservations.has(id)||(generation??0)!==(doc.generation||0))throw Error('文档版本已改变，未应用过期编辑。');if(typeof text!=='string'||Buffer.byteLength(text)>MAX_DOCUMENT)throw Error('文档过大。');if(isRawText(doc.kind)&&doc.readOnly){if(text!==doc.text||!!dirty!==doc.dirty)throw Error('只读原文文档不能修改。');if(recoveryRetryNeeded&&!recoveryTimer)recordRecovery();return true;}if(isRawText(doc.kind)&&dirty)validateTextScalars(text,{editable:true});if(isRawText(doc.kind)&&dirty&&text.includes('\r'))throw Error('原文编辑内容必须使用 LF 换行。');const proposed=dirty?text:doc.original,proposedBytes=Buffer.byteLength(proposed);if([...documents.values()].reduce((n,d)=>n+(d.id===id?proposedBytes:(d._bl?.t===d.text?d._bl.b:(Object.defineProperty(d,'_bl',{value:{t:d.text,b:Buffer.byteLength(d.text)},writable:true,configurable:true}),d._bl.b))),0)>MAX_SESSION)throw Error('打开文档的文本总量限制为 48 MB。请先撤销本次编辑或缩小当前文本，再保存或关闭其他标签。');// Keep validation above the no-op check, including the renderer payload when clean.
+ register('change',(id,text,dirty,generation)=>{const doc=documents.get(id);if(!doc)return false;if(reservations.has(id)||(generation??0)!==(doc.generation||0))throw Error('文档版本已改变，未应用过期编辑。');if(typeof text!=='string'||Buffer.byteLength(text)>MAX_DOCUMENT)throw Error('文档过大。');if(isRawText(doc.kind)&&doc.readOnly){if(text!==doc.text||!!dirty!==doc.dirty)throw Error('只读原文文档不能修改。');if(recoveryRetryNeeded&&!recoveryTimer)recordRecovery();return true;}if(isRawText(doc.kind)&&dirty)validateTextScalars(text,{editable:true});if(isRawText(doc.kind)&&dirty&&text.includes('\r'))throw Error('原文编辑内容必须使用 LF 换行。');const proposed=dirty?text:doc.original,proposedBytes=Buffer.byteLength(proposed);if(sessionBytes(0,id,proposedBytes)>MAX_SESSION)throw Error('打开文档的文本总量限制为 48 MB。请先撤销本次编辑或缩小当前文本，再保存或关闭其他标签。');// Keep validation above the no-op check, including the renderer payload when clean.
  if(doc.text===proposed&&doc.dirty===!!dirty){
   // Do not postpone a pending snapshot. A failed snapshot still needs a retry.
   if(recoveryRetryNeeded&&!recoveryTimer)recordRecovery();
@@ -187,7 +190,7 @@ function registerIPC(){
  }));
  register('import-images',(items,id)=>exclusive(async()=>{const doc=activeDocument(id);if(isRawText(doc.kind))throw Error('TXT / C / H / JSON 文档不支持插入图片。');if(!Array.isArray(items)||items.length>20)throw Error('每次最多插入 20 张图片。');const results=[];for(const item of items){if(!(item.bytes instanceof Uint8Array)&&!Array.isArray(item.bytes))throw Error('图片数据无效');results.push(await writeImage(Buffer.from(item.bytes),item.name,doc));}return results;}));
  register('choose-images',id=>exclusive(async()=>{const doc=activeDocument(id);if(isRawText(doc.kind))throw Error('TXT / C / H / JSON 文档不支持插入图片。');if(!doc.path)throw Error('请先保存文档，再插入图片。');const r=await dialog.showOpenDialog(win,{title:'插入本地图片',properties:['openFile','multiSelections'],filters:[{name:'图片',extensions:['png','jpg','jpeg','webp','gif','bmp']}]});if(r.canceled)return [];const out=[];for(const f of r.filePaths.slice(0,20))out.push(await writeImage(fs.readFileSync(f),path.basename(f),doc));return out;}));
- register('preferences',changes=>{const nextPrefs={...prefs};if(changes&&['light','dark'].includes(changes.theme))nextPrefs.theme=changes.theme;if(Number.isInteger(changes?.fontSize)&&changes.fontSize>=14&&changes.fontSize<=26)nextPrefs.fontSize=changes.fontSize;if(['wide','reading'].includes(changes?.pageWidth))nextPrefs.pageWidth=changes.pageWidth;atomicWrite(path.join(dataDir,'preferences.json'),JSON.stringify(nextPrefs,null,2));prefs=nextPrefs;windowStateDirty=false;clearTimeout(windowStateTimer);windowStateTimer=undefined;if(win&&!win.isDestroyed())win.setBackgroundColor?.(themeBackgroundColor(prefs.theme));return prefs;});
+ register('preferences',changes=>{const nextPrefs={...prefs};if(changes&&['light','dark'].includes(changes.theme))nextPrefs.theme=changes.theme;if(Number.isInteger(changes?.fontSize)&&changes.fontSize>=14&&changes.fontSize<=26)nextPrefs.fontSize=changes.fontSize;if(['wide','reading'].includes(changes?.pageWidth))nextPrefs.pageWidth=changes.pageWidth;if(Number.isInteger(changes?.sidebarWidth)&&changes.sidebarWidth>=SIDEBAR_BOUNDS.minWidth&&changes.sidebarWidth<=SIDEBAR_BOUNDS.maxWidth)nextPrefs.sidebarWidth=changes.sidebarWidth;if(typeof changes?.headerCollapsed==='boolean')nextPrefs.headerCollapsed=changes.headerCollapsed;atomicWrite(path.join(dataDir,'preferences.json'),JSON.stringify(nextPrefs,null,2));prefs=nextPrefs;windowStateDirty=false;clearTimeout(windowStateTimer);windowStateTimer=undefined;if(win&&!win.isDestroyed())win.setBackgroundColor?.(themeBackgroundColor(prefs.theme));return prefs;});
  register('open-link',openWebLink);
  register('open-rendered-link',(id,generation,href)=>exclusive(async()=>{
   if(typeof id!=='string'||!Number.isInteger(generation)||typeof href!=='string'||href.length>4096)
@@ -275,6 +278,8 @@ function menu(){
    {type:'separator'},
    {label:'切换源码 / 即时渲染',accelerator:'CmdOrCtrl+/',id:'source',click:cmd('source')},
    {label:'专注模式',accelerator:'F8',click:cmd('focus')},
+   {label:'显示 / 隐藏侧边栏',click:cmd('toggle-sidebar')},
+   {label:'折叠 / 展开顶部栏',click:cmd('toggle-header')},
    {label:'切换浅色 / 深色主题',click:cmd('theme')},
    {type:'separator'},
    {role:'resetZoom',label:'实际大小'},{role:'zoomIn',label:'放大'},

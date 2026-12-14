@@ -1,6 +1,6 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),os=require('node:os'),path=require('node:path');
-const {readStable,createMonitor}=require('../src/external-file-monitor');
+const {readStable,createMonitor,fingerprint}=require('../src/external-file-monitor');
 const {hash}=require('../src/file-utils');
 const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 async function until(fn){for(let i=0;i<100;i++){if(fn())return;await sleep(30);}assert.fail('monitor did not settle');}
@@ -27,4 +27,20 @@ test('coalesced events detect same-size atomic replacement, own exact hash only,
 test('candidate memory budget and retargeted stale reads never replace existing document state',async t=>{
  const dir=fixture(t),a=path.join(dir,'a.md'),b=path.join(dir,'b.md');fs.writeFileSync(a,'12345');fs.writeFileSync(b,'67890');const docs=[{id:'a',path:a,diskHash:'old'},{id:'b',path:b,diskHash:'old'}],events=[];
  const monitor=createMonitor({getDocuments:()=>docs,onCandidate:(id,c)=>events.push([id,c]),maxCandidateBytes:6,debounce:1,interval:100000,watch:()=>({on(){},close(){}})});t.after(()=>monitor.dispose());monitor.reconcile();await until(()=>events.length===2);assert.equal(monitor.stats().candidateBytes,5);assert.equal(events[1][1].status,'error');docs.splice(0);monitor.reconcile();assert.equal(monitor.stats().candidateBytes,0);
+});
+test('initial diskFingerprint and accepted fingerprint skip redundant full-file reads on reconcile and focus checkAll',async t=>{
+ const dir=fixture(t),file=path.join(dir,'clean.md');fs.writeFileSync(file,'initial');
+ const docs=[{id:'a',path:file,diskHash:hash('initial'),diskFingerprint:fingerprint(fs.statSync(file))}],events=[];
+ const monitor=createMonitor({getDocuments:()=>docs,onCandidate:(_id,c)=>events.push(c),debounce:1,interval:100000,watch:()=>({on(){},close(){}})});
+ t.after(()=>monitor.dispose());
+ monitor.reconcile();await sleep(80);
+ monitor.checkAll();await sleep(80);
+ assert.equal(monitor.stats().reads,0);assert.equal(monitor.stats().hashes,0);assert.equal(events.length,0);
+ fs.writeFileSync(file,'updated-bytes');
+ monitor.checkAll();await until(()=>events.length===1&&events[0].text==='updated-bytes');
+ docs[0].diskHash=events[0].hash;
+ monitor.accepted('a',events[0].fingerprint);await sleep(80);
+ const readsAfterAccept=monitor.stats().reads;
+ monitor.checkAll();await sleep(80);
+ assert.equal(monitor.stats().reads,readsAfterAccept);
 });

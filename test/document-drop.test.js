@@ -8,7 +8,7 @@ function mainHarness(t){
  const context={...require('../src/document-kind'),fs,path,crypto,hash,decodeDocument,MAX_DOCUMENT,MAX_TABS:20,MAX_SESSION:48*1024*1024,Buffer,documents,monitor:{request(){},reconcile(){}},doc:original,remember(){},recordRecovery(){},title(){}};
  context.safeDoc=()=>({...context.doc,tabs:[...documents.values()].map(d=>({id:d.id,path:d.path,dirty:d.dirty}))});
  vm.createContext(context);
- vm.runInContext(main.slice(main.indexOf('function checkCapacity('),main.indexOf('function activeDocument('))+main.slice(main.indexOf('function loadFile('),main.indexOf('async function save(')),context);
+ vm.runInContext(main.slice(main.indexOf('function checkCapacity('),main.indexOf('function activeDocument('))+main.slice(main.indexOf('function docByteLength('),main.indexOf('function title('))+main.slice(main.indexOf('function loadFile('),main.indexOf('async function save(')),context);
  return {context,original,documents,file(name,text='# '+name+'\n'){const file=path.join(dir,name);fs.writeFileSync(file,text);return file;},dir};
 }
 test('dropped Markdown files add tabs without replacing or saving unsaved document',t=>{

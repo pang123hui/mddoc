@@ -9,6 +9,18 @@
 - 本机需 Windows x64、官方 Node.js ≥ 22.12.0（推荐 24 LTS）与 npm ≥ 10，双击根目录 `build-update.bat` 或按顺序运行 `npm ci` → `npm run verify` → `npm run pack` 完成构建与安全替换（已构建好的便携包运行无需 Node.js）。
 - 打包自动保留现有 `data` 与不冲突的额外文件，旧构建送入回收站，检测到运行中的 `MdDoc.exe` 会停止替换；历史 `scripts/portable-manifest.json` 与 `verify-portable.ps1` 仅对应 `0.3.10`，不用于新版验收。
 
+## 2026-12-14 侧边栏调宽、顶部折叠与监听/构建加固（源码 0.3.44，记录日期 UTC+08:00）
+
+- **改造内容**：
+  - [src/window-state.js](src/window-state.js)、[src/ui/index.html](src/ui/index.html)、[src/ui/style.css](src/ui/style.css)、[src/ui/renderer.js](src/ui/renderer.js) 与 [src/main.js](src/main.js)：新增侧边栏拖拽调宽分隔条 `#sidebar-resizer`（净占位 `0px`，拖拽区域置于侧边栏右缘避免遮挡主区/标签栏；默认 `235px`、最小 `180px`、最大 `480px` 且保留主编辑区至少 `480px`，双击恢复默认，支持键盘微调并持久化 `sidebarWidth`）；新增顶部 `<header>` 折叠切换（标签栏按钮、视图菜单与命令面板入口，折叠态在标签栏显示侧边栏切换按钮并持久化 `headerCollapsed`）。
+  - [src/external-file-monitor.js](src/external-file-monitor.js) 与 [src/main.js](src/main.js)：`loadFile()`、`save()` 与外部重载确认后向监控器传递 `diskFingerprint`，无指纹变动且非缺损/异常态时跳过打开与切回窗口的整文件重读与重复哈希；收口主进程四处 `_bl` 字节缓存统计为 `docByteLength()` / `sessionBytes()`。
+  - [scripts/pack.js](scripts/pack.js)、[test/pack.test.js](test/pack.test.js) 与 [test/exit-processes.electron.js](test/exit-processes.electron.js)：PowerShell 进程列表输出改用 `MDDOC_PROCESS_JSON_BEGIN` / `MDDOC_PROCESS_JSON_END` 起止标记与 `parseProcessListOutput()` 严格解析（`stdio` 设 `input: ''`），抵御本机外部钩子向 `stdout` 追加诊断行导致的 JSON 解析中断。
+  - 测试与文档：新增 [test/chrome-layout.electron.js](test/chrome-layout.electron.js)，补充 [test/window-state.test.js](test/window-state.test.js)、[test/external-file-monitor.test.js](test/external-file-monitor.test.js)，适配 [test/document-drop.test.js](test/document-drop.test.js) VM 切片，并同步升级 `package.json`、`package-lock.json`、`README.md` 与 `CHANGELOG.md` 至 `0.3.44`。
+- **验证与 `dist` 激活结果（已更新正式 `dist`）**：
+  - 定稿源码门禁：`npm run test:release` 通过（`0.3.44`）；`npm run verify` 全通过（单元测试 `575/575`、`test:integration` `17/17`、`test:performance-budget` `12/12`）；`test:layout`、`test:document-bar`、`test:unified-toolbar`（`9/9`）、`test:toolbar`、`test:outline-navigation`、`test:external-refresh`（`25/25`）、`test/chrome-layout.electron.js` 与 `test/exit-processes.electron.js`（`2/2`）全部通过。
+  - 候选包 `pack-017e1c98-e8c7-4c50-9ce4-105fa5e4fae3` 通过 `exit-processes.electron.js`（`2/2`，`remaining: []`）、`test:integration`（`17/17`）与 `test/chrome-layout.electron.js`；已执行 `--activate` 更新正式 `dist/`（由 `0.3.43` 升至 `0.3.44`）：ZIP `146,659,588` B，`app.asar` `18,589,156` B，`MdDoc.exe` `249,836,032` B，`win-unpacked` 含 `data` 合计 `353,761,888` B（候选纯运行时 `342,671,209` B），`locales` `2` 个（`en-US.pak`、`zh-CN.pak`），原有 `data` `75` 个文件完整保留（`preferences.json` 与 14 个 `session\` 文件于 `10:08:40`–`10:08:57` 激活前发生过一次桌面会话更新，激活时 `pack-preservation` 校验全部通过）。
+  - 最终已安装 `dist\win-unpacked\MdDoc.exe` 隔离回归：`exit-processes.electron.js`（`2/2`，退出码 `0`，无活子进程残留）、`test:integration`（`17/17`，导出 HTML `512,673` B、PDF `106,209` B、PNG `40,243` B、DOCX `9,509` B）与 `test/chrome-layout.electron.js` 全通过；工作区改动保留未提交、未推送。
+
 ## 2026-12-13 阶段二架构拆解与脚本归档（源码 0.3.43，记录日期 UTC+08:00）
 
 - **改造内容**：

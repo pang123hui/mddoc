@@ -3,9 +3,11 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const {
   DEFAULT_WINDOW,
+  SIDEBAR_BOUNDS,
   themeBackgroundColor,
   normalizeWindowState,
   captureWindowState,
+  clampSidebarWidth,
 } = require('../src/window-state');
 
 test('themeBackgroundColor maps dark and light themes to matching CSS base colors', () => {
@@ -95,4 +97,14 @@ test('normalizeWindowState rejects top-offscreen title bars, empty displays, and
     normalizeWindowState({ width: 1000, height: 700, x: 1800, y: 960, maximized: false }, [main]),
     { width: 1000, height: 700, x: 1800, y: 960, maximized: false }
   );
+});
+
+test('clampSidebarWidth enforces minimum, maximum and viewport main-pane floor', () => {
+  assert.equal(SIDEBAR_BOUNDS.defaultWidth, 235);
+  assert.equal(SIDEBAR_BOUNDS.minWidth, 180);
+  assert.equal(clampSidebarWidth(undefined, 1320), 235);
+  assert.equal(clampSidebarWidth(40, 1320), 180);
+  assert.equal(clampSidebarWidth(900, 1320), 480);
+  assert.equal(clampSidebarWidth(420, 840), 360);
+  assert.equal(clampSidebarWidth(420, 500), 180);
 });

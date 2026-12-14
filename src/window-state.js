@@ -8,6 +8,13 @@ const DEFAULT_WINDOW = Object.freeze({
   maximized: false,
 });
 
+const SIDEBAR_BOUNDS = Object.freeze({
+  defaultWidth: 235,
+  minWidth: 180,
+  maxWidth: 480,
+  minMainWidth: 480,
+});
+
 function themeBackgroundColor(theme) {
   return theme === 'dark' ? '#202521' : '#f5f3ee';
 }
@@ -78,9 +85,21 @@ function captureWindowState(win, previous) {
   return { state, changed: !sameWindowState(state, previous) };
 }
 
+function clampSidebarWidth(value, viewportWidth) {
+  const dynamicMax = Number.isFinite(viewportWidth)
+    ? Math.min(SIDEBAR_BOUNDS.maxWidth, Math.max(SIDEBAR_BOUNDS.minWidth, Math.floor(viewportWidth) - SIDEBAR_BOUNDS.minMainWidth))
+    : SIDEBAR_BOUNDS.maxWidth;
+  if (!Number.isFinite(value)) {
+    return Math.min(Math.max(SIDEBAR_BOUNDS.defaultWidth, SIDEBAR_BOUNDS.minWidth), dynamicMax);
+  }
+  return Math.min(Math.max(Math.round(value), SIDEBAR_BOUNDS.minWidth), dynamicMax);
+}
+
 module.exports = {
   DEFAULT_WINDOW,
+  SIDEBAR_BOUNDS,
   themeBackgroundColor,
   normalizeWindowState,
   captureWindowState,
+  clampSidebarWidth,
 };

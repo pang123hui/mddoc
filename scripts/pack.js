@@ -81,7 +81,7 @@ function run(command, args, cwd) {
   if (result.status !== 0) throw new Error(path.basename(command) + ' failed (' + result.status + ').');
 }
 function runCapture(command, args, cwd) {
-  const result = spawnSync(command, args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true });
+  const result = spawnSync(command, args, { cwd, encoding: 'utf8', input: '', stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true });
   if (result.error) throw result.error;
   if (result.status !== 0) {
     const detail = (result.stderr || result.stdout || '').trim();
@@ -107,13 +107,31 @@ function findBlockingProcesses(processes, dist) {
     return candidate === resolved.toLowerCase() || candidate.startsWith(base);
   });
 }
+const PROCESS_JSON_BEGIN = 'MDDOC_PROCESS_JSON_BEGIN';
+const PROCESS_JSON_END = 'MDDOC_PROCESS_JSON_END';
+function parseProcessListOutput(stdout) {
+  const lines = String(stdout || '').replace(/\r\n/g, '\n').split('\n').map(line => line.trim());
+  const starts = [], ends = [];
+  for (let i = 0; i < lines.length; i++) {
+    if (lines[i] === PROCESS_JSON_BEGIN) starts.push(i);
+    if (lines[i] === PROCESS_JSON_END) ends.push(i);
+  }
+  if (starts.length !== 1 || ends.length !== 1 || ends[0] <= starts[0]) {
+    throw new Error('Unexpected process query output markers.');
+  }
+  const body = lines.slice(starts[0] + 1, ends[0]).join('\n').trim();
+  if (!body) return [];
+  const parsed = JSON.parse(body);
+  if (!parsed || typeof parsed !== 'object') {
+    throw new Error('Unexpected process query JSON payload.');
+  }
+  return Array.isArray(parsed) ? parsed : [parsed];
+}
 function listMdDocProcesses(root) {
   const ps = path.join(process.env.SystemRoot, 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
-  const script = "$ErrorActionPreference='Stop'; $items=@(Get-Process -Name MdDoc -ErrorAction SilentlyContinue | ForEach-Object { $p=$null; $t=$null; $h=$null; try { $p=$_.Path } catch {}; try { if ($null -ne $_.Threads) { $t=[int]$_.Threads.Count } } catch {}; try { if ($null -ne $_.HandleCount) { $h=[int]$_.HandleCount } } catch {}; [PSCustomObject]@{ id=[int]$_.Id; path=$p; threads=$t; handles=$h } }); ConvertTo-Json -InputObject $items -Compress; exit 0";
-  const stdout = runCapture(ps, ['-NoProfile', '-NonInteractive', '-Command', script], root).trim();
-  if (!stdout) return [];
-  const parsed = JSON.parse(stdout);
-  return Array.isArray(parsed) ? parsed : [parsed];
+  const script = `$ErrorActionPreference='Stop'; $items=@(Get-Process -Name MdDoc -ErrorAction SilentlyContinue | ForEach-Object { $p=$null; $t=$null; $h=$null; try { $p=$_.Path } catch {}; try { if ($null -ne $_.Threads) { $t=[int]$_.Threads.Count } } catch {}; try { if ($null -ne $_.HandleCount) { $h=[int]$_.HandleCount } } catch {}; [PSCustomObject]@{ id=[int]$_.Id; path=$p; threads=$t; handles=$h } }); Write-Output '${PROCESS_JSON_BEGIN}'; ConvertTo-Json -InputObject $items -Compress; Write-Output '${PROCESS_JSON_END}'; exit 0`;
+  const stdout = runCapture(ps, ['-NoProfile', '-NonInteractive', '-Command', script], root);
+  return parseProcessListOutput(stdout);
 }
 function assertNotRunning(dist, root, listProcesses = listMdDocProcesses) {
   if (findBlockingProcesses(listProcesses(root), dist).length > 0) {
@@ -263,7 +281,7 @@ async function main(args = process.argv.slice(2), deps = {}) {
     throw error;
   } finally { releaseBuildLock(lock, failure); }
 }
-module.exports = { releaseEntries, stagingEntries, copyPortableData, copyPortableExtras, replaceRelease, assertPlainAncestors, findBlockingProcesses, assertNotRunning, parseArguments, buildStage, activateStage, main };
+module.exports = { releaseEntries, stagingEntries, copyPortableData, copyPortableExtras, replaceRelease, assertPlainAncestors, findBlockingProcesses, parseProcessListOutput, assertNotRunning, parseArguments, buildStage, activateStage, main };
 if (require.main === module) {
   main().catch(error => { console.error(error.message); process.exitCode = 1; });
 }

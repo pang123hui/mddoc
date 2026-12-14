@@ -4,6 +4,7 @@ const { spawnSync } = require('node:child_process');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const { parseProcessListOutput } = require('../scripts/pack');
 
 const root = path.resolve(__dirname, '..');
 const out = path.join(root, 'test-output', 'exit-processes-' + Date.now());
@@ -12,13 +13,10 @@ fs.mkdirSync(out, { recursive: true });
 function liveProcessesById(pids) {
   if (!pids.length || process.platform !== 'win32') return [];
   const ps = path.join(process.env.SystemRoot, 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
-  const script = `$ErrorActionPreference='Stop'; $ids=@(${pids.join(',')}); $items=@(Get-Process -Id $ids -ErrorAction SilentlyContinue | ForEach-Object { $t=$null; $h=$null; try { if ($null -ne $_.Threads) { $t=[int]$_.Threads.Count } } catch {}; try { if ($null -ne $_.HandleCount) { $h=[int]$_.HandleCount } } catch {}; [PSCustomObject]@{ id=[int]$_.Id; name=$_.ProcessName; threads=$t; handles=$h } }); ConvertTo-Json -InputObject $items -Compress; exit 0`;
-  const result = spawnSync(ps, ['-NoProfile', '-NonInteractive', '-Command', script], { encoding: 'utf8', windowsHide: true });
+  const script = `$ErrorActionPreference='Stop'; $ids=@(${pids.join(',')}); $items=@(Get-Process -Id $ids -ErrorAction SilentlyContinue | ForEach-Object { $t=$null; $h=$null; try { if ($null -ne $_.Threads) { $t=[int]$_.Threads.Count } } catch {}; try { if ($null -ne $_.HandleCount) { $h=[int]$_.HandleCount } } catch {}; [PSCustomObject]@{ id=[int]$_.Id; name=$_.ProcessName; threads=$t; handles=$h } }); Write-Output 'MDDOC_PROCESS_JSON_BEGIN'; ConvertTo-Json -InputObject $items -Compress; Write-Output 'MDDOC_PROCESS_JSON_END'; exit 0`;
+  const result = spawnSync(ps, ['-NoProfile', '-NonInteractive', '-Command', script], { encoding: 'utf8', input: '', stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true });
   assert.equal(result.status, 0, result.stderr || result.stdout);
-  const raw = (result.stdout || '').trim();
-  if (!raw) return [];
-  const parsed = JSON.parse(raw);
-  const list = Array.isArray(parsed) ? parsed : [parsed];
+  const list = parseProcessListOutput(result.stdout);
   return list.filter(p => p.threads !== 0 || p.handles !== 0);
 }
 
