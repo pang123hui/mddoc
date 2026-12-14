@@ -117,7 +117,7 @@ async function save(as=false,targetDoc=doc){
 }
 async function mayLeave(doc){if(doc.path&&!doc.preserveMissing){try{fs.statSync(doc.path);}catch(error){if(error.code!=='ENOENT')throw error;doc.preserveMissing=true;recordRecovery();}}if(!doc.dirty&&!doc.preserveMissing)return true;const r=await dialog.showMessageBox(win,{type:'question',message:'保存对当前文档的修改？',detail:doc.path||('未命名'+documentExtension(doc.kind)),buttons:['保存','不保存','取消'],defaultId:0,cancelId:2});if(r.response===2)return false;if(r.response===0)return !!(await save(false,doc));return true;}
 async function exclusive(fn){if(busy||reservations.size)return {busy:true};busy=true;try{return await fn();}finally{busy=false;}}
-async function pickOpen(recentIndex){let file;if(Number.isInteger(recentIndex)){file=prefs.recent[recentIndex];if(!file)return null;}else{const r=await dialog.showOpenDialog(win,{title:'打开 Markdown / TXT / C / H / JSON',properties:['openFile'],filters:[{name:'Markdown / 文本 / 代码',extensions:['md','markdown','mdown','txt','c','h','json']} ]});if(r.canceled)return null;file=r.filePaths[0];}return loadFile(file);}
+async function pickOpen(recentIndex){let file;const isRecent=Number.isInteger(recentIndex);if(isRecent){file=prefs.recent[recentIndex];if(!file)return null;}else{const r=await dialog.showOpenDialog(win,{title:'打开 Markdown / TXT / C / H / JSON',properties:['openFile'],filters:[{name:'Markdown / 文本 / 代码',extensions:['md','markdown','mdown','txt','c','h','json']} ]});if(r.canceled)return null;file=r.filePaths[0];}try{return loadFile(file);}catch(error){if(isRecent&&error?.code==='ENOENT'){prefs.recent=(prefs.recent||[]).filter(p=>p!==file);try{storePrefs();}catch(e){console.error('Recent files:',e);}return {missingRecent:true,path:file,preferences:prefs};}throw error;}}
 async function writeImage(bytes,name,doc=activeDocument()){
  if(isRawText(doc.kind))throw Error('TXT / C / H / JSON 文档不支持插入图片。');
  if(!doc.path)throw new Error('请先保存文档，再粘贴或插入图片。');
@@ -168,6 +168,7 @@ function registerIPC(){
  register('renderer-ready',()=>{rendererReady=true;return true;});
  register('activate',id=>exclusive(async()=>{if(typeof id!=='string'||!documents.has(id))throw Error('文档标签已关闭。');const next=documents.get(id);if(doc!==next&&[...documents.values()].some(d=>d.dirty))recordRecovery();doc=next;monitor.request(doc.id);title();return safeDoc();}));
  register('close-document',id=>exclusive(async()=>{const closingDoc=documents.get(id);if(!closingDoc)return null;if(!(await mayLeave(closingDoc)))return {canceled:true,tabs:tabList()};const ids=[...documents.keys()],index=ids.indexOf(id);documents.delete(id);monitor.reconcile();if(doc.id===id){doc=documents.get(ids[index+1])||documents.get(ids[index-1])||emptyDocument();documents.set(doc.id,doc);}recordRecovery();title();return safeDoc();}));
+ register('close-other-documents',id=>exclusive(async()=>{if(typeof id!=='string'||!documents.has(id))throw Error('文档标签已关闭。');const otherIds=[...documents.keys()].filter(otherId=>otherId!==id),closedIds=[];let canceled=false;for(const otherId of otherIds){const closingDoc=documents.get(otherId);if(!closingDoc)continue;if(!(await mayLeave(closingDoc))){canceled=true;break;}documents.delete(otherId);closedIds.push(otherId);}if(closedIds.length){doc=documents.get(id);monitor.reconcile();recordRecovery();title();}return {...safeDoc(),closedIds,canceled};}));
  register('help',async kind=>{
   if(!['changelog','licenses','about'].includes(kind))throw Error('Invalid help topic');
   if(kind==='about')return {title:'关于 MdDoc',text:`MdDoc ${app.getVersion()}\n作者：pang hui\n\nWindows 本地 Markdown 编辑器\n离线编辑 · 即时渲染与源码 · 本地图片 · PDF / Word / HTML / PNG 导出\n\n原创代码与文档采用 MIT 许可证。第三方组件遵守各自许可证。\nMdDoc 是独立应用，与 Typora 无关联。\n\n帮助内容随应用提供，无需网络；升级记录不代表自动更新检查。`};
@@ -215,7 +216,8 @@ function registerIPC(){
  }));
  register('import-images',(items,id)=>exclusive(async()=>{const doc=activeDocument(id);if(isRawText(doc.kind))throw Error('TXT / C / H / JSON 文档不支持插入图片。');if(!Array.isArray(items)||items.length>20)throw Error('每次最多插入 20 张图片。');const results=[];for(const item of items){if(!(item.bytes instanceof Uint8Array)&&!Array.isArray(item.bytes))throw Error('图片数据无效');results.push(await writeImage(Buffer.from(item.bytes),item.name,doc));}return results;}));
  register('choose-images',id=>exclusive(async()=>{const doc=activeDocument(id);if(isRawText(doc.kind))throw Error('TXT / C / H / JSON 文档不支持插入图片。');if(!doc.path)throw Error('请先保存文档，再插入图片。');const r=await dialog.showOpenDialog(win,{title:'插入本地图片',properties:['openFile','multiSelections'],filters:[{name:'图片',extensions:['png','jpg','jpeg','webp','gif','bmp']}]});if(r.canceled)return [];const out=[];for(const f of r.filePaths.slice(0,20))out.push(await writeImage(fs.readFileSync(f),path.basename(f),doc));return out;}));
- register('preferences',changes=>{const nextPrefs={...prefs};if(changes&&['light','dark'].includes(changes.theme))nextPrefs.theme=changes.theme;if(Number.isInteger(changes?.fontSize)&&changes.fontSize>=14&&changes.fontSize<=26)nextPrefs.fontSize=changes.fontSize;if(['wide','reading'].includes(changes?.pageWidth))nextPrefs.pageWidth=changes.pageWidth;if(Number.isInteger(changes?.sidebarWidth)&&changes.sidebarWidth>=SIDEBAR_BOUNDS.minWidth&&changes.sidebarWidth<=SIDEBAR_BOUNDS.maxWidth)nextPrefs.sidebarWidth=changes.sidebarWidth;if(typeof changes?.headerCollapsed==='boolean')nextPrefs.headerCollapsed=changes.headerCollapsed;atomicWrite(path.join(dataDir,'preferences.json'),JSON.stringify(nextPrefs,null,2));prefs=nextPrefs;windowStateDirty=false;clearTimeout(windowStateTimer);windowStateTimer=undefined;if(win&&!win.isDestroyed())win.setBackgroundColor?.(themeBackgroundColor(prefs.theme));return prefs;});
+ register('preferences',changes=>{const nextPrefs={...prefs};if(changes&&['light','dark'].includes(changes.theme))nextPrefs.theme=changes.theme;if(Number.isInteger(changes?.fontSize)&&changes.fontSize>=14&&changes.fontSize<=26)nextPrefs.fontSize=changes.fontSize;if(['wide','reading'].includes(changes?.pageWidth))nextPrefs.pageWidth=changes.pageWidth;if(Number.isInteger(changes?.sidebarWidth)&&changes.sidebarWidth>=SIDEBAR_BOUNDS.minWidth&&changes.sidebarWidth<=SIDEBAR_BOUNDS.maxWidth)nextPrefs.sidebarWidth=changes.sidebarWidth;if(typeof changes?.headerCollapsed==='boolean')nextPrefs.headerCollapsed=changes.headerCollapsed;if(typeof changes?.sidebarHidden==='boolean')nextPrefs.sidebarHidden=changes.sidebarHidden;atomicWrite(path.join(dataDir,'preferences.json'),JSON.stringify(nextPrefs,null,2));prefs=nextPrefs;windowStateDirty=false;clearTimeout(windowStateTimer);windowStateTimer=undefined;if(win&&!win.isDestroyed())win.setBackgroundColor?.(themeBackgroundColor(prefs.theme));return prefs;});
+ register('clear-recent',()=>{prefs={...prefs,recent:[]};storePrefs();return prefs;});
  register('open-link',openWebLink);
  register('open-rendered-link',(id,generation,href)=>exclusive(async()=>{
   if(typeof id!=='string'||!Number.isInteger(generation)||typeof href!=='string'||href.length>4096)
@@ -279,6 +281,7 @@ function menu(){
    {label:'新建',accelerator:'CmdOrCtrl+N',click:cmd('new')},
    {label:'打开…',accelerator:'CmdOrCtrl+O',click:cmd('open')},
    {label:'关闭标签',accelerator:'CmdOrCtrl+W',click:cmd('close-tab')},
+   {label:'关闭其他标签',click:cmd('close-other-tabs')},
    {type:'separator'},
    {label:'保存',accelerator:'CmdOrCtrl+S',click:cmd('save')},
    {label:'另存为…',accelerator:'CmdOrCtrl+Shift+S',click:cmd('save-as')},
@@ -305,8 +308,8 @@ function menu(){
    {type:'separator'},
    {label:'切换源码 / 即时渲染',accelerator:'CmdOrCtrl+/',id:'source',click:cmd('source')},
    {label:'专注模式',accelerator:'F8',click:cmd('focus')},
-   {label:'显示 / 隐藏侧边栏',click:cmd('toggle-sidebar')},
-   {label:'折叠 / 展开顶部栏',click:cmd('toggle-header')},
+   {label:'显示 / 隐藏侧边栏',accelerator:'CmdOrCtrl+Alt+B',click:cmd('toggle-sidebar')},
+   {label:'折叠 / 展开顶部栏',accelerator:'CmdOrCtrl+Alt+H',click:cmd('toggle-header')},
    {label:'切换浅色 / 深色主题',click:cmd('theme')},
    {type:'separator'},
    {role:'resetZoom',label:'实际大小'},{role:'zoomIn',label:'放大'},

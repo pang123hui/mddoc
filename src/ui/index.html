@@ -56,7 +56,7 @@
       <div class="side-label">DOCUMENT OUTLINE <span>大纲</span></div>
       <nav id="outline" aria-label="文档大纲"></nav>
       <div class="recent-section">
-        <div class="side-label">RECENT <span>最近打开</span></div>
+        <div class="side-label">RECENT <span>最近打开</span><button id="clear-recent" class="side-action" type="button" title="清空最近打开记录" aria-label="清空最近打开记录" hidden>清空</button></div>
         <div id="recent"></div>
       </div>
       <div class="local-badge">
@@ -72,7 +72,7 @@
     <main>
       <header>
         <div class="file-heading">
-          <button class="icon-btn" id="toggle-sidebar" title="切换侧边栏">☰</button>
+          <button class="icon-btn" id="toggle-sidebar" title="切换侧边栏 Ctrl+Alt+B">☰</button>
           <span class="file-icon">M↓</span>
           <div>
             <strong id="filename">未命名.md</strong>
@@ -98,13 +98,13 @@
         </div>
       </header>
       <section class="document-bar">
-        <button id="toggle-sidebar-compact" class="bar-icon-btn" type="button" title="显示 / 隐藏侧边栏" aria-label="显示或隐藏侧边栏" aria-pressed="true">☰</button>
+        <button id="toggle-sidebar-compact" class="bar-icon-btn" type="button" title="显示 / 隐藏侧边栏 Ctrl+Alt+B" aria-label="显示或隐藏侧边栏" aria-pressed="true">☰</button>
         <nav id="document-tabs" role="tablist" aria-label="打开的文档"></nav>
         <div class="mode-switch">
           <button id="rich-mode" class="active" aria-pressed="true">即时渲染</button>
           <button id="source-mode" aria-pressed="false">Markdown 源码</button>
         </div>
-        <button id="toggle-header" class="bar-icon-btn" type="button" title="折叠顶部标题栏" aria-label="折叠顶部标题栏" aria-pressed="false">⌃</button>
+        <button id="toggle-header" class="bar-icon-btn" type="button" title="折叠顶部标题栏 Ctrl+Alt+H" aria-label="折叠顶部标题栏" aria-pressed="false">⌃</button>
       </section>
       <div id="editor-area">
         <div id="toolbar-controls" hidden>
