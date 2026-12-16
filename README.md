@@ -1,4 +1,4 @@
-# MdDoc 0.3.46
+# MdDoc 0.3.47
 
 > **简体中文** | [English](docs/i18n/README.en.md) | [繁體中文](docs/i18n/README.zh-TW.md) | [日本語](docs/i18n/README.ja.md) | [한국어](docs/i18n/README.ko.md)
 
@@ -41,11 +41,11 @@
 | 维度 | 核心能力与真实边界 |
 | :--- | :--- |
 | **写作与排版** | 单栏即时渲染、Markdown 源码切换、`[TOC]`、表格列宽按内容比例紧凑排布（与导出共用规则）、`:::callout` 提示框、40 万字符以上默认源码打开 |
-| **多标签与恢复** | 共享单编辑器内核最多 20 标签（单文件上限 12 MiB，打开总量上限 48 MiB）；支持中键关闭标签、滚轮横向滚动标签栏、“关闭其他标签”、本地拖入打开、Windows 二次启动复用同目录窗口、异常退出恢复未保存草稿 |
+| **多标签与恢复** | 共享单编辑器内核最多 20 标签（单文件上限 12 MiB，打开总量上限 48 MiB）；支持中键关闭标签、滚轮横向滚动标签栏、“关闭其他标签”、标签右键菜单（关闭/复制路径/定位文件）、本地拖入打开、Windows 二次启动复用同目录窗口、异常退出恢复未保存草稿 |
 | **本地图片与外部监控** | 先保存文档再粘贴或拖入图片（统一归档至 `文档名.assets` PNG，单图上限 24 MiB）；“复制文档和图片…”生成独立可迁移副本；外部改动自动刷新干净标签、脏标签提示保留/重载/另存 |
 | **多格式离线导出** | 支持 **HTML**（尽力内嵌本地图片与所需字体）、**PDF**、**PNG**（高度上限 16,000 px）及可编辑 **Word (`.docx`)**；*注：Word 导出保留段落/表格/本地图片，公式与 Mermaid 保留源码* |
 | **隐私与安全边界** | 禁止文档脚本执行，Mermaid 严格模式，启用渲染沙箱、上下文隔离并禁用 Node 集成；本地图片与工作区链接严格拦截越界与符号链接，外链弹窗确认后才交系统浏览器 |
-| **本地性能与工程** | 便携包仅保留 `zh-CN` / `en-US` 语言资源；`0.3.40`–`0.3.43` 持续优化启动预载、字体瘦身、离屏导出超时自愈与模块化架构（实测数据见 [PERFORMANCE.md](PERFORMANCE.md)） |
+| **本地性能与工程** | 便携包仅保留 `zh-CN` / `en-US` 语言资源；`0.3.40`–`0.3.47` 持续优化启动预载、字体瘦身、离屏导出超时自愈与模块化架构（实测数据见 [PERFORMANCE.md](PERFORMANCE.md)） |
 
 > 定位说明：MdDoc 专注于 Windows x64 离线便携与工程文档可靠性，不承诺完整复刻 Typora 的全部外观或云端能力。
 
@@ -54,7 +54,7 @@
 ## 快速开始
 
 ### 方式一：直接运行便携版（无需 Node.js）
-1. 下载或构建完整便携压缩包 `MdDoc-0.3.46-Windows-x64.zip` 并解压至有写入权限的本地目录。
+1. 下载或构建完整便携压缩包 `MdDoc-0.3.47-Windows-x64.zip` 并解压至有写入权限的本地目录。
 2. 双击 `MdDoc.exe`（或仓库根目录 `启动 MdDoc.cmd`）即可使用。
 3. **重要**：请保留完整解压目录，不要只复制单个 `MdDoc.exe`；用户偏好、会话与未保存草稿保存在同目录 `data` 中（未加密），升级或移动前请提前备份。程序目前未做代码签名，若出现 Windows SmartScreen 提示请核实来源后放行。
 
@@ -74,8 +74,8 @@ cd mddoc
 
 ```powershell
 npm ci --registry=https://registry.npmjs.org   # 按锁文件安装官方依赖
-npm run verify                                 # 发布检查 + 构建 + 579 项单测 + 集成与性能预算
-npm run pack                                   # 安全打包至 dist\win-unpacked 与 MdDoc-0.3.46-Windows-x64.zip
+npm run verify                                 # 发布检查 + 构建 + 597 项单测 + 集成与性能预算
+npm run pack                                   # 安全打包至 dist\win-unpacked 与 MdDoc-0.3.47-Windows-x64.zip
 ```
 
 > 跨机更新提醒：再次 `git pull --ff-only` 或执行 `build-update.bat` 前，请先关闭当前 MdDoc 并把既有 `dist\win-unpacked\data` 备份至仓库之外；打包工具会自动保留原有 `data` 并把旧版运行时送入回收站。切勿对工作区运行 `git clean -fdx`。
@@ -99,7 +99,7 @@ npm run pack                                   # 安全打包至 dist\win-unpack
 
 ## 相关文档与历史版本
 
-- 完整版本变更记录：[CHANGELOG.md](CHANGELOG.md)（含 `0.3.15`–`0.3.46` 逐版详情）
+- 完整版本变更记录：[CHANGELOG.md](CHANGELOG.md)（含 `0.3.15`–`0.3.47` 逐版详情）
 - 跨电脑拉取与交付接续：[HANDOFF.md](HANDOFF.md)（早期记录归档于 [docs/archive/HANDOFF_HISTORY.md](docs/archive/HANDOFF_HISTORY.md)）
 - 性能实测与方法边界：[PERFORMANCE.md](PERFORMANCE.md)（早期诊断归档于 [docs/archive/PERFORMANCE_HISTORY.md](docs/archive/PERFORMANCE_HISTORY.md)）
 - 自动化验证与限制说明：[VALIDATION.md](VALIDATION.md)（早期验证归档于 [docs/archive/VALIDATION_HISTORY.md](docs/archive/VALIDATION_HISTORY.md)）

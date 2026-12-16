@@ -1,4 +1,4 @@
-# MdDoc 0.3.46
+# MdDoc 0.3.47
 
 > [简体中文](../../README.md) | **English** | [繁體中文](README.zh-TW.md) | [日本語](README.ja.md) | [한국어](README.ko.md)
 
@@ -41,11 +41,11 @@ Single-pane Instant Rendering, Markdown Source View, and multi-tab editing work 
 | Category | Capabilities & Verified Boundaries |
 | :--- | :--- |
 | **Writing & Layout** | Single-pane Instant Rendering, Source View, `[TOC]`, content-weighted compact tables shared with export, `:::callout` directives, automatic Source default above 400k chars |
-| **Multi-Tab & Recovery** | Up to 20 tabs in a single shared editor (12 MiB per document, 48 MiB open total); middle-click to close tabs, mouse-wheel horizontal tab scrolling, "Close Other Tabs", drag-and-drop open, Windows second-instance window reuse, async debounced crash draft recovery with close-time flush |
+| **Multi-Tab & Recovery** | Up to 20 tabs in a single shared editor (12 MiB per document, 48 MiB open total); middle-click to close tabs, mouse-wheel horizontal tab scrolling, "Close Other Tabs", tab context menu (close / copy path / show in Explorer), drag-and-drop open, Windows second-instance window reuse, async debounced crash draft recovery with close-time flush |
 | **Images & File Watch** | Save-first local image paste/drop archived as PNG in `<doc>.assets` (24 MiB max per image); "Copy Document and Images..." portable bundle; parent-folder watch for clean auto-reload or conflict prompt |
 | **Offline Export** | **HTML** (inlines local images & needed fonts), **PDF**, **PNG** (16,000 px height cap), and editable **Word (`.docx`)**; *Note: Word export keeps math and Mermaid as source text* |
 | **Privacy & Security** | Sandboxed renderer with context isolation and Node disabled; strict Mermaid mode, DOMPurify sanitization, symlink/traversal rejection on local links & images, confirmation prompt before external HTTP(S) links |
-| **Footprint & Runtime** | Pruned runtime locales (`zh-CN` / `en-US` only, UI currently in Simplified Chinese); `0.3.40`–`0.3.46` hardened startup preload, offscreen export timeouts/crash recovery, modular architecture, disk fingerprint reuse, and async recovery writes (see [PERFORMANCE.md](../../PERFORMANCE.md)) |
+| **Footprint & Runtime** | Pruned runtime locales (`zh-CN` / `en-US` only, UI currently in Simplified Chinese); `0.3.40`–`0.3.47` hardened startup preload, offscreen export timeouts/crash recovery, modular architecture, disk fingerprint reuse, and async recovery writes (see [PERFORMANCE.md](../../PERFORMANCE.md)) |
 
 > Scope Note: MdDoc targets Windows x64 offline portability and data safety; it does not aim for full Typora feature parity.
 
@@ -54,7 +54,7 @@ Single-pane Instant Rendering, Markdown Source View, and multi-tab editing work 
 ## Getting Started
 
 ### Option 1: Run the Portable Release (No Node.js Required)
-1. Extract `MdDoc-0.3.46-Windows-x64.zip` into a writable local directory.
+1. Extract `MdDoc-0.3.47-Windows-x64.zip` into a writable local directory.
 2. Double-click `MdDoc.exe` (keep the entire extracted directory together; never copy `MdDoc.exe` alone).
 3. Settings, recent paths, and unsaved recovery drafts live in the unencrypted sibling `data/` directory—back it up before upgrading. Binaries are unsigned; verify source if Windows SmartScreen prompts.
 

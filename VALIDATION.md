@@ -2,6 +2,12 @@
 
 本文件按时间记录近期版本验证；标题不再跟随当前版本，历史章节保留当时的版本号和限制。`0.3.35` 及更早（含 `0.1.1`）的早期验证记录已归档至 [docs/archive/VALIDATION_HISTORY.md](docs/archive/VALIDATION_HISTORY.md)。
 
+## 0.3.47 验证汇总（2026-12-16，记录日期 UTC+08:00）
+
+- **源码门禁**：独立 `code-reviewer` 评审意见全部落地后，`npm run verify` 5/5 全通过（`test:release` `0.3.47`、`build` `549` 条许可证条目、单元测试 `597/597`、`test:integration` `17/17`、确定性性能预算 `12/12`）。
+- **Electron 专项回归（`MDDOC_TEST_HIDDEN=1` 顺序运行）**：`test:composition`、`test:external-refresh`、`test:tabs-undo`、`test:callout`、`test:callout-images`、`test:layout`、`node test/open-preferences-failure.electron.js`、`node test/save-preferences-failure.electron.js`、`node test/exit-processes.electron.js` 全部通过（0 失败）。
+- **便携包预览与 `dist/` 激活**：候选 `pack-b7f88e25-156d-40e6-b3d1-2a42a9510852` 与已激活 `dist\win-unpacked\MdDoc.exe` 均通过隔离 `exit-processes.electron.js`（`2/2`，`remaining: []`）与 `npm run test:integration`（`17/17`，HTML `512,674` B / PDF `106,214` B / PNG `40,125` B / DOCX `9,508` B）；`dist\MdDoc-0.3.47-Windows-x64.zip` 为 `146,667,974` B，`win-unpacked`（不含 `data`）`23` 个文件 `342,705,079` B，`locales` `2` 个，`data` `76` 个文件保留；说明：隐藏窗口 CDP 机制回归不替代真实系统 IME 候选交互验收，`dist/` 构建产物仅留本机不入库。
+
 ## 0.3.40–0.3.43 验证汇总（2026-12-13，记录日期 UTC+08:00）
 
 - **0.3.43**：独立 `code-reviewer` 复核并修复 4 项后，`npm run test:release` 通过，`npm run verify`（单元 `572/572`、集成 `17/17`、性能预算 `12/12`）、`long-paragraph-export-check.js --colon-only`、`test:help`、`test:layout`、`exit-processes.electron.js`（`2/2`）、`close-partial-save`、`close-recovery-failure` 全通过；候选 `pack-5599228d-cddd-4ec3-b433-64957e0399c2` 与正式 `dist\win-unpacked\MdDoc.exe` 均通过隔离 `exit-processes`（`2/2`）与 `test:integration`（`17/17`）；`locales` 2 个、`data` 76 文件保留；完整 PDF 长段导出依赖本机 PyMuPDF 未复跑。
