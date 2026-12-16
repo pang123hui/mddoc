@@ -1,5 +1,5 @@
 'use strict';
-const {app,BrowserWindow,ipcMain,dialog,Menu,protocol,session,nativeImage,shell,screen} = require('electron');
+const {app,BrowserWindow,ipcMain,dialog,Menu,protocol,session,nativeImage,shell,screen,clipboard} = require('electron');
 const fs=require('node:fs'), path=require('node:path'), crypto=require('node:crypto');
 const {hash,inside,decodeDocument,encodeDocument,imagePath,atomicWrite,atomicWriteAsync,MAX_DOCUMENT}=require('./file-utils');
 const {documentWriteError}=require('./save-error');
@@ -18,7 +18,7 @@ const initialLaunchFiles=parseLaunchFiles(process.argv,process.cwd(),app.isPacka
 const hasSingleInstanceLock=app.requestSingleInstanceLock({mddocLaunch:1,files:initialLaunchFiles});if(!hasSingleInstanceLock){app.exit(0);}
 const launchQueue=createLaunchQueue(initialLaunchFiles);
 const emptyDocument=()=>({id:crypto.randomUUID(),generation:0,path:null,text:'',original:'',dirty:false,bom:false,eol:'\n',diskHash:null,...textCapabilities('', 'markdown')});
-let win,closing=false,closeRequested=false,busy=false,rendererReady=false,recoveryTimer,recoveryRetryNeeded=false,recoveryWritePromise=null,recoveryWritePending=false,recoveryEpoch=0,windowStateTimer,windowStateArmTimer,windowTrackingReady=false,windowBaseline=null,windowStateDirty=false,doc=emptyDocument();
+let win,closing=false,closeRequested=false,busy=false,rendererReady=false,recoveryTimer,recoveryRetryNeeded=false,recoveryWritePromise=null,recoveryWritePending=false,recoveryEpoch=0,windowStateTimer,windowStateArmTimer,windowTrackingReady=false,windowBaseline=null,windowStateDirty=false,prefsWriteTail=null,prefsWritePending=false,prefsEpoch=0,prefsPendingDirty=false,doc=emptyDocument();
 const documents=new Map([[doc.id,doc]]),MAX_TABS=20,MAX_SESSION=48*1024*1024;
 const reservations=new Map(),finishedReloads=new Map();
 const {createMonitor,fingerprint}=require('./external-file-monitor');
@@ -51,9 +51,61 @@ try{prefs={...prefs,...JSON.parse(fs.readFileSync(path.join(dataDir,'preferences
 const recoveryFile=path.join(dataDir,'recovery.json');
 const readme=()=>fs.readFileSync(path.join(__dirname,'welcome.md'),'utf8');
 const safeDoc=(doc=activeDocument())=>({id:doc.id,generation:doc.generation||0,path:doc.path,name:doc.path?path.basename(doc.path):('未命名'+documentExtension(doc.kind)),text:doc.text,dirty:doc.dirty,kind:doc.kind||'markdown',extension:doc.extension||documentExtension(doc.kind),readOnly:!!doc.readOnly,readOnlyReason:doc.readOnlyReason||'',eolPolicy:doc.eolPolicy||detectEolPolicy(doc.text),imageBase:`mddoc://doc/${doc.id}/`,eol:isRawText(doc.kind)?({lf:'LF',crlf:'CRLF',none:'NONE',mixed:'MIXED',cr:'CR'}[doc.eolPolicy]):(doc.eol==='\r\n'?'CRLF':'LF'),tabs:tabList()});
-function storePrefs(){atomicWrite(path.join(dataDir,'preferences.json'),JSON.stringify(prefs,null,2));windowStateDirty=false;clearTimeout(windowStateTimer);windowStateTimer=undefined;}
-function scheduleWindowStateSave(){if((typeof closing==='boolean'&&closing)||!windowTrackingReady)return;const next=captureWindowState(win,prefs.window||windowBaseline);if(!next.changed)return;prefs.window=next.state;windowStateDirty=true;clearTimeout(windowStateTimer);windowStateTimer=setTimeout(()=>{windowStateTimer=undefined;if(!windowStateDirty)return;try{storePrefs();}catch(e){console.error('Window state:',e.message);}},500);}
-function flushWindowState(){clearTimeout(windowStateArmTimer);windowStateArmTimer=undefined;clearTimeout(windowStateTimer);windowStateTimer=undefined;if(!windowStateDirty)return;try{storePrefs();}catch(e){console.error('Window state:',e.message);}}
+function storePrefs(){prefsEpoch++;prefsWritePending=false;atomicWrite(path.join(dataDir,'preferences.json'),JSON.stringify(prefs,null,2));windowStateDirty=false;prefsPendingDirty=false;clearTimeout(windowStateTimer);windowStateTimer=undefined;}
+function enqueuePrefsTask(task){
+ const base=(prefsWriteTail||Promise.resolve()).catch(()=>{});
+ const current=base.then(task);
+ const settled=current.catch(()=>{});
+ prefsWriteTail=settled;
+ settled.finally(()=>{
+  if(prefsWriteTail===settled)prefsWriteTail=null;
+  if(!prefsWriteTail&&!(typeof closing==='boolean'&&closing)&&prefsWritePending){prefsWritePending=false;runPrefsAsync();}
+ });
+ return current;
+}
+function runPrefsAsync(){
+ if(typeof closing==='boolean'&&closing)return;
+ if(prefsWriteTail){prefsWritePending=true;return;}
+ enqueuePrefsTask(async()=>{
+  try{
+   if((typeof closing==='boolean'&&closing)||!windowStateDirty)return;
+   const epoch=++prefsEpoch,payload=JSON.stringify(prefs,null,2);
+   const wrote=await atomicWriteAsync(path.join(dataDir,'preferences.json'),payload,{shouldAbort:()=>(typeof closing==='boolean'&&closing)||epoch!==prefsEpoch});
+   if(wrote&&epoch===prefsEpoch)windowStateDirty=false;
+  }catch(e){console.error('Window state:',e.message);}
+ });
+}
+function commitPrefsDelta(buildDelta,refreshBackground=false){
+ return enqueuePrefsTask(async()=>{
+  const delta=buildDelta();
+  for(let attempt=0;attempt<3;attempt++){
+   clearTimeout(windowStateTimer);windowStateTimer=undefined;prefsWritePending=false;
+   if(typeof closing==='boolean'&&closing){
+    Object.assign(prefs,delta);storePrefs();
+    if(refreshBackground&&win&&!win.isDestroyed())win.setBackgroundColor?.(themeBackgroundColor(prefs.theme));
+    return prefs;
+   }
+   const epoch=++prefsEpoch,nextPrefs={...prefs,...delta};
+   prefsPendingDirty=true;
+   let wrote=false;
+   try{
+    wrote=await atomicWriteAsync(path.join(dataDir,'preferences.json'),JSON.stringify(nextPrefs,null,2),{shouldAbort:()=>(typeof closing==='boolean'&&closing)||epoch!==prefsEpoch});
+   }catch(err){
+    prefsPendingDirty=false;
+    throw err;
+   }
+   if(wrote){
+    Object.assign(prefs,delta);windowStateDirty=false;prefsPendingDirty=false;
+    if(refreshBackground&&win&&!win.isDestroyed())win.setBackgroundColor?.(themeBackgroundColor(prefs.theme));
+    return prefs;
+   }
+  }
+  prefsPendingDirty=false;
+  throw Error('偏好设置写入被中断，请重试。');
+ });
+}
+function scheduleWindowStateSave(){if((typeof closing==='boolean'&&closing)||!windowTrackingReady)return;const next=captureWindowState(win,prefs.window||windowBaseline);if(!next.changed)return;prefs.window=next.state;windowStateDirty=true;clearTimeout(windowStateTimer);windowStateTimer=setTimeout(()=>{windowStateTimer=undefined;if(!windowStateDirty)return;if(typeof atomicWriteAsync==='function'){runPrefsAsync();return;}try{storePrefs();}catch(e){console.error('Window state:',e.message);}},500);}
+function flushWindowState(){clearTimeout(windowStateArmTimer);windowStateArmTimer=undefined;clearTimeout(windowStateTimer);windowStateTimer=undefined;prefsEpoch++;prefsWritePending=false;if(!windowStateDirty&&!prefsPendingDirty)return;try{storePrefs();}catch(e){console.error('Window state:',e.message);}}
 function remember(file){prefs.recent=[file,...prefs.recent.filter(p=>p!==file)].slice(0,10);storePrefs();}
 function writeRecovery(){const dirtyDocs=[...documents.values()].filter(d=>d.dirty||d.preserveMissing);const drafts=dirtyDocs.map(d=>({path:d.path,text:d.text,bom:d.bom,eol:d.eol,kind:d.kind||'markdown',extension:documentExtension(d.kind),eolPolicy:d.eolPolicy||detectEolPolicy(d.text),readOnly:!!d.readOnly}));if(drafts.length)atomicWrite(recoveryFile,JSON.stringify({version:4,active:Math.max(0,dirtyDocs.findIndex(d=>d.id===doc.id)),documents:drafts,time:new Date().toISOString()}));else if(fs.existsSync(recoveryFile))fs.unlinkSync(recoveryFile);}
 function recordRecovery(){if(typeof closing==='boolean'&&closing)return;clearTimeout(recoveryTimer);recoveryTimer=setTimeout(()=>{recoveryTimer=undefined;if(typeof closing==='boolean'&&closing)return;if(typeof atomicWriteAsync==='function'&&fs.promises?.unlink){runRecoveryAsync();return;}try{writeRecovery();recoveryRetryNeeded=false;}catch(e){recoveryRetryNeeded=true;console.error('Recovery:',e.message);if(win&&!win.isDestroyed())win.webContents.send('mddoc:command','recovery-error');}},500);}
@@ -123,9 +175,10 @@ async function writeImage(bytes,name,doc=activeDocument()){
  if(!doc.path)throw new Error('请先保存文档，再粘贴或插入图片。');
  if(bytes.length>24*1024*1024)throw new Error('单张图片不能超过 24 MB。');
  const img=nativeImage.createFromBuffer(Buffer.from(bytes));if(img.isEmpty())throw new Error('仅支持 PNG、JPEG、GIF、WebP、BMP 等普通图片。');
- const folder=path.join(path.dirname(doc.path),path.basename(doc.path,path.extname(doc.path))+'.assets');fs.mkdirSync(folder,{recursive:true});
- if(!inside(fs.realpathSync(path.dirname(doc.path)),fs.realpathSync(folder)))throw new Error('附件目录指向文档目录之外，已停止写入。');
- const file=path.join(folder,`${Date.now()}-${crypto.randomBytes(4).toString('hex')}.png`);fs.writeFileSync(file,img.toPNG(),{flag:'wx'});
+ const folder=path.join(path.dirname(doc.path),path.basename(doc.path,path.extname(doc.path))+'.assets');await fs.promises.mkdir(folder,{recursive:true});
+ const [realDir,realFolder]=await Promise.all([fs.promises.realpath(path.dirname(doc.path)),fs.promises.realpath(folder)]);
+ if(!inside(realDir,realFolder))throw new Error('附件目录指向文档目录之外，已停止写入。');
+ const file=path.join(realFolder,`${Date.now()}-${crypto.randomBytes(4).toString('hex')}.png`);await fs.promises.writeFile(file,img.toPNG(),{flag:'wx'});
  return {markdown:`![${String(name||'图片').replace(/[\[\]\r\n]/g,'').slice(0,100)}](${path.relative(path.dirname(doc.path),file).split(path.sep).map(part=>encodeURIComponent(part).replace(/[!'()*]/g,c=>'%'+c.charCodeAt(0).toString(16))).join('/')})`,path:file};
 }
 const MIME={'.html':'text/html; charset=utf-8','.js':'application/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json','.woff':'font/woff','.woff2':'font/woff2','.ttf':'font/ttf','.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.gif':'image/gif','.webp':'image/webp','.svg':'image/svg+xml','.avif':'image/avif','.bmp':'image/bmp'};
@@ -167,6 +220,19 @@ function registerIPC(){
  register('close-cancel',()=>closeController.cancelClose());
  register('renderer-ready',()=>{rendererReady=true;return true;});
  register('activate',id=>exclusive(async()=>{if(typeof id!=='string'||!documents.has(id))throw Error('文档标签已关闭。');const next=documents.get(id);if(doc!==next&&[...documents.values()].some(d=>d.dirty))recordRecovery();doc=next;monitor.request(doc.id);title();return safeDoc();}));
+ register('tab-context-menu',id=>{
+  if(!win||win.isDestroyed()||typeof id!=='string'||!documents.has(id))return false;
+  const target=documents.get(id),hasPath=!!target.path;
+  const sendAction=action=>{if(win&&!win.isDestroyed()&&!win.webContents.isDestroyed()&&!win.webContents.isCrashed())win.webContents.send('mddoc:tab-action',{action,id});};
+  Menu.buildFromTemplate([
+   {label:'关闭标签',click:()=>sendAction('close')},
+   {label:'关闭其他标签',enabled:documents.size>1,click:()=>sendAction('close-others')},
+   {type:'separator'},
+   {label:'复制文件路径',enabled:hasPath,click:()=>clipboard.writeText(target.path)},
+   {label:'在资源管理器中显示',enabled:hasPath,click:()=>shell.showItemInFolder(target.path)}
+  ]).popup({window:win});
+  return true;
+ });
  register('close-document',id=>exclusive(async()=>{const closingDoc=documents.get(id);if(!closingDoc)return null;if(!(await mayLeave(closingDoc)))return {canceled:true,tabs:tabList()};const ids=[...documents.keys()],index=ids.indexOf(id);documents.delete(id);monitor.reconcile();if(doc.id===id){doc=documents.get(ids[index+1])||documents.get(ids[index-1])||emptyDocument();documents.set(doc.id,doc);}recordRecovery();title();return safeDoc();}));
  register('close-other-documents',id=>exclusive(async()=>{if(typeof id!=='string'||!documents.has(id))throw Error('文档标签已关闭。');const otherIds=[...documents.keys()].filter(otherId=>otherId!==id),closedIds=[];let canceled=false;for(const otherId of otherIds){const closingDoc=documents.get(otherId);if(!closingDoc)continue;if(!(await mayLeave(closingDoc))){canceled=true;break;}documents.delete(otherId);closedIds.push(otherId);}if(closedIds.length){doc=documents.get(id);monitor.reconcile();recordRecovery();title();}return {...safeDoc(),closedIds,canceled};}));
  register('help',async kind=>{
@@ -215,9 +281,9 @@ function registerIPC(){
   return writeCopy(plan,result.filePaths[0],{trash:folder=>shell.trashItem(folder),checkpoint:unchanged});
  }));
  register('import-images',(items,id)=>exclusive(async()=>{const doc=activeDocument(id);if(isRawText(doc.kind))throw Error('TXT / C / H / JSON 文档不支持插入图片。');if(!Array.isArray(items)||items.length>20)throw Error('每次最多插入 20 张图片。');const results=[];for(const item of items){if(!(item.bytes instanceof Uint8Array)&&!Array.isArray(item.bytes))throw Error('图片数据无效');results.push(await writeImage(Buffer.from(item.bytes),item.name,doc));}return results;}));
- register('choose-images',id=>exclusive(async()=>{const doc=activeDocument(id);if(isRawText(doc.kind))throw Error('TXT / C / H / JSON 文档不支持插入图片。');if(!doc.path)throw Error('请先保存文档，再插入图片。');const r=await dialog.showOpenDialog(win,{title:'插入本地图片',properties:['openFile','multiSelections'],filters:[{name:'图片',extensions:['png','jpg','jpeg','webp','gif','bmp']}]});if(r.canceled)return [];const out=[];for(const f of r.filePaths.slice(0,20))out.push(await writeImage(fs.readFileSync(f),path.basename(f),doc));return out;}));
- register('preferences',changes=>{const nextPrefs={...prefs};if(changes&&['light','dark'].includes(changes.theme))nextPrefs.theme=changes.theme;if(Number.isInteger(changes?.fontSize)&&changes.fontSize>=14&&changes.fontSize<=26)nextPrefs.fontSize=changes.fontSize;if(['wide','reading'].includes(changes?.pageWidth))nextPrefs.pageWidth=changes.pageWidth;if(Number.isInteger(changes?.sidebarWidth)&&changes.sidebarWidth>=SIDEBAR_BOUNDS.minWidth&&changes.sidebarWidth<=SIDEBAR_BOUNDS.maxWidth)nextPrefs.sidebarWidth=changes.sidebarWidth;if(typeof changes?.headerCollapsed==='boolean')nextPrefs.headerCollapsed=changes.headerCollapsed;if(typeof changes?.sidebarHidden==='boolean')nextPrefs.sidebarHidden=changes.sidebarHidden;atomicWrite(path.join(dataDir,'preferences.json'),JSON.stringify(nextPrefs,null,2));prefs=nextPrefs;windowStateDirty=false;clearTimeout(windowStateTimer);windowStateTimer=undefined;if(win&&!win.isDestroyed())win.setBackgroundColor?.(themeBackgroundColor(prefs.theme));return prefs;});
- register('clear-recent',()=>{prefs={...prefs,recent:[]};storePrefs();return prefs;});
+ register('choose-images',id=>exclusive(async()=>{const doc=activeDocument(id);if(isRawText(doc.kind))throw Error('TXT / C / H / JSON 文档不支持插入图片。');if(!doc.path)throw Error('请先保存文档，再插入图片。');const r=await dialog.showOpenDialog(win,{title:'插入本地图片',properties:['openFile','multiSelections'],filters:[{name:'图片',extensions:['png','jpg','jpeg','webp','gif','bmp']}]});if(r.canceled)return [];const out=[];for(const f of r.filePaths.slice(0,20)){const st=await fs.promises.stat(f);if(!st.isFile())throw new Error('不能插入文件夹。');if(st.size>24*1024*1024)throw new Error('单张图片不能超过 24 MB。');out.push(await writeImage(await fs.promises.readFile(f),path.basename(f),doc));}return out;}));
+ register('preferences',changes=>commitPrefsDelta(()=>{const delta={};if(changes&&['light','dark'].includes(changes.theme))delta.theme=changes.theme;if(Number.isInteger(changes?.fontSize)&&changes.fontSize>=14&&changes.fontSize<=26)delta.fontSize=changes.fontSize;if(['wide','reading'].includes(changes?.pageWidth))delta.pageWidth=changes.pageWidth;if(Number.isInteger(changes?.sidebarWidth)&&changes.sidebarWidth>=SIDEBAR_BOUNDS.minWidth&&changes.sidebarWidth<=SIDEBAR_BOUNDS.maxWidth)delta.sidebarWidth=changes.sidebarWidth;if(typeof changes?.headerCollapsed==='boolean')delta.headerCollapsed=changes.headerCollapsed;if(typeof changes?.sidebarHidden==='boolean')delta.sidebarHidden=changes.sidebarHidden;return delta;},true));
+ register('clear-recent',()=>commitPrefsDelta(()=>({recent:[]})));
  register('open-link',openWebLink);
  register('open-rendered-link',(id,generation,href)=>exclusive(async()=>{
   if(typeof id!=='string'||!Number.isInteger(generation)||typeof href!=='string'||href.length>4096)

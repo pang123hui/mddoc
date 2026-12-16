@@ -53,3 +53,36 @@ test('stale i18n README title or ZIP name is rejected', t => {
   fs.writeFileSync(path.join(root, 'docs', 'i18n', 'README.en.md'), '# MdDoc 1.2.3\n\nExtract `MdDoc-1.2.2-Windows-x64.zip`.\n');
   assert.match(checkReleaseDocs(root).join('\n'), /docs\/i18n\/README\.en\.md 未引用当前安装包/);
 });
+
+test('broken relative links or missing screenshot assets in README are rejected', t => {
+  const root = fixture(t);
+  fs.writeFileSync(path.join(root, 'README.md'), '# MdDoc 1.2.3\n\n安装包 `MdDoc-1.2.3-Windows-x64.zip`。\n\n![Shot](docs/assets/missing.png)\n');
+  assert.match(checkReleaseDocs(root).join('\n'), /README\.md 存在断链或缺失资源：docs\/assets\/missing\.png/);
+
+  const root2 = fixture(t);
+  fs.writeFileSync(path.join(root2, 'docs', 'i18n', 'README.en.md'), '# MdDoc 1.2.3\n\nExtract `MdDoc-1.2.3-Windows-x64.zip`.\n\n[Missing](../missing.md)\n');
+  assert.match(checkReleaseDocs(root2).join('\n'), /docs\/i18n\/README\.en\.md 存在断链或缺失资源：\.\.\/missing\.md/);
+});
+
+test('CRLF fenced blocks and inline code links are ignored, titled links resolve, and outside-root links fail', t => {
+  const root = fixture(t);
+  fs.writeFileSync(path.join(root, 'README.md'), [
+    '# MdDoc 1.2.3',
+    '',
+    '安装包 `MdDoc-1.2.3-Windows-x64.zip`。',
+    '',
+    'Inline example `[fake](missing.md)` should be ignored.',
+    '',
+    '```markdown',
+    '![Example](docs/assets/example-only.png)',
+    '```',
+    '',
+    '[ValidWithTitle](CHANGELOG.md "Changelog")',
+    '',
+  ].join('\r\n'));
+  assert.deepEqual(checkReleaseDocs(root), []);
+
+  const rootOutside = fixture(t);
+  fs.writeFileSync(path.join(rootOutside, 'README.md'), '# MdDoc 1.2.3\n\n安装包 `MdDoc-1.2.3-Windows-x64.zip`。\n\n[Outside](../outside.md)\n');
+  assert.match(checkReleaseDocs(rootOutside).join('\n'), /README\.md 存在越界资源链接：\.\.\/outside\.md/);
+});

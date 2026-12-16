@@ -71,7 +71,8 @@ for(const match of chromium.matchAll(/<div class="product">([\s\S]*?)<\/pre>/g))
 }
 if(!chromiumCount)throw Error('Chromium license extraction produced no entries');
 fs.writeFileSync(path.join(vendor,'changelog.txt'),fs.readFileSync(path.join(root,'CHANGELOG.md'),'utf8'));
-fs.writeFileSync(path.join(vendor,'help-data.json'),JSON.stringify({licenses}));
+const helpJson=JSON.stringify({licenses});
+fs.writeFileSync(path.join(vendor,'help-data.json'),helpJson);
 // Keep the full license text losslessly compressed in the portable runtime.
-fs.writeFileSync(path.join(vendor,'help-data.json.gz'),require('node:zlib').gzipSync(Buffer.from(JSON.stringify({licenses})),{level:9}));
+fs.writeFileSync(path.join(vendor,'help-data.json.gz'),require('node:zlib').gzipSync(Buffer.from(helpJson),{level:9}));
 console.log(`Offline help prepared: ${licenses.length} license/notice entries.`);

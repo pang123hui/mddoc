@@ -9,6 +9,18 @@
 - 本机需 Windows x64、官方 Node.js ≥ 22.12.0（推荐 24 LTS）与 npm ≥ 10，双击根目录 `build-update.bat` 或按顺序运行 `npm ci` → `npm run verify` → `npm run pack` 完成构建与安全替换（已构建好的便携包运行无需 Node.js）。
 - 打包自动保留现有 `data` 与不冲突的额外文件，旧构建送入回收站，检测到运行中的 `MdDoc.exe` 会停止替换；历史 `scripts/portable-manifest.json` 与 `verify-portable.ps1` 仅对应 `0.3.10`，不用于新版验收。
 
+## 2026-12-16 渲染模块化拆分、偏好异步序列化、缺陷修复与右键标签菜单（源码 0.3.47，记录日期 UTC+08:00）
+
+- **改造内容**：
+  - [src/ui/chrome-layout.js](src/ui/chrome-layout.js)、[src/ui/external-sync.js](src/ui/external-sync.js)、[src/ui/composition-guard.js](src/ui/composition-guard.js) 与 [src/ui/index.html](src/ui/index.html)：从 [src/ui/renderer.js](src/ui/renderer.js) 拆出侧边栏/顶栏/阅读排版与防抖拖拽控制器（含按 key 序列化的偏好失败回滚与 `dispose` 完整解绑）、外部变更状态机及中文输入法组合守护模块，新增 [test/chrome-layout.test.js](test/chrome-layout.test.js) 并迁移 [test/external-refresh-renderer.test.js](test/external-refresh-renderer.test.js) 与 [test/renderer-composition.test.js](test/renderer-composition.test.js) 为模块直测。
+  - [src/ui/renderer.js](src/ui/renderer.js)：修复 `:::callout` 深色主题代码高亮切换与主题切换失败回滚、源码切回富文本时复用已水合 DOM 的主题上下文同步、标签关闭与切换文档时清理 callout 引用缓存，以及组合输入活跃期禁止右键 `.document-tab` 弹出原生菜单破坏候选字；[src/ui/external-sync.js](src/ui/external-sync.js) 加固版本号乱序防护、`retained` LRU 顺序淘汰、取消重载恢复异常转入 `uncertain` 锁定与 `retryUncertain` 防重入。
+  - [src/main.js](src/main.js) 与 [src/preload.js](src/preload.js)：`preferences` / `clear-recent` 经统一单尾队列串行异步写盘，消除 `finally` 链误判导致的饿死与未捕获拒绝风险；并发 `remember()` 递增 epoch 时保留最新 `recent` 自动重试，`flushWindowState()` 在退出前对未落盘偏好挂起标脏同步兜底；`choose-images` 拒绝文件夹、图片路径改以 `realFolder` 拼接；新增原生标签右键菜单 `tab-context-menu`（关闭/关闭其他/复制路径/资源管理器定位）。
+  - [scripts/build.js](scripts/build.js)、[scripts/release-consistency-check.js](scripts/release-consistency-check.js)、多语言 README 与单测：去除构建脚本重复许可证序列化；`test:release` 新增跳过 CRLF 围栏与行内代码块后的相对链接/截图/越界校验；新增 [test/prefs-queue.test.js](test/prefs-queue.test.js) 与 [test/tab-context-menu.test.js](test/tab-context-menu.test.js)，同步 `README.md`、`docs/i18n/README.*.md`、`CHANGELOG.md`、`package.json` 与 `package-lock.json` 至 `0.3.47`。
+- **验证与 `dist` 激活结果（已更新正式 `dist`）**：
+  - 源码门禁：经独立 `code-reviewer` 复核并全量修复后，`npm run verify` 5/5 通过（`test:release` `0.3.47`、`build` `549` 条许可证条目、单元 `597/597`、`test:integration` `17/17`、`test:performance-budget` `12/12`）；`MDDOC_TEST_HIDDEN=1` 顺序通过 `test:composition`、`test:external-refresh`、`test:tabs-undo`、`test:callout`、`test:callout-images`、`test:layout`、`open-preferences-failure`、`save-preferences-failure` 与 `exit-processes` 共 9 项 Electron 回归。
+  - 候选包 `pack-b7f88e25-156d-40e6-b3d1-2a42a9510852` 通过暂存版 `exit-processes.electron.js`（`2/2`，`remaining: []`）与 `test:integration`（`17/17`）；已 `--activate` 更新正式 `dist/`：ZIP `146,667,974` B，`MdDoc.exe` `249,836,032` B，`app.asar` `18,620,419` B，`win-unpacked`（不含 `data`）`23` 个文件合计 `342,705,079` B，`locales` `2` 个（`en-US.pak`、`zh-CN.pak`），原有 `data` `76` 个文件完整保留，旧版本送入回收站。
+  - 已激活正式 `dist\win-unpacked\MdDoc.exe` 隔离回归：`exit-processes.electron.js`（`2/2`，`remaining: []`）与 `test:integration`（`17/17`，导出 HTML `512,674` B / PDF `106,214` B / PNG `40,125` B / DOCX `9,508` B）全部通过；真实系统 Windows IME 候选交互仍与隐藏窗口 CDP 测试区分，`dist/` 产物仅保留于本机且不纳入 Git。
+
 ## 2026-12-14 多语言 README 同步、高频桌面交互与双远端工程收尾（源码 0.3.46，记录日期 UTC+08:00）
 
 - **改造内容**：
