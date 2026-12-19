@@ -12,7 +12,7 @@
   let index=start,checked=0;
   while(index<end){
    const point=text.codePointAt(index);
-   if(point<=0x7f ? !(point===0x20||(point>=0x09&&point<=0x0d)) : !whitespace.test(String.fromCodePoint(point)))count++;
+   if(point<=0x7f ? !(point===0x20||(point>=0x09&&point<=0x0d)) : (point>=0x3001&&point<=0xfefe)||!whitespace.test(String.fromCodePoint(point)))count++;
    index+=point>0xffff?2:1;
    if(++checked%1024===0&&now()>=deadline)break;
   }

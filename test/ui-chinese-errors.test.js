@@ -17,7 +17,7 @@ test('rejected replacement reports Chinese text and does not claim success', asy
     canEdit: () => true, busy: false, panel: { hidden: false }, destroyed: false,
     generation: 0, doc: { activeElement: null }, query: { value: 'a' }, replacement: { value: 'b' },
     pendingReveal: Promise.resolve(), snapshot: 'a', index: 0, matches: [{ start: 0, end: 1 }],
-    render() {}, refresh() {}, options: () => ({}),
+    render() {}, refresh() {}, clearInputTimer() {}, options: () => ({}),
     replaceAll: () => ({ text: 'b', count: 1, selectionStart: 0, selectionEnd: 1 }),
     applyTextEdit: async () => { attempts++; return false; },
     onError: error => errors.push(error.message), $: () => count

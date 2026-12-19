@@ -34,7 +34,7 @@
     document.body.append(mirror);
     const summary = document.querySelector('#line-status-summary');
     let savedSource = null, savedSourceLines = null, savedRich = null, savedUnits = null, frame = 0, suspended = true;
-    let cache = null, mirrorKey = '', sourceRows = [], connectedRoot, observer, liveUnits = null, richText = null;
+    let cache = null, mirrorKey = '', mirrorStyleKey = '', mirrorLines = [], sourceRows = [], connectedRoot, observer, liveUnits = null, richText = null, savedVersion = 0, liveVersion = 0;
     function rectsForNodes(nodes, clip) {
       const all = [];
       for (const node of nodes) {
@@ -142,7 +142,7 @@
       savedSource = raw === null ? null : sourceNormalize(raw);
       savedSourceLines = savedSource === null || savedSource.length > MAX_CHARS ? null : savedSource.split('\n');
       savedRich = canonical === null ? null : normalize(canonical);
-      savedUnits = null; liveUnits = null; cache = null; mirrorKey = ''; richText = null;
+      savedUnits = null; liveUnits = null; cache = null; mirrorKey = ''; mirrorStyleKey = ''; mirrorLines = []; richText = null; savedVersion++; liveVersion++;
       mirror.replaceChildren(); sourceRows = [];
       if (withinSourceBudget(savedSource) && savedRich !== null && savedRich.length <= MAX_CHARS) {
         // A saved baseline needs semantic text, never detached DOM or text-node references.
@@ -201,6 +201,40 @@
       nodes = nodes.filter(n => n.parentElement?.getClientRects().length && n.textContent);
       return { rows: rectsForNodes(nodes, clip), nodes, atomic: unit.atomic };
     }
+    function normalizedNodeText(nodes) {
+      let raw = '';
+      for (const node of nodes) raw += node.textContent;
+      if (!raw.includes('\u200b') && !raw.includes('\r')) {
+        return { text: raw, mapOffset: i => i };
+      }
+      const clean = [];
+      const toRawStart = [];
+      const toRawEnd = [];
+      for (let i = 0; i < raw.length; i++) {
+        const ch = raw[i];
+        if (ch === '\u200b') continue;
+        if (ch === '\r') {
+          const start = i;
+          if (raw[i + 1] === '\n') i++;
+          clean.push('\n');
+          toRawStart.push(start);
+          toRawEnd.push(i + 1);
+          continue;
+        }
+        clean.push(ch);
+        toRawStart.push(i);
+        toRawEnd.push(i + 1);
+      }
+      return {
+        text: clean.join(''),
+        mapOffset(index, isEnd = false) {
+          if (!toRawStart.length) return 0;
+          if (index <= 0) return toRawStart[0];
+          if (index >= toRawStart.length) return raw.length;
+          return isEnd ? toRawEnd[index - 1] : toRawStart[index];
+        },
+      };
+    }
     function spanRects(nodes, start, end, clip) {
       const result = []; let offset = 0;
       for (const node of nodes) {
@@ -215,21 +249,55 @@
     }
     function sourceGeometry(lines) {
       const style = getComputedStyle(source);
-      const key = [source.value, source.clientWidth, style.font, style.lineHeight, style.paddingTop, style.paddingLeft].join('\0');
+      const styleKey = [source.clientWidth, style.font, style.lineHeight, style.paddingTop, style.paddingRight, style.paddingLeft, style.tabSize, style.wordSpacing].join('\0');
+      const key = [source.value, styleKey].join('\0');
       if (mirrorKey === key) return sourceRows;
-      mirrorKey = key; mirror.replaceChildren();
-      for (const property of ['fontFamily','fontSize','fontWeight','fontStyle','letterSpacing','lineHeight','tabSize','paddingTop','paddingRight','paddingBottom','paddingLeft','textIndent','wordSpacing'])
-        mirror.style[property] = style[property];
-      mirror.style.width = source.clientWidth + 'px';
-      const fragment = document.createDocumentFragment();
-      for (const line of lines) { const item = document.createElement('div'); item.textContent = line || '\u200b'; fragment.append(item); }
-      mirror.append(fragment);
+      const styleChanged = mirrorStyleKey !== styleKey || mirror.children.length !== mirrorLines.length;
+      mirrorKey = key;
+      if (styleChanged) {
+        mirrorStyleKey = styleKey;
+        mirror.replaceChildren();
+        for (const property of ['fontFamily','fontSize','fontWeight','fontStyle','letterSpacing','lineHeight','tabSize','paddingTop','paddingRight','paddingBottom','paddingLeft','textIndent','wordSpacing'])
+          mirror.style[property] = style[property];
+        mirror.style.width = source.clientWidth + 'px';
+        const fragment = document.createDocumentFragment();
+        for (const line of lines) { const item = document.createElement('div'); item.textContent = line || '\u200b'; fragment.append(item); }
+        mirror.append(fragment);
+        const base = mirror.getBoundingClientRect().top;
+        sourceRows = [...mirror.children].map(item => {
+          const range = document.createRange(); range.selectNodeContents(item);
+          const rows = [...range.getClientRects()].filter(r => r.height > 0 && r.width > 0);
+          return (rows.length ? rows : [item.getBoundingClientRect()]).map(r => ({ top: r.top - base, bottom: r.bottom - base }));
+        });
+        mirrorLines = lines.slice();
+        return sourceRows;
+      }
+      let firstDirty = Math.min(mirrorLines.length, lines.length);
+      for (let i = 0; i < firstDirty; i++) {
+        if (mirrorLines[i] !== lines[i]) { firstDirty = i; break; }
+      }
+      if (lines.length === mirrorLines.length && firstDirty === lines.length) return sourceRows;
+      for (let i = firstDirty; i < Math.min(lines.length, mirrorLines.length); i++) {
+        if (mirrorLines[i] !== lines[i]) mirror.children[i].textContent = lines[i] || '\u200b';
+      }
+      if (lines.length > mirrorLines.length) {
+        const fragment = document.createDocumentFragment();
+        for (let i = mirrorLines.length; i < lines.length; i++) {
+          const item = document.createElement('div'); item.textContent = lines[i] || '\u200b'; fragment.append(item);
+        }
+        mirror.append(fragment);
+      } else {
+        while (mirror.children.length > lines.length) mirror.lastElementChild.remove();
+      }
       const base = mirror.getBoundingClientRect().top;
-      sourceRows = [...mirror.children].map(item => {
+      sourceRows.length = lines.length;
+      for (let i = firstDirty; i < lines.length; i++) {
+        const item = mirror.children[i];
         const range = document.createRange(); range.selectNodeContents(item);
         const rows = [...range.getClientRects()].filter(r => r.height > 0 && r.width > 0);
-        return (rows.length ? rows : [item.getBoundingClientRect()]).map(r => ({ top: r.top - base, bottom: r.bottom - base }));
-      });
+        sourceRows[i] = (rows.length ? rows : [item.getBoundingClientRect()]).map(r => ({ top: r.top - base, bottom: r.bottom - base }));
+      }
+      mirrorLines = lines.slice();
       return sourceRows;
     }
     function render() {
@@ -267,14 +335,15 @@
         unknown = false;
         // A mirror from an earlier edit is not useful once clean again, and must
         // not retain a previous document's line nodes across tab switches.
-        if (mirror.childNodes.length) { mirror.replaceChildren(); mirrorKey = ''; sourceRows = []; }
+        if (mirror.childNodes.length) { mirror.replaceChildren(); mirrorKey = ''; mirrorStyleKey = ''; mirrorLines = []; sourceRows = []; }
       } else if (sourceMode) {
         const lines = text.split('\n');
         if (lines.length > MAX_UNITS || (savedSourceLines && savedSourceLines.length > MAX_UNITS)) { limited = true; unknown = true; }
         else {
           const diff = compare(savedSourceLines, lines);
           const geometry = sourceGeometry(lines);
-          changed = diff.states.filter(s => s === 'changed').length; limited = diff.limited;
+          for (let i = 0; i < diff.states.length; i++) if (diff.states[i] === 'changed') changed++;
+          limited = diff.limited;
           for (let i = 0; i < lines.length; i++) for (const row of geometry[i]) {
             add(clip.top + row.top - source.scrollTop, clip.top + row.bottom - source.scrollTop, diff.states[i],
               '源码第 ' + (i + 1) + ' 行：' + labelFor(diff.states[i]));
@@ -291,10 +360,10 @@
         if (savedUnits === null) unknown = true;
         if (units.length > MAX_UNITS || (savedUnits && savedUnits.length > MAX_UNITS)) { limited = true; unknown = true; }
         else {
-          const keys = units.map(u => u.key), cacheKey = JSON.stringify(keys);
-          if (!cache || cache.key !== cacheKey) cache = { key: cacheKey, diff: compare(savedUnits === null ? null : savedUnits.map(u => u.key), keys) };
+          const cacheKey = savedVersion + ':' + liveVersion;
+          if (!cache || cache.key !== cacheKey) cache = { key: cacheKey, diff: compare(savedUnits === null ? null : savedUnits.map(u => u.key), units.map(u => u.key)) };
           const diff = cache.diff; limited = diff.limited;
-          changed = diff.states.filter(s => s === 'changed').length;
+          for (let i = 0; i < diff.states.length; i++) if (diff.states[i] === 'changed') changed++;
           for (let i = 0; i < units.length; i++) {
             const unit = units[i], state = diff.states[i];
             // Clean/unknown units never produce red markers. Do not force their
@@ -308,8 +377,9 @@
             const old = savedUnits?.[diff.oldIndices[i]];
             let changes;
             if (state === 'changed' && old && old.text !== unit.text && old.shape === unit.shape && !geometry.atomic) changes = textChanges(old.text, unit.text);
-            const changedRects = changes && !changes.limited ? changes.spans.flatMap(span => spanRects(geometry.nodes, span.start, span.end, clip)) : [];
-            const exactTextGeometry = !!changes && !changes.limited && geometry.nodes.map(n => n.textContent).join('') === unit.text;
+            const nodeMap = (changes && !changes.limited) || changes?.deletions?.length ? normalizedNodeText(geometry.nodes) : null;
+            const changedRects = changes && !changes.limited ? changes.spans.flatMap(span => spanRects(geometry.nodes, nodeMap.mapOffset(span.start, false), nodeMap.mapOffset(span.end, true), clip)) : [];
+            const exactTextGeometry = !!changes && !changes.limited && nodeMap.text === unit.text;
             for (const row of rows) {
               let rowState = state;
               if (exactTextGeometry) {
@@ -319,7 +389,7 @@
             }
             for (const deletion of changes?.deletions || []) {
               const at = Math.max(0, Math.min(unit.text.length - 1, deletion.index));
-              const rect = spanRects(geometry.nodes, at, at + 1)[0];
+              const rect = spanRects(geometry.nodes, nodeMap.mapOffset(at, false), nodeMap.mapOffset(at + 1, true), clip)[0];
               const y = rect ? rect.top : bounds.top;
               add(y, y, 'changed', '此处有删除的文字', true);
             }
@@ -355,9 +425,17 @@
       summary.textContent = limited ? '逐行标记受限' : unknown ? '基准未知' : changed || deleted ? '改动 ' + changed + (deleted ? ' · 删除 ' + deleted : '') : !sourceMode && isDirty() ? '源码有改动' : '逐行已同步';
     }
     function labelFor(state) { return state === 'clean' ? '未改动' : state === 'unknown' ? '保存基准未知' : '未保存的改动'; }
+    let resizeObserver = null;
     function connect() {
       const root = currentRoot();
       if (root && connectedRoot !== root) {
+        if (connectedRoot) {
+          observer?.disconnect();
+          resizeObserver?.disconnect();
+          connectedRoot.removeEventListener('scroll', schedule);
+          connectedRoot.removeEventListener('load', schedule, true);
+        }
+        liveUnits = null; richText = null; cache = null; liveVersion++;
         connectedRoot = root;
         observer = new MutationObserver(records => {
           // Syntax highlighting/math/diagram preview HTML is not Markdown. It
@@ -370,12 +448,13 @@
             if (record.type === 'attributes' && record.target === root) return false;
             return !(record.target.nodeType === 1 ? record.target : record.target.parentElement)?.closest('.vditor-ir__preview');
           })) {
-            liveUnits = null; richText = null;
+            liveUnits = null; richText = null; liveVersion++;
           }
           schedule();
         });
         observer.observe(root, { childList: true, subtree: true, characterData: true, attributes: true });
-        new ResizeObserver(schedule).observe(root);
+        resizeObserver = new ResizeObserver(schedule);
+        resizeObserver.observe(root);
         root.addEventListener('scroll', schedule, { passive: true });
         root.addEventListener('load', schedule, true);
       }

@@ -25,11 +25,25 @@ function imagePath(root, relative) {
 }
 function atomicWrite(file, bytes, backup=false) {
   const temp = `${file}.${crypto.randomBytes(6).toString('hex')}.tmp`;
+  const bakTemp = backup ? `${file}.bak.${crypto.randomBytes(6).toString('hex')}.tmp` : null;
+  let renamed = false, bakRenamed = false;
   try {
     fs.writeFileSync(temp,bytes,{flag:'wx'});
-    if(backup && fs.existsSync(file)) atomicWrite(file+'.bak',fs.readFileSync(file),false);
+    if(backup && fs.existsSync(file)) {
+      fs.copyFileSync(file,bakTemp,fs.constants.COPYFILE_EXCL);
+      fs.renameSync(bakTemp,file+'.bak');
+      bakRenamed = true;
+    }
     fs.renameSync(temp,file);
-  } finally { if(fs.existsSync(temp)) fs.unlinkSync(temp); }
+    renamed = true;
+  } finally {
+    if(!renamed) {
+      try { fs.unlinkSync(temp); } catch (error) { if (error.code !== 'ENOENT') console.error('Temp cleanup:', error.message); }
+    }
+    if(bakTemp && !bakRenamed) {
+      try { fs.unlinkSync(bakTemp); } catch (error) { if (error.code !== 'ENOENT') console.error('Backup temp cleanup:', error.message); }
+    }
+  }
 }
 async function atomicWriteAsync(file, bytes, { shouldAbort } = {}) {
   const temp = `${file}.${crypto.randomBytes(6).toString('hex')}.tmp`;

@@ -38,6 +38,7 @@
     let appliedPageWidth = null;
     let lastEffectiveWidth = null;
     let resizeFrame = null;
+    let dragFrame = null;
     let drag = null;
     let resizerEl = null;
     let onPointerDown = null;
@@ -208,6 +209,7 @@
 
     function cancelSidebarDrag() {
       if (!drag) return false;
+      if (dragFrame !== null) { cancelFrame(dragFrame); dragFrame = null; }
       const finished = drag;
       drag = null;
       doc?.body.classList.remove('sidebar-resizing');
@@ -238,6 +240,7 @@
 
       onPointerDown = e => {
         if (e.button !== 0) return;
+        if (drag) cancelSidebarDrag();
         e.preventDefault();
         hideLinkHint?.();
         const startWidth = Math.round(sidebar.getBoundingClientRect().width);
@@ -247,22 +250,34 @@
       };
 
       onPointerMove = e => {
-        if (drag && e.pointerId === drag.pointerId) {
-          drag.current = setLiveWidth(drag.startWidth + (e.clientX - drag.startX));
-        }
+        if (!drag || e.pointerId !== drag.pointerId) return;
+        drag.pendingX = e.clientX;
+        if (dragFrame !== null) return;
+        dragFrame = scheduleFrame(() => {
+          dragFrame = null;
+          if (!drag || typeof drag.pendingX !== 'number') return;
+          drag.current = setLiveWidth(drag.startWidth + (drag.pendingX - drag.startX));
+        });
       };
 
       onPointerEnd = e => {
         if (!drag || e.pointerId !== drag.pointerId) return;
+        if (dragFrame !== null) { cancelFrame(dragFrame); dragFrame = null; }
         const finished = drag;
+        if (typeof finished.pendingX === 'number') {
+          finished.current = setLiveWidth(finished.startWidth + (finished.pendingX - finished.startX));
+        }
         drag = null;
         doc?.body.classList.remove('sidebar-resizing');
         try {
           if (resizer.hasPointerCapture?.(e.pointerId)) resizer.releasePointerCapture(e.pointerId);
         } catch {}
-        if (finished.current !== finished.startWidth || !Number.isInteger(getPreferences().sidebarWidth)) {
+        if (finished.current !== finished.startWidth) {
           persistSidebarWidth(finished.current);
         } else {
+          if (!Number.isInteger(getPreferences().sidebarWidth)) {
+            applyChromePreferences({ measure: false });
+          }
           onLayoutChange?.();
         }
       };
@@ -313,6 +328,10 @@
       if (resizeFrame !== null) {
         cancelFrame(resizeFrame);
         resizeFrame = null;
+      }
+      if (dragFrame !== null) {
+        cancelFrame(dragFrame);
+        dragFrame = null;
       }
       if (resizerEl) {
         if (onPointerDown) resizerEl.removeEventListener('pointerdown', onPointerDown);

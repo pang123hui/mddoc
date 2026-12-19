@@ -2,6 +2,11 @@
 
 本文件按时间记录近期版本验证；标题不再跟随当前版本，历史章节保留当时的版本号和限制。`0.3.35` 及更早（含 `0.1.1`）的早期验证记录已归档至 [docs/archive/VALIDATION_HISTORY.md](docs/archive/VALIDATION_HISTORY.md)。
 
+## 0.3.48 验证汇总（2026-12-19，记录日期 UTC+08:00）
+
+- **源码门禁（提交 `2596051`）**：独立 `code-reviewer` 评审意见全部落地后，`npm run verify` 5/5 全通过（`build` `549` 条许可证条目、单元 `599/599`、`test:integration` `17/17`、性能预算 `12/12`）；`MDDOC_TEST_HIDDEN=1` 通过 `line-status`、`document-search`、`search-dense`、`replace-capacity`、`chrome-layout`、`tabs-undo`、`external-refresh` 与 `exit-processes` 专项回归（评审修复后复跑 `line-status`、`document-search`、`chrome-layout`、`exit-processes` 全部通过）。升版 `0.3.48` 后 `npm run test:release` 与 `changelog.test.js` + `release-consistency.test.js`（`11/11`）通过。
+- **便携包预览与 `dist/` 激活**：候选 `pack-e49fe699-9931-41bf-be6a-bf5ab8d52472` 与已激活 `dist\win-unpacked\MdDoc.exe` 均通过隔离 `exit-processes.electron.js`（`2/2`，`remaining: []`）与 `npm run test:integration`（`17/17`，HTML `512,674` B / PDF `106,214` B / PNG `40,125` B / DOCX `9,508` B）；`dist\MdDoc-0.3.48-Windows-x64.zip` 为 `146,671,328` B，`app.asar` `18,633,254` B，`win-unpacked`（不含 `data`）`23` 个文件 `342,719,504` B，`locales` `2` 个，`data` `76` 个文件保留；说明：隐藏窗口 CDP 机制回归不替代真实系统 IME 候选交互验收，性能优化尚未做真实大文档前后计时对比，`dist/` 仅留本机不入库。
+
 ## 0.3.47 验证汇总（2026-12-16，记录日期 UTC+08:00）
 
 - **源码门禁**：独立 `code-reviewer` 评审意见全部落地后，`npm run verify` 5/5 全通过（`test:release` `0.3.47`、`build` `549` 条许可证条目、单元测试 `597/597`、`test:integration` `17/17`、确定性性能预算 `12/12`）。
