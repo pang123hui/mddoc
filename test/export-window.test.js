@@ -214,3 +214,73 @@ test('export rejects immediately on render-process-gone or timeout and leaves su
   assert.equal(pngTimeout.writes.length, 0);
   assert.equal(pngTimeout.windows[0].destroyed, true);
 });
+
+test('export service uses atomicWriteAsync with shouldAbort and deduplicates DOCX image processing', async () => {
+  const asyncWrites = [];
+  const syncWrites = [];
+  const pngBytes = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 1]);
+  const reencodedBytes = Buffer.from('reencoded');
+  let reads = 0;
+  let reencodes = 0;
+  let sawAbortFn = false;
+  let dialogCount = 0;
+  const service = createExportService({
+    isRawText: require('../src/document-kind').isRawText,
+    session: { fromPartition: () => ({ webRequest: { onBeforeRequest() {} }, protocol: { handle() {} } }) },
+    secureSession() {},
+    BrowserWindow: class {
+      constructor() {
+        this.destroyed = false;
+        this.webContents = {
+          id: 1,
+          setWindowOpenHandler() {},
+          on() {},
+          executeJavaScript: async () => 400,
+          printToPDF: async () => Buffer.from('PDF'),
+        };
+      }
+      async loadURL() {}
+      isDestroyed() { return this.destroyed; }
+      destroy() { this.destroyed = true; }
+    },
+    dialog: { showSaveDialog: async () => ({ canceled: false, filePath: dialogCount++ === 0 ? 'out.docx' : 'out.pdf' }) },
+    nativeImage: {
+      createFromBuffer: () => ({
+        isEmpty: () => false,
+        getSize: () => ({ width: 2, height: 2 }),
+        toPNG: () => { reencodes++; return reencodedBytes; },
+      }),
+    },
+    fs: { promises: { readFile: async () => { reads++; return pngBytes; } } },
+    getWin: () => ({}),
+    path,
+    crypto,
+    atomicWrite: (file, bytes) => syncWrites.push({ file, bytes }),
+    atomicWriteAsync: async (file, bytes, opts) => {
+      if (file.endsWith('.pdf')) {
+        sawAbortFn = typeof opts?.shouldAbort === 'function';
+        return false;
+      }
+      asyncWrites.push({ file, bytes });
+      return true;
+    },
+    imagePath: (dir, src) => path.join(dir, src),
+    markdownToDocx: () => async (_text, opts) => {
+      const a = await opts.resolveImage('a.png');
+      const b = await opts.resolveImage('./a.png');
+      assert.equal(a.data, reencodedBytes);
+      assert.equal(b.data, reencodedBytes);
+      return Buffer.from('DOCX');
+    },
+  });
+
+  await service.exportDocument('docx', null, { path: 'docs/a.md', text: '![1](a.png) ![2](./a.png)' });
+  assert.equal(reads, 1);
+  assert.equal(reencodes, 1);
+  assert.equal(syncWrites.length, 0);
+  assert.equal(asyncWrites.length, 1);
+  assert.equal(asyncWrites[0].file, 'out.docx');
+
+  await assert.rejects(() => service.exportDocument('pdf', payload, doc), /导出已取消/);
+  assert.equal(sawAbortFn, true);
+});

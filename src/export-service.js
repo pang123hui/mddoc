@@ -16,6 +16,7 @@ function createExportService(deps) {
     path,
     crypto,
     atomicWrite,
+    atomicWriteAsync = null,
     imagePath,
     isRawText,
     secureSession,
@@ -56,6 +57,17 @@ function createExportService(deps) {
     return s;
   }
 
+  const MAX_DOCX_IMAGE_CACHE_BYTES = 32 * 1024 * 1024;
+  const writeOutput = async (file, bytes, shouldAbort) => {
+    if (typeof atomicWriteAsync === 'function') {
+      const wrote = await atomicWriteAsync(file, bytes, { shouldAbort });
+      if (!wrote) throw Error('导出已取消。');
+      return true;
+    }
+    atomicWrite(file, bytes);
+    return true;
+  };
+
   async function exportDocument(kind, payload, doc) {
     if (isRawText(doc.kind)) throw Error('TXT / C / H / JSON 文档不支持 Markdown 导出。');
     if (!['pdf', 'html', 'png', 'docx'].includes(kind)) throw Error('不支持的导出格式。');
@@ -70,20 +82,30 @@ function createExportService(deps) {
 
     if (kind === 'docx') {
       const toDocx = markdownToDocx();
+      const imageCache = new Map();
+      let cachedBytes = 0;
       const bytes = await toDocx(doc.text, {
         title: path.basename(r.filePath),
         resolveImage: async src => {
           try {
             const file = imagePath(path.dirname(doc.path), src);
+            if (imageCache.has(file)) return imageCache.get(file);
             const data = await fs.promises.readFile(file);
             const image = nativeImage.createFromBuffer(data);
-            return { data: image.toPNG(), ...image.getSize() };
+            if (image.isEmpty?.()) return null;
+            const png = image.toPNG();
+            const entry = { data: png, ...image.getSize() };
+            if (cachedBytes + png.length <= MAX_DOCX_IMAGE_CACHE_BYTES) {
+              imageCache.set(file, entry);
+              cachedBytes += png.length;
+            }
+            return entry;
           } catch {
             return null;
           }
         },
       });
-      atomicWrite(r.filePath, bytes);
+      await writeOutput(r.filePath, bytes);
       return r.filePath;
     }
 
@@ -95,7 +117,7 @@ function createExportService(deps) {
     const csp = "default-src 'none'; img-src data: mddoc:; style-src 'unsafe-inline' mddoc:; font-src data: mddoc:; script-src 'none'; base-uri 'none'; form-action 'none'";
     const html = `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${csp}"><meta name="viewport" content="width=device-width"><title>MdDoc export</title><style>${payload.css || ''}</style></head><body><article class="vditor-reset">${payload.html}</article></body></html>`;
     if (kind === 'html') {
-      atomicWrite(r.filePath, html);
+      await writeOutput(r.filePath, html);
       return r.filePath;
     }
 
@@ -156,7 +178,7 @@ function createExportService(deps) {
               margins: { top: 0.55, bottom: 0.55, left: 0.6, right: 0.6 },
             });
             assertActive();
-            atomicWrite(r.filePath, bytes);
+            await writeOutput(r.filePath, bytes, () => settled);
           } else {
             const height = await render.webContents.executeJavaScript('Math.ceil(document.documentElement.scrollHeight)');
             assertActive();
@@ -171,7 +193,7 @@ function createExportService(deps) {
               height: Math.max(200, height),
             });
             assertActive();
-            atomicWrite(r.filePath, img.toPNG());
+            await writeOutput(r.filePath, img.toPNG(), () => settled);
           }
           return r.filePath;
         })(),

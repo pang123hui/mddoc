@@ -9,6 +9,16 @@
 - 本机需 Windows x64、官方 Node.js ≥ 22.12.0（推荐 24 LTS）与 npm ≥ 10，双击根目录 `build-update.bat` 或按顺序运行 `npm ci` → `npm run verify` → `npm run pack` 完成构建与安全替换（已构建好的便携包运行无需 Node.js）。
 - 打包自动保留现有 `data` 与不冲突的额外文件，旧构建送入回收站，检测到运行中的 `MdDoc.exe` 会停止替换；历史 `scripts/portable-manifest.json` 与 `verify-portable.ps1` 仅对应 `0.3.10`，不用于新版验收。
 
+## 2026-12-19 缺陷修复、性能优化与正式 dist 构建（源码 0.3.48，记录日期 UTC+08:00）
+
+- **改造内容**：
+  - 详见提交 `2596051` 与 `CHANGELOG.md` 的 `0.3.48` 条目：偏好队列改为队列级 `pendingPrefsDeltas` 并修退出刷盘丢变更、导出异步写盘透传 `shouldAbort`、DOCX 图片路径去重缓存（上限 32 MiB）并保留 `toPNG()` 重编码、原子备份改用 `copyFileSync` 与独立容错清理、`line-status.js` 补齐 `\u200b`/`CRLF` 双端偏移映射与源码差量更新及重绑清理、`line-diff.js` 改用 `Int32Array`、`document-statistics.js` 增加非空白快速路径、`document-search.js` 大文档防抖与竞态守卫、`document-search-paint.js` 缓存祖先并暴露 `measureSourceTop`、`chrome-layout.js` 拖拽 `rAF` 合帧与单击不固化默认值、`renderer.js` 原地更新标签保焦点与 `confirmedTheme` 回滚、多图合并插入、`close-flush` 清理提示并复用基线、Windows 另存为目录大小写比较等。
+  - 同步升级 `package.json`、`package-lock.json`、`README.md`、`docs/i18n/README.{en,zh-TW,ja,ko}.md` 与 `CHANGELOG.md` 至 `0.3.48`。
+- **验证与 `dist` 激活结果（已更新正式 `dist`）**：
+  - 源码门禁（提交 `2596051`）：独立 `code-reviewer` 复核并全量修复后，`npm run verify` 5/5 通过（发布一致性、`build` `549` 条许可证条目、单元 `599/599`、`test:integration` `17/17`、`test:performance-budget` `12/12`）；`MDDOC_TEST_HIDDEN=1` 顺序通过 `line-status`、`document-search`、`search-dense`、`replace-capacity`、`chrome-layout`、`tabs-undo`、`external-refresh` 与 `exit-processes` 专项回归（评审修复后复跑前 4 项均通过）。升版后 `npm run test:release` 通过（`0.3.48`），`changelog.test.js` + `release-consistency.test.js` `11/11` 通过。
+  - 候选包 `pack-e49fe699-9931-41bf-be6a-bf5ab8d52472` 通过隔离 `exit-processes.electron.js`（`2/2`，`remaining: []`）与 `test:integration`（`17/17`，HTML `512,674` B / PDF `106,214` B / PNG `40,125` B / DOCX `9,509` B）；已 `--activate` 更新正式 `dist/`：ZIP `146,671,328` B，`MdDoc.exe` `249,836,032` B，`app.asar` `18,633,254` B，`win-unpacked`（不含 `data`）`23` 个文件合计 `342,719,504` B，`locales` `2` 个（`en-US.pak`、`zh-CN.pak`），原有 `data` `76` 个文件保留，旧版本送入回收站。
+  - 已激活正式 `dist\win-unpacked\MdDoc.exe` 隔离回归：`exit-processes.electron.js`（`2/2`，`remaining: []`）与 `test:integration`（`17/17`，HTML `512,674` B / PDF `106,214` B / PNG `40,125` B / DOCX `9,508` B）全部通过；上述性能优化尚未做真实大文档前后计时对比，`dist/` 产物仅保留于本机且不纳入 Git。
+
 ## 2026-12-16 渲染模块化拆分、偏好异步序列化、缺陷修复与右键标签菜单（源码 0.3.47，记录日期 UTC+08:00）
 
 - **改造内容**：

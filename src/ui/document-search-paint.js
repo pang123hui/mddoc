@@ -54,13 +54,19 @@
       dirty = false; painted = null; parts = []; richText = '';
       const chunks = [], walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
       const blocks = 'p,li,h1,h2,h3,h4,h5,h6,td,th,pre,blockquote,div';
-      let previousBlock = null, offset = 0, node;
+      const excludedSel = '.vditor-ir__marker,[hidden],button,script,style,.katex-mathml';
+      let previousBlock = null, offset = 0, node, lastParent = undefined, lastExcluded = false, lastBlock = null;
       while ((node = walker.nextNode())) {
         const parent = node.parentElement;
-        if (!node.length || /^\u200b+$/.test(node.data) || parent.closest('.vditor-ir__marker,[hidden],button,script,style,.katex-mathml')) continue;
-        const block = parent.closest(blocks);
-        if (previousBlock && block !== previousBlock) { chunks.push('\n'); offset++; }
-        previousBlock = block; chunks.push(node.data);
+        if (!node.length || /^\u200b+$/.test(node.data)) continue;
+        if (parent !== lastParent) {
+          lastParent = parent;
+          lastExcluded = !parent || !!parent.closest(excludedSel);
+          lastBlock = lastExcluded ? null : parent.closest(blocks);
+        }
+        if (lastExcluded) continue;
+        if (previousBlock && lastBlock !== previousBlock) { chunks.push('\n'); offset++; }
+        previousBlock = lastBlock; chunks.push(node.data);
         parts.push({node,start:offset,end:offset += node.length});
       }
       richText = chunks.join('');
@@ -128,7 +134,19 @@
       const spot=r.getBoundingClientRect(), viewport=rich.getBoundingClientRect();
       if(spot.top<viewport.top || spot.bottom>viewport.bottom)rich.scrollTop+=spot.top-viewport.top-rich.clientHeight/3;
     }
-    return {text,paint,reveal};
+    function measureSourceTop(start, end) {
+      if (view.hidden || mirrorText !== source.value || !paper.firstChild) return null;
+      const node = paper.firstChild;
+      if (node.nodeType !== 3) return null;
+      const len = node.length;
+      const r = document.createRange();
+      r.setStart(node, Math.max(0, Math.min(start, len)));
+      r.setEnd(node, Math.max(0, Math.min(Math.max(start, end), len)));
+      const rect = r.getBoundingClientRect();
+      if (!rect.height && !rect.width) return null;
+      return rect.top - paper.getBoundingClientRect().top;
+    }
+    return {text,paint,reveal,measureSourceTop};
   }
   root.MdDocSearchPaint={create};
 })(globalThis);

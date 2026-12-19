@@ -114,10 +114,15 @@ test('concurrent remember() aborts are retried without dropping recent files, an
   assert.deepEqual(asyncWrites[0].recent, ['C:\\docs\\a.md']);
 
   const h2 = loadPrefsHarness(async () => new Promise(() => {}));
-  const pendingPromise = h2.handlers.get('clear-recent')();
-  assert.equal(typeof pendingPromise.then, 'function');
+  h2.context.prefs.recent = ['C:\\docs\\keep.md'];
+  const pTheme = h2.handlers.get('preferences')({ theme: 'dark' });
+  const pClear = h2.handlers.get('clear-recent')();
+  assert.equal(typeof pTheme.then, 'function');
+  assert.equal(typeof pClear.then, 'function');
   await new Promise(r => setImmediate(r));
   h2.context.closing = true;
   h2.listeners.get('will-quit')();
   assert.equal(h2.syncWrites.length, 1);
+  assert.equal(h2.syncWrites[0].data.theme, 'dark');
+  assert.deepEqual(h2.syncWrites[0].data.recent, []);
 });

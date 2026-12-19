@@ -137,8 +137,12 @@
     const $ = selector => panel.querySelector(selector);
     const query = $('#document-search-query'), replacement = $('#document-search-replacement');
     let matches = createMatchIndex('', ''), index = -1, snapshot = null, busy = false, destroyed = false, priorFocus = null, closeState = null;
-    let generation = 0, revealVersion = 0, revealAbort = null, pendingReveal = Promise.resolve();
+    let generation = 0, revealVersion = 0, revealAbort = null, pendingReveal = Promise.resolve(), inputTimer = null;
+    function clearInputTimer() {
+      if (inputTimer !== null) { clearTimeout(inputTimer); inputTimer = null; }
+    }
     function cancelPending() {
+      clearInputTimer();
       generation++; revealVersion++;
       revealAbort?.abort(); revealAbort = null;
       matches = createMatchIndex('', ''); index = -1; snapshot = null; onMatches(matches, index); // Release old document/index on close, destroy or switch.
@@ -186,6 +190,7 @@
     }
     function move(direction) {
       if (busy) return;
+      clearInputTimer();
       refresh(); index = nextIndex(matches, index, direction); render(); onMatches(matches,index);
       if (index >= 0) return queueReveal(matches.get(index));
     }
@@ -196,6 +201,7 @@
     }
     function open({ replace = false } = {}) {
       if (destroyed) return;
+      clearInputTimer();
       if (panel.hidden) { priorFocus = doc.activeElement; closeState = null; }
       rememberCloseState();
       panel.hidden = false; showReplace(replace); query.focus(); query.select(); return refresh({ reset: true, reveal: true });
@@ -209,6 +215,7 @@
     }
     async function replaceCurrent(all) {
       if (busy || panel.hidden || destroyed || !canEdit()) return;
+      clearInputTimer();
       const operationGeneration = generation, focus = doc.activeElement;
       const focusSelection = focus === query || focus === replacement ? [focus.selectionStart, focus.selectionEnd] : null;
       busy = true; render();
@@ -219,6 +226,7 @@
         let waited;
         do { waited = pendingReveal; await waited; } while (waited !== pendingReveal);
         if (generation !== operationGeneration || panel.hidden || destroyed || !canEdit()) return;
+        clearInputTimer();
         refresh();
         const plan = all ? replaceAll(snapshot, query.value, replacement.value, options()) : replaceOne(snapshot, query.value, replacement.value, index, options());
         if (!plan.count) return;
@@ -242,10 +250,25 @@
         }
       }
     }
-    query.addEventListener('input', () => refresh({ reset: true, reveal: true }));
+    query.addEventListener('input', () => {
+      clearInputTimer();
+      if (!query.value) {
+        refresh({ reset: true, reveal: false });
+        return;
+      }
+      if (getText().length > 100000) {
+        inputTimer = setTimeout(() => {
+          inputTimer = null;
+          if (busy || destroyed || panel.hidden) return;
+          refresh({ reset: true, reveal: true });
+        }, 90);
+        return;
+      }
+      refresh({ reset: true, reveal: true });
+    });
     // Capture the editor selection before a search control can take focus.
     panel.addEventListener('pointerdown', rememberCloseState, true);
-    for (const input of [$('#document-search-case'), $('#document-search-word')]) input.addEventListener('change', () => refresh({ reset: true, reveal: true }));
+    for (const input of [$('#document-search-case'), $('#document-search-word')]) input.addEventListener('change', () => { clearInputTimer(); refresh({ reset: true, reveal: true }); });
     panel.addEventListener('keydown', event => {
       if (event.isComposing) return;
       if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); close(); }

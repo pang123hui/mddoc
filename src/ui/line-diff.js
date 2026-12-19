@@ -15,24 +15,39 @@
     const n = aEnd - start, m = bEnd - start;
     let limited = false;
     if (n && m) {
-      const v = new Map([[1, 0]]), trace = [];
+      const maxD = Math.min(768, n + m);
+      const stride = maxD + 1;
+      const v = new Int32Array(maxD * 2 + 3);
+      v.fill(-1);
+      v[1 + stride] = 0;
+      const trace = [];
       let found = false, work = 0;
       outer: for (let d = 0; d <= n + m; d++) {
-        if (d > 768 || work > budget) { limited = true; break; }
-        trace.push(new Map(v));
+        if (d > maxD || work > budget) { limited = true; break; }
+        const snapLen = d * 2 + 1;
+        const snapshot = new Int32Array(snapLen);
+        snapshot.set(v.subarray(stride - d, stride + d + 1));
+        trace.push(snapshot);
         for (let k = -d; k <= d; k += 2) {
-          let x = k === -d || (k !== d && (v.get(k - 1) ?? -1) < (v.get(k + 1) ?? -1))
-            ? (v.get(k + 1) ?? 0) : (v.get(k - 1) ?? 0) + 1;
+          const idx = k + stride;
+          const chooseDown = k === -d || (k !== d && v[idx - 1] < v[idx + 1]);
+          const base = chooseDown ? v[idx + 1] : v[idx - 1];
+          let x = chooseDown ? (base < 0 ? 0 : base) : (base < 0 ? 0 : base) + 1;
           let y = x - k;
           while (x < n && y < m && before[start + x] === after[start + y]) { x++; y++; work++; }
-          v.set(k, x); work++;
+          v[idx] = x; work++;
           if (x >= n && y >= m) {
             const middle = [];
             for (let depth = d; depth >= 0; depth--) {
               const prev = trace[depth], diagonal = x - y;
-              const prevK = diagonal === -depth || (diagonal !== depth && (prev.get(diagonal - 1) ?? -1) < (prev.get(diagonal + 1) ?? -1))
+              const leftIdx = diagonal - 1 + depth, rightIdx = diagonal + 1 + depth;
+              const left = leftIdx >= 0 && leftIdx < prev.length ? prev[leftIdx] : -1;
+              const right = rightIdx >= 0 && rightIdx < prev.length ? prev[rightIdx] : -1;
+              const prevK = diagonal === -depth || (diagonal !== depth && left < right)
                 ? diagonal + 1 : diagonal - 1;
-              const prevX = prev.get(prevK) ?? 0, prevY = prevX - prevK;
+              const pIdx = prevK + depth;
+              const prevVal = pIdx >= 0 && pIdx < prev.length ? prev[pIdx] : -1;
+              const prevX = prevVal < 0 ? 0 : prevVal, prevY = prevX - prevK;
               while (x > prevX && y > prevY) { middle.push([start + --x, start + --y]); }
               x = prevX; y = prevY;
             }

@@ -168,6 +168,8 @@ test('Escape cancels an in-progress sidebar drag without persisting preferences'
   resizer.dispatch('pointerdown', { button: 0, pointerId: 1, clientX: 235, preventDefault() {} });
   resizer.dispatch('pointermove', { pointerId: 1, clientX: 340 });
   assert.equal(h.doc.body.classList.contains('sidebar-resizing'), true);
+  assert.equal(h.frames.length, 1);
+  h.frames.shift()();
   assert.equal(h.styleProps.get('--sidebar-width'), '340px');
 
   let prevented = false;
@@ -277,4 +279,31 @@ test('sidebar resizer keyboard shortcuts persist clamped width, roll back on err
   resizer.dispatch('dblclick');
   await new Promise(r => setImmediate(r));
   assert.equal(persistCalls, beforeClicks);
+});
+
+test('clicking sidebar resizer without moving does not persist default width, and pointermove coalesces via rAF', async () => {
+  const saved = [];
+  const h = harness({
+    prefs: { fontSize: 18, pageWidth: 'wide' },
+    saveFn: async patch => { saved.push(patch); return patch; },
+    innerWidth: 1280,
+  });
+  h.controller.applyChromePreferences();
+  h.controller.installSidebarResizer();
+
+  const resizer = h.nodes.get('#sidebar-resizer');
+  resizer.dispatch('pointerdown', { button: 0, pointerId: 1, clientX: 235, preventDefault() {} });
+  resizer.dispatch('pointerup', { pointerId: 1 });
+  await new Promise(r => setImmediate(r));
+  assert.equal(saved.length, 0);
+  assert.equal(h.prefs.sidebarWidth, undefined);
+
+  resizer.dispatch('pointerdown', { button: 0, pointerId: 2, clientX: 235, preventDefault() {} });
+  resizer.dispatch('pointermove', { pointerId: 2, clientX: 260 });
+  resizer.dispatch('pointermove', { pointerId: 2, clientX: 295 });
+  assert.equal(h.frames.length, 1);
+  resizer.dispatch('pointerup', { pointerId: 2 });
+  assert.deepEqual(h.canceledFrames, [1]);
+  await new Promise(r => setImmediate(r));
+  assert.deepEqual(saved, [{ sidebarWidth: 295 }]);
 });

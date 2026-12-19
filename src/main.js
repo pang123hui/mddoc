@@ -18,7 +18,7 @@ const initialLaunchFiles=parseLaunchFiles(process.argv,process.cwd(),app.isPacka
 const hasSingleInstanceLock=app.requestSingleInstanceLock({mddocLaunch:1,files:initialLaunchFiles});if(!hasSingleInstanceLock){app.exit(0);}
 const launchQueue=createLaunchQueue(initialLaunchFiles);
 const emptyDocument=()=>({id:crypto.randomUUID(),generation:0,path:null,text:'',original:'',dirty:false,bom:false,eol:'\n',diskHash:null,...textCapabilities('', 'markdown')});
-let win,closing=false,closeRequested=false,busy=false,rendererReady=false,recoveryTimer,recoveryRetryNeeded=false,recoveryWritePromise=null,recoveryWritePending=false,recoveryEpoch=0,windowStateTimer,windowStateArmTimer,windowTrackingReady=false,windowBaseline=null,windowStateDirty=false,prefsWriteTail=null,prefsWritePending=false,prefsEpoch=0,prefsPendingDirty=false,doc=emptyDocument();
+let win,closing=false,closeRequested=false,busy=false,rendererReady=false,recoveryTimer,recoveryRetryNeeded=false,recoveryWritePromise=null,recoveryWritePending=false,recoveryEpoch=0,windowStateTimer,windowStateArmTimer,windowTrackingReady=false,windowBaseline=null,windowStateDirty=false,prefsWriteTail=null,prefsWritePending=false,prefsEpoch=0,prefsPendingDirty=false,pendingPrefsDeltas=[],doc=emptyDocument();
 const documents=new Map([[doc.id,doc]]),MAX_TABS=20,MAX_SESSION=48*1024*1024;
 const reservations=new Map(),finishedReloads=new Map();
 const {createMonitor,fingerprint}=require('./external-file-monitor');
@@ -51,7 +51,7 @@ try{prefs={...prefs,...JSON.parse(fs.readFileSync(path.join(dataDir,'preferences
 const recoveryFile=path.join(dataDir,'recovery.json');
 const readme=()=>fs.readFileSync(path.join(__dirname,'welcome.md'),'utf8');
 const safeDoc=(doc=activeDocument())=>({id:doc.id,generation:doc.generation||0,path:doc.path,name:doc.path?path.basename(doc.path):('未命名'+documentExtension(doc.kind)),text:doc.text,dirty:doc.dirty,kind:doc.kind||'markdown',extension:doc.extension||documentExtension(doc.kind),readOnly:!!doc.readOnly,readOnlyReason:doc.readOnlyReason||'',eolPolicy:doc.eolPolicy||detectEolPolicy(doc.text),imageBase:`mddoc://doc/${doc.id}/`,eol:isRawText(doc.kind)?({lf:'LF',crlf:'CRLF',none:'NONE',mixed:'MIXED',cr:'CR'}[doc.eolPolicy]):(doc.eol==='\r\n'?'CRLF':'LF'),tabs:tabList()});
-function storePrefs(){prefsEpoch++;prefsWritePending=false;atomicWrite(path.join(dataDir,'preferences.json'),JSON.stringify(prefs,null,2));windowStateDirty=false;prefsPendingDirty=false;clearTimeout(windowStateTimer);windowStateTimer=undefined;}
+function storePrefs(target=prefs){prefsEpoch++;prefsWritePending=false;atomicWrite(path.join(dataDir,'preferences.json'),JSON.stringify(target,null,2));windowStateDirty=false;if(!pendingPrefsDeltas.length)prefsPendingDirty=false;clearTimeout(windowStateTimer);windowStateTimer=undefined;}
 function enqueuePrefsTask(task){
  const base=(prefsWriteTail||Promise.resolve()).catch(()=>{});
  const current=base.then(task);
@@ -76,12 +76,19 @@ function runPrefsAsync(){
  });
 }
 function commitPrefsDelta(buildDelta,refreshBackground=false){
+ const entry={delta:null,build:buildDelta};
+ pendingPrefsDeltas.push(entry);
+ prefsPendingDirty=true;
+ const dropEntry=()=>{const idx=pendingPrefsDeltas.indexOf(entry);if(idx>=0)pendingPrefsDeltas.splice(idx,1);if(!pendingPrefsDeltas.length)prefsPendingDirty=false;};
  return enqueuePrefsTask(async()=>{
-  const delta=buildDelta();
+  const delta=entry.build();
+  entry.delta=delta;
   for(let attempt=0;attempt<3;attempt++){
    clearTimeout(windowStateTimer);windowStateTimer=undefined;prefsWritePending=false;
    if(typeof closing==='boolean'&&closing){
-    Object.assign(prefs,delta);storePrefs();
+    const merged={...prefs,...delta};
+    try{storePrefs(merged);}catch(err){dropEntry();throw err;}
+    Object.assign(prefs,delta);dropEntry();
     if(refreshBackground&&win&&!win.isDestroyed())win.setBackgroundColor?.(themeBackgroundColor(prefs.theme));
     return prefs;
    }
@@ -91,21 +98,21 @@ function commitPrefsDelta(buildDelta,refreshBackground=false){
    try{
     wrote=await atomicWriteAsync(path.join(dataDir,'preferences.json'),JSON.stringify(nextPrefs,null,2),{shouldAbort:()=>(typeof closing==='boolean'&&closing)||epoch!==prefsEpoch});
    }catch(err){
-    prefsPendingDirty=false;
+    dropEntry();
     throw err;
    }
    if(wrote){
-    Object.assign(prefs,delta);windowStateDirty=false;prefsPendingDirty=false;
+    Object.assign(prefs,delta);windowStateDirty=false;dropEntry();
     if(refreshBackground&&win&&!win.isDestroyed())win.setBackgroundColor?.(themeBackgroundColor(prefs.theme));
     return prefs;
    }
   }
-  prefsPendingDirty=false;
+  dropEntry();
   throw Error('偏好设置写入被中断，请重试。');
  });
 }
 function scheduleWindowStateSave(){if((typeof closing==='boolean'&&closing)||!windowTrackingReady)return;const next=captureWindowState(win,prefs.window||windowBaseline);if(!next.changed)return;prefs.window=next.state;windowStateDirty=true;clearTimeout(windowStateTimer);windowStateTimer=setTimeout(()=>{windowStateTimer=undefined;if(!windowStateDirty)return;if(typeof atomicWriteAsync==='function'){runPrefsAsync();return;}try{storePrefs();}catch(e){console.error('Window state:',e.message);}},500);}
-function flushWindowState(){clearTimeout(windowStateArmTimer);windowStateArmTimer=undefined;clearTimeout(windowStateTimer);windowStateTimer=undefined;prefsEpoch++;prefsWritePending=false;if(!windowStateDirty&&!prefsPendingDirty)return;try{storePrefs();}catch(e){console.error('Window state:',e.message);}}
+function flushWindowState(){clearTimeout(windowStateArmTimer);windowStateArmTimer=undefined;clearTimeout(windowStateTimer);windowStateTimer=undefined;prefsEpoch++;prefsWritePending=false;if(!windowStateDirty&&!prefsPendingDirty&&!pendingPrefsDeltas.length)return;const merged={...prefs};const applied=[];for(const entry of pendingPrefsDeltas){const d=entry.delta||(entry.delta=entry.build());Object.assign(merged,d);applied.push(d);}try{storePrefs(merged);for(const d of applied)Object.assign(prefs,d);pendingPrefsDeltas.length=0;prefsPendingDirty=false;}catch(e){console.error('Window state:',e.message);}}
 function remember(file){prefs.recent=[file,...prefs.recent.filter(p=>p!==file)].slice(0,10);storePrefs();}
 function writeRecovery(){const dirtyDocs=[...documents.values()].filter(d=>d.dirty||d.preserveMissing);const drafts=dirtyDocs.map(d=>({path:d.path,text:d.text,bom:d.bom,eol:d.eol,kind:d.kind||'markdown',extension:documentExtension(d.kind),eolPolicy:d.eolPolicy||detectEolPolicy(d.text),readOnly:!!d.readOnly}));if(drafts.length)atomicWrite(recoveryFile,JSON.stringify({version:4,active:Math.max(0,dirtyDocs.findIndex(d=>d.id===doc.id)),documents:drafts,time:new Date().toISOString()}));else if(fs.existsSync(recoveryFile))fs.unlinkSync(recoveryFile);}
 function recordRecovery(){if(typeof closing==='boolean'&&closing)return;clearTimeout(recoveryTimer);recoveryTimer=setTimeout(()=>{recoveryTimer=undefined;if(typeof closing==='boolean'&&closing)return;if(typeof atomicWriteAsync==='function'&&fs.promises?.unlink){runRecoveryAsync();return;}try{writeRecovery();recoveryRetryNeeded=false;}catch(e){recoveryRetryNeeded=true;console.error('Recovery:',e.message);if(win&&!win.isDestroyed())win.webContents.send('mddoc:command','recovery-error');}},500);}
@@ -136,7 +143,8 @@ function runRecoveryAsync(){
 }
 function docByteLength(d){if(d._bl?.t===d.text)return d._bl.b;const b=Buffer.byteLength(d.text);Object.defineProperty(d,'_bl',{value:{t:d.text,b},writable:true,configurable:true});return b;}
 function sessionBytes(extra=0,overrideId=null,overrideBytes=0){let sum=extra;for(const d of documents.values())sum+=d.id===overrideId?overrideBytes:docByteLength(d);return sum;}
-function title(){if(typeof Menu!=='undefined'){const menu=Menu.getApplicationMenu();if(menu)for(const id of ['source','copy-document','exports','replace']){const item=menu.getMenuItemById(id);if(item)item.enabled=!(isRawText(doc.kind)&&(['source','copy-document','exports'].includes(id)||doc.readOnly));}}if(win&&!win.isDestroyed())win.setTitle(`${doc.dirty?'● ':''}${doc.path?path.basename(doc.path):('未命名'+documentExtension(doc.kind))} · MdDoc`);}
+let lastMenuStateKey='';
+function title(){if(typeof Menu!=='undefined'){const stateKey=(doc.kind||'markdown')+':'+(doc.readOnly?'1':'0');if(stateKey!==lastMenuStateKey){const menu=Menu.getApplicationMenu();if(menu){lastMenuStateKey=stateKey;for(const id of ['source','copy-document','exports','replace']){const item=menu.getMenuItemById(id);if(item)item.enabled=!(isRawText(doc.kind)&&(['source','copy-document','exports'].includes(id)||doc.readOnly));}}}}if(win&&!win.isDestroyed())win.setTitle(`${doc.dirty?'● ':''}${doc.path?path.basename(doc.path):('未命名'+documentExtension(doc.kind))} · MdDoc`);}
 function loadFile(file){const kind=documentKind(file),target=fs.realpathSync(path.resolve(file));if(documentKind(target)!==kind)throw Error('文件别名与实际文件的文档类型不一致。');const existing=[...documents.values()].find(d=>d.path&&d.path.toLowerCase()===target.toLowerCase());if(existing){monitor.request(existing.id);if(doc!==existing&&[...documents.values()].some(d=>d.dirty))recordRecovery();doc=existing;title();return safeDoc();}const stat=fs.statSync(target);if(stat.size>MAX_DOCUMENT)throw Error('文档超过 12 MB。');const bytes=fs.readFileSync(target),parsed=decodeDocument(bytes),textBytes=Buffer.byteLength(parsed.text);checkCapacity(textBytes);doc={id:crypto.randomUUID(),generation:0,path:target,text:parsed.text,original:parsed.text,dirty:false,bom:parsed.bom,eol:parsed.eol,diskHash:hash(bytes),diskFingerprint:typeof fingerprint==='function'?fingerprint(stat):null,...textCapabilities(parsed.text,kind)};Object.defineProperty(doc,'_bl',{value:{t:doc.text,b:textBytes},writable:true,configurable:true});documents.set(doc.id,doc);monitor.reconcile();let openWarning;try{remember(doc.path);}catch(error){console.error('Recent files:',error);openWarning='文档已打开，但最近文件记录未能写入。可继续编辑和保存。';}recordRecovery();title();return {...safeDoc(),...(openWarning?{openWarning}:{})};}
 // Called only with native launch arguments or trusted File objects from the preload.
 function openDroppedFiles(files){
@@ -160,12 +168,12 @@ async function save(as=false,targetDoc=doc){
  if(documentKind(target)!==(doc.kind||'markdown'))throw Error('保存目标的实际文件类型与当前文档不一致。');
 
  // Relative attachments must remain meaningful when saving to a new folder.
- if(!isRawText(doc.kind)&&doc.path&&path.dirname(target)!==path.dirname(doc.path)&&/!\[/.test(doc.text)){
+ if(!isRawText(doc.kind)&&doc.path&&path.dirname(target).toLowerCase()!==path.dirname(doc.path).toLowerCase()&&/!\[/.test(doc.text)){
   precheckedDisk=undefined;
   const r=await dialog.showMessageBox(win,{type:'info',message:'另存到新目录时，已有相对图片链接不会自动搬移。请同时复制图片文件夹，或保存在原目录。',buttons:['取消','继续另存'],defaultId:0,cancelId:0});if(r.response===0)return null;
  }
  const occupied=[...documents.values()].find(d=>d.id!==doc.id&&d.path&&path.resolve(d.path).toLowerCase()===path.resolve(target).toLowerCase());if(occupied)throw Error('目标文件已在另一个标签打开。请切换到该标签，或选择不同文件名。');
- const bytes=isRawText(doc.kind)?encodeTextDocument(doc):encodeDocument(doc.text,doc);if(isRawText(doc.kind)&&bytes.length>MAX_DOCUMENT)throw Error('编码后的文档超过 12 MB，未写入文件。');if(isRawText(doc.kind)&&sessionBytes(0,doc.id,bytes.length-(doc.bom?3:0))>MAX_SESSION)throw Error('保存后的文档文本总量超过 48 MB，未写入文件。');const allowed=await authorizeWrite(doc,target,precheckedDisk);if(allowed==='cancel')return null;if(allowed==='save-as')return save(true,doc);try{atomicWrite(target,bytes,true);}catch(error){throw documentWriteError(error);}doc.path=target;doc.preserveMissing=false;doc.generation=(doc.generation||0)+1;if(isRawText(doc.kind)){doc.text=bytes.toString('utf8').slice(doc.bom?1:0);if(!doc.readOnly&&doc.eolPolicy==='none')doc.eolPolicy=detectEolPolicy(doc.text);}doc.original=doc.text;doc.diskHash=hash(bytes);let nextFp=null;try{if(typeof fingerprint==='function'&&fs.statSync)nextFp=fingerprint(fs.statSync(target));}catch{}doc.diskFingerprint=nextFp;doc.dirty=false;monitor.reconcile();monitor.accepted(doc.id,nextFp);let saveWarning;try{remember(target);}catch(error){console.error('Recent files:',error);saveWarning='文档已保存，但最近文件记录未能写入。可继续编辑；下次保存时将再次尝试。';}recordRecovery();title();return {...safeDoc(doc),...(saveWarning?{saveWarning}:{})};
+ const bytes=isRawText(doc.kind)?encodeTextDocument(doc):encodeDocument(doc.text,doc);if(isRawText(doc.kind)&&bytes.length>MAX_DOCUMENT)throw Error('编码后的文档超过 12 MB，未写入文件。');if(isRawText(doc.kind)&&sessionBytes(0,doc.id,bytes.length-(doc.bom?3:0))>MAX_SESSION)throw Error('保存后的文档文本总量超过 48 MB，未写入文件。');const allowed=await authorizeWrite(doc,target,precheckedDisk);if(allowed==='cancel')return null;if(allowed==='save-as')return save(true,doc);try{atomicWrite(target,bytes,true);}catch(error){throw documentWriteError(error);}doc.path=target;doc.preserveMissing=false;doc.generation=(doc.generation||0)+1;if(isRawText(doc.kind)){doc.text=bytes.toString('utf8').slice(doc.bom?1:0);if(!doc.readOnly&&doc.eolPolicy==='none')doc.eolPolicy=detectEolPolicy(doc.text);}doc.original=doc.text;Object.defineProperty(doc,'_bl',{value:{t:doc.text,b:Buffer.byteLength(doc.text)},writable:true,configurable:true});doc.diskHash=hash(bytes);let nextFp=null;try{if(typeof fingerprint==='function'&&fs.statSync)nextFp=fingerprint(fs.statSync(target));}catch{}doc.diskFingerprint=nextFp;doc.dirty=false;monitor.reconcile();monitor.accepted(doc.id,nextFp);let saveWarning;try{remember(target);}catch(error){console.error('Recent files:',error);saveWarning='文档已保存，但最近文件记录未能写入。可继续编辑；下次保存时将再次尝试。';}recordRecovery();title();return {...safeDoc(doc),...(saveWarning?{saveWarning}:{})};
 }
 async function mayLeave(doc){if(doc.path&&!doc.preserveMissing){try{fs.statSync(doc.path);}catch(error){if(error.code!=='ENOENT')throw error;doc.preserveMissing=true;recordRecovery();}}if(!doc.dirty&&!doc.preserveMissing)return true;const r=await dialog.showMessageBox(win,{type:'question',message:'保存对当前文档的修改？',detail:doc.path||('未命名'+documentExtension(doc.kind)),buttons:['保存','不保存','取消'],defaultId:0,cancelId:2});if(r.response===2)return false;if(r.response===0)return !!(await save(false,doc));return true;}
 async function exclusive(fn){if(busy||reservations.size)return {busy:true};busy=true;try{return await fn();}finally{busy=false;}}
@@ -212,7 +220,7 @@ function registerIPC(){
   const reservation=reservations.get(id),d=documents.get(id);
   if(!reservation||reservation.token!==token||d!==reservation.source||d.path!==reservation.path||(d.generation||0)!==reservation.generation)return {stale:true};
   if(!applied){reservations.delete(id);return {canceled:true};}
-  Object.assign(d,reservation.replacement);reservations.delete(id);finishedReloads.set(id,{token,generation:d.generation});
+  Object.assign(d,reservation.replacement);delete d._bl;reservations.delete(id);finishedReloads.set(id,{token,generation:d.generation});
   for(const key of finishedReloads.keys())if(!documents.has(key))finishedReloads.delete(key);
   recordRecovery();title();monitor.accepted(id,d.diskFingerprint);return safeDoc(d);
  });
@@ -233,8 +241,8 @@ function registerIPC(){
   ]).popup({window:win});
   return true;
  });
- register('close-document',id=>exclusive(async()=>{const closingDoc=documents.get(id);if(!closingDoc)return null;if(!(await mayLeave(closingDoc)))return {canceled:true,tabs:tabList()};const ids=[...documents.keys()],index=ids.indexOf(id);documents.delete(id);monitor.reconcile();if(doc.id===id){doc=documents.get(ids[index+1])||documents.get(ids[index-1])||emptyDocument();documents.set(doc.id,doc);}recordRecovery();title();return safeDoc();}));
- register('close-other-documents',id=>exclusive(async()=>{if(typeof id!=='string'||!documents.has(id))throw Error('文档标签已关闭。');const otherIds=[...documents.keys()].filter(otherId=>otherId!==id),closedIds=[];let canceled=false;for(const otherId of otherIds){const closingDoc=documents.get(otherId);if(!closingDoc)continue;if(!(await mayLeave(closingDoc))){canceled=true;break;}documents.delete(otherId);closedIds.push(otherId);}if(closedIds.length){doc=documents.get(id);monitor.reconcile();recordRecovery();title();}return {...safeDoc(),closedIds,canceled};}));
+ register('close-document',id=>exclusive(async()=>{const closingDoc=documents.get(id);if(!closingDoc)return null;if(!(await mayLeave(closingDoc)))return {canceled:true,tabs:tabList()};const ids=[...documents.keys()],index=ids.indexOf(id);documents.delete(id);finishedReloads.delete(id);monitor.reconcile();if(doc.id===id){doc=documents.get(ids[index+1])||documents.get(ids[index-1])||emptyDocument();documents.set(doc.id,doc);}recordRecovery();title();return safeDoc();}));
+ register('close-other-documents',id=>exclusive(async()=>{if(typeof id!=='string'||!documents.has(id))throw Error('文档标签已关闭。');const otherIds=[...documents.keys()].filter(otherId=>otherId!==id),closedIds=[];let canceled=false;for(const otherId of otherIds){const closingDoc=documents.get(otherId);if(!closingDoc)continue;if(!(await mayLeave(closingDoc))){canceled=true;break;}documents.delete(otherId);finishedReloads.delete(otherId);closedIds.push(otherId);}if(closedIds.length){doc=documents.get(id);monitor.reconcile();recordRecovery();title();}return {...safeDoc(),closedIds,canceled};}));
  register('help',async kind=>{
   if(!['changelog','licenses','about'].includes(kind))throw Error('Invalid help topic');
   if(kind==='about')return {title:'关于 MdDoc',text:`MdDoc ${app.getVersion()}\n作者：pang hui\n\nWindows 本地 Markdown 编辑器\n离线编辑 · 即时渲染与源码 · 本地图片 · PDF / Word / HTML / PNG 导出\n\n原创代码与文档采用 MIT 许可证。第三方组件遵守各自许可证。\nMdDoc 是独立应用，与 Typora 无关联。\n\n帮助内容随应用提供，无需网络；升级记录不代表自动更新检查。`};
@@ -314,7 +322,7 @@ function registerIPC(){
  register('export',(kind,payload,id)=>exclusive(()=>exportService.exportDocument(kind,payload,activeDocument(id))));
 }
 // Export pages stay in memory inside export-service.js.
-const exportService=createExportService({session,BrowserWindow,dialog,nativeImage,fs,path,crypto,atomicWrite,imagePath,isRawText,secureSession,getWin:()=>win});
+const exportService=createExportService({session,BrowserWindow,dialog,nativeImage,fs,path,crypto,atomicWrite,atomicWriteAsync,imagePath,isRawText,secureSession,getWin:()=>win});
 const closeController=createCloseController({
  exclusive,
  getWin:()=>win,
@@ -341,6 +349,7 @@ const closeController=createCloseController({
  quitApp:()=>app.quit(),
 });
 function menu(){
+ lastMenuStateKey='';
  const cmd=id=>()=>{if(win&&!win.isDestroyed()&&!win.webContents.isDestroyed()&&!win.webContents.isCrashed())win.webContents.send('mddoc:command',id);};
  Menu.setApplicationMenu(Menu.buildFromTemplate([
   {label:'文件(&F)',submenu:[
