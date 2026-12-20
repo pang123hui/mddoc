@@ -2,6 +2,11 @@
 
 本文件按时间记录近期版本验证；标题不再跟随当前版本，历史章节保留当时的版本号和限制。`0.3.35` 及更早（含 `0.1.1`）的早期验证记录已归档至 [docs/archive/VALIDATION_HISTORY.md](docs/archive/VALIDATION_HISTORY.md)。
 
+## 0.3.49 验证汇总（2026-12-20，记录日期 UTC+08:00）
+
+- **源码门禁与专项回归**：独立评审（环境无 `coderabbit` CLI，改为深度静态审查 + Node/Lute 复现）发现的 2 项主要问题（`headings()` 漏处理 `text_special`、`onInvalidate` 未同步清 `liveUnits`/`richText`/`cache`）及次要边界全部修复后，`npm run verify` 5/5 全通过（发布一致性 `0.3.49`、`build` `549` 条许可证条目、单元 `602/602`、`test:integration` `17/17`、性能预算 `12/12`）；`MDDOC_TEST_HIDDEN=1` 专项通过 `test:line-status`（`29/29`）与 `test:outline-navigation`（`completed: true`）。
+- **便携包激活与验收**：`npm run pack` 生成并激活 `dist\MdDoc-0.3.49-Windows-x64.zip`（`146,672,771` B），`app.asar` `18,638,435` B，`win-unpacked`（不含 `data`）`23` 个文件 `342,725,841` B，`locales` `2` 个，原有 `data` `76` 个文件保留；已激活 `dist\win-unpacked\MdDoc.exe` 通过隔离 `npm run test:integration`（`17/17`，HTML `512,674` B / PDF `106,214` B / PNG `40,125` B / DOCX `9,508` B）；说明：隐藏窗口 CDP 回归不替代真实系统 IME 候选交互验收，`dist/` 仅留本机不入库。
+
 ## 0.3.48 验证汇总（2026-12-19，记录日期 UTC+08:00）
 
 - **源码门禁（提交 `2596051`）**：独立 `code-reviewer` 评审意见全部落地后，`npm run verify` 5/5 全通过（`build` `549` 条许可证条目、单元 `599/599`、`test:integration` `17/17`、性能预算 `12/12`）；`MDDOC_TEST_HIDDEN=1` 通过 `line-status`、`document-search`、`search-dense`、`replace-capacity`、`chrome-layout`、`tabs-undo`、`external-refresh` 与 `exit-processes` 专项回归（评审修复后复跑 `line-status`、`document-search`、`chrome-layout`、`exit-processes` 全部通过）。升版 `0.3.48` 后 `npm run test:release` 与 `changelog.test.js` + `release-consistency.test.js`（`11/11`）通过。

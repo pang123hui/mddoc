@@ -20,6 +20,23 @@ $env:MDDOC_EXECUTABLE = (Resolve-Path dist/win-unpacked/MdDoc.exe).Path
 npm run test:resources
 ```
 
+## 0.3.49 序列化缓存保护、逐行标记增量复用与大纲快路径（2026-12-20，记录日期 UTC+08:00）
+
+同机隔离隐藏 Electron（关闭后台节流、独立 `MDDOC_TEST_DATA`、生成夹具，非冷盘启动、非首帧渲染），对比 `0.3.48`（提交 `4c3150e`）与 `0.3.49` 最终源码在 `100KiB.md`、`dense100KiB.md` 及 `1MiB.md` 上的表现：
+
+| 场景 | 指标 | `0.3.48` | `0.3.49` | 变化 |
+| --- | --- | ---: | ---: | ---: |
+| `dense100KiB` | 编辑后 `line-status` `VditorIRDOM2Md` 调用次数 | 157 | **2** | −98.7%（仅 1 次整篇 + 1 个脏块） |
+| `dense100KiB` | `line-status` 后 `flush()` 耗时 | 343.0 ms | **12.9 ms** | −96.2% |
+| `dense100KiB` | `line-status` 后缓存保留字符 / 累计未命中 | 195 / 317 | **1,107,780 / 3** | 恢复整篇缓存 |
+| `100KiB` | 编辑后 `line-status` `VditorIRDOM2Md` 调用次数 | 99 | **2** | −98.0%（仅 1 次整篇 + 1 个脏块） |
+| `100KiB` | `line-status` 后 `flush()` 耗时 | 186.7 ms | **11.9 ms** | −93.6% |
+| `100KiB` | 静置后 `getValue()` 耗时 | 196.6 ms | **4.5 ms** | −97.7% |
+| `100KiB` | 累计命中 / 未命中 | 0 / 201 | **2 / 3** | 从 0% 命中恢复 |
+| `1MiB` 源码 | `headings()` 5 轮中位数（944 标题） | 72.4 ms | **8.7 ms** | −88.0%（8.3×） |
+
+- 说明：`dense100KiB` 与 `100KiB` 中 `line-status` 单次仍需 1 次整篇 `getText()`（~210–397 ms），该开销源于 Vditor `VditorIRDOM2Md` 对 688 KB–1.11 MB `innerHTML` 的 GopherJS HTML 重解析（其中约 12%–15% 为 GC），并非 Electron 壳或 Node 文件 I/O；后续若要进一步压缩，需评估 DOM→Markdown 直连遍历或替换编辑器内核。
+
 ## 0.3.40 启动预载、死资产裁剪与导出优化（2026-12-13，记录日期 UTC+08:00）
 
 比较 `0.3.39` 基线源码与 `0.3.40` 源码在相同本机环境下的隔离隐藏 Electron 测量（先跑 1 轮预热丢弃，再测 3 轮取中位数；关闭后台节流，独立 `MDDOC_TEST_DATA`，未清除 OS 磁盘缓存，非冷盘启动、非首帧渲染）：
