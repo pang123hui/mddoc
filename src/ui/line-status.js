@@ -35,6 +35,11 @@
     const summary = document.querySelector('#line-status-summary');
     let savedSource = null, savedSourceLines = null, savedRich = null, savedUnits = null, frame = 0, suspended = true;
     let cache = null, mirrorKey = '', mirrorStyleKey = '', mirrorLines = [], sourceRows = [], connectedRoot, observer, liveUnits = null, richText = null, savedVersion = 0, liveVersion = 0;
+    let topBlockUnits = new WeakMap(), topBlockLute = null, topBlockContext = null, dirtyAllTopBlocks = true;
+    function resetTopBlockCache(dirtyAll = true) {
+      topBlockUnits = new WeakMap();
+      dirtyAllTopBlocks = dirtyAll;
+    }
     function rectsForNodes(nodes, clip) {
       const all = [];
       for (const node of nodes) {
@@ -62,20 +67,45 @@
       }
       return nodes;
     }
-    function unitsFor(root) {
-      const lute = getEditor().vditor.lute, units = [];
+    function unitsFor(root, options = {}) {
+      const instance = getEditor().vditor, lute = instance.lute, units = [];
+      const reuse = options.reuse === true;
+      if (reuse) {
+        const ctx = cacheContext ? cacheContext() : null;
+        if (dirtyAllTopBlocks || topBlockLute !== lute || topBlockContext !== ctx) {
+          topBlockUnits = new WeakMap();
+          topBlockLute = lute;
+          topBlockContext = ctx;
+          dirtyAllTopBlocks = false;
+        }
+      }
       const cellMarkdown = createUnitConverter(lute);
       const blockMarkdown = createUnitConverter(lute);
       const decorations = '.vditor-ir__preview,.vditor-copy';
+      let target = units, truncated = false;
+      function atLimit() {
+        if (units.length + (target === units ? 0 : target.length) > MAX_UNITS) {
+          truncated = true;
+          return true;
+        }
+        return false;
+      }
+      const structureAttrs = ['href','src','alt','title','checked','align','start','data-type','data-marker'];
       function structure(node) {
         if (node.nodeType !== 1 || node.tagName === 'WBR' || node.classList.contains('vditor-wbr')) return '';
-        const attrs = ['href','src','alt','title','checked','align','start','data-type','data-marker'].filter(a => node.hasAttribute(a)).map(a => a + '=' + node.getAttribute(a)).join('|');
+        let attrs = '';
+        for (let i = 0; i < structureAttrs.length; i++) {
+          const name = structureAttrs[i];
+          if (node.hasAttribute(name)) attrs += (attrs ? '|' : '') + name + '=' + node.getAttribute(name);
+        }
         const language = node.tagName === 'CODE' ? node.className : '';
-        const info = node.dataset.type === 'code-block-info' ? node.textContent : '';
-        return '<' + node.tagName + ':' + attrs + ':' + language + ':' + info + '>' + [...node.children].map(structure).join('') + '</' + node.tagName + '>';
+        const info = node.getAttribute('data-type') === 'code-block-info' ? node.textContent : '';
+        let children = '';
+        for (let child = node.firstElementChild; child; child = child.nextElementSibling) children += structure(child);
+        return '<' + node.tagName + ':' + attrs + ':' + language + ':' + info + '>' + children + '</' + node.tagName + '>';
       }
       function add(element, context, options = {}) {
-        if (units.length > MAX_UNITS) return;
+        if (atLimit()) return;
         const strip = options.skipNested ? 'ul,ol,blockquote,' + decorations : decorations;
         let semantic = element;
         if (element.querySelector(strip)) {
@@ -99,14 +129,14 @@
           const raw = element.querySelector('pre.vditor-ir__marker--pre code');
           text = raw ? normalize(raw.textContent) : '';
         } else text = normalize(nodes.map(n => n.textContent).join(''));
-        units.push({ element, key, shape: context + structure(semantic), nodes, text, ...options });
+        target.push({ element, key, shape: context + structure(semantic), nodes, text, ...options });
       }
       function walk(element, context = '') {
-        if (units.length > MAX_UNITS) return;
+        if (atLimit()) return;
         const tag = element.tagName;
-        if (tag === 'TABLE') { for (const row of element.querySelectorAll('tr')) { if (units.length > MAX_UNITS) break; add(row, context, { atomic: true }); } return; }
+        if (tag === 'TABLE') { for (const row of element.querySelectorAll('tr')) { if (atLimit()) break; add(row, context, { atomic: true }); } return; }
         if (tag === 'UL' || tag === 'OL' || tag === 'BLOCKQUOTE') {
-          for (const child of element.children) { if (units.length > MAX_UNITS) break; walk(child, context + '/' + tag + (tag === 'OL' ? ':' + (element.getAttribute('start') || '1') : '')); }
+          for (const child of element.children) { if (atLimit()) break; walk(child, context + '/' + tag + (tag === 'OL' ? ':' + (element.getAttribute('start') || '1') : '')); }
           return;
         }
         if (tag === 'LI') {
@@ -120,7 +150,27 @@
         const code = element.dataset.type === 'code-block';
         add(element, context, { code, atomic: !code && !!element.querySelector('img,svg,.katex') });
       }
-      for (const element of root.children) { if (units.length > MAX_UNITS) break; walk(element); }
+      for (const element of root.children) {
+        if (units.length > MAX_UNITS) break;
+        if (reuse && topBlockUnits.has(element)) {
+          const reusedUnits = topBlockUnits.get(element);
+          for (let i = 0; i < reusedUnits.length; i++) {
+            if (units.length > MAX_UNITS) break;
+            units.push(reusedUnits[i]);
+          }
+          continue;
+        }
+        target = reuse ? [] : units;
+        truncated = false;
+        walk(element);
+        if (reuse) {
+          if (!truncated) topBlockUnits.set(element, target);
+          for (let i = 0; i < target.length; i++) {
+            if (units.length > MAX_UNITS) break;
+            units.push(target[i]);
+          }
+        }
+      }
       return units;
     }
     const savedCache = window.MdDocSavedUnitsCache.create();
@@ -129,7 +179,13 @@
       const instance = getEditor().vditor;
       if (cacheLute !== instance.lute) {
         savedCache.clear(); cacheLute = instance.lute;
-        cacheContext = window.MdDocSavedUnitsCache.watch(cacheLute, savedCache, instance.options.preview.markdown.linkBase, instance.options.preview.markdown.toc);
+        cacheContext = window.MdDocSavedUnitsCache.watch(cacheLute, savedCache, instance.options.preview.markdown.linkBase, instance.options.preview.markdown.toc, () => {
+          resetTopBlockCache(true);
+          liveUnits = null;
+          richText = null;
+          cache = null;
+          liveVersion++;
+        });
       }
     }
     function currentRoot() { return getEditor()?.vditor?.ir?.element; }
@@ -142,7 +198,7 @@
       savedSource = raw === null ? null : sourceNormalize(raw);
       savedSourceLines = savedSource === null || savedSource.length > MAX_CHARS ? null : savedSource.split('\n');
       savedRich = canonical === null ? null : normalize(canonical);
-      savedUnits = null; liveUnits = null; cache = null; mirrorKey = ''; mirrorStyleKey = ''; mirrorLines = []; richText = null; savedVersion++; liveVersion++;
+      savedUnits = null; liveUnits = null; cache = null; mirrorKey = ''; mirrorStyleKey = ''; mirrorLines = []; richText = null; savedVersion++; liveVersion++; resetTopBlockCache(true);
       mirror.replaceChildren(); sourceRows = [];
       if (withinSourceBudget(savedSource) && savedRich !== null && savedRich.length <= MAX_CHARS) {
         // A saved baseline needs semantic text, never detached DOM or text-node references.
@@ -162,20 +218,22 @@
           // Pending records describe the DOM just sampled below. Do not let
           // them invalidate the new baseline; later mutations still notify.
           if (connectedRoot === root) observer.takeRecords();
-          units = liveUnits = preserveSerialization(() => unitsFor(root));
+          resetTopBlockCache(true);
+          units = liveUnits = preserveSerialization(() => unitsFor(root, { reuse: true }));
           richText = savedRich;
         } else {
+          resetTopBlockCache(true);
           const holder = document.createElement('div');
           holder.innerHTML = DOMPurify.sanitize(getEditor().vditor.lute.Md2VditorIRDOM(savedRich), { ADD_ATTR: ['data-type', 'data-marker', 'data-block', 'data-tight'] });
           if (!holder.children.length) holder.innerHTML = '<p data-block="0"></p>';
-          units = unitsFor(holder);
+          units = preserveSerialization(() => unitsFor(holder));
         }
         savedUnits = units.map(({ key, text, shape }) => ({ key, text, shape }));
         if (!root && typeof owner === 'string' && context === cacheContext() && epoch === cacheContext.epoch) savedUnits = savedCache.put(owner, savedSource, savedRich, context, kind, savedUnits) || savedUnits;
-      } else if (typeof owner === 'string') savedCache.forget(owner);
+      } else { resetTopBlockCache(true); if (typeof owner === 'string') savedCache.forget(owner); }
       suspended = false; schedule();
     }
-    function pause() { suspended = true; layer.replaceChildren(); }
+    function pause() { suspended = true; resetTopBlockCache(true); layer.replaceChildren(); }
     function schedule() { if (!frame) frame = setTimeout(() => { frame = 0; render(); }, 32); }
     function textGeometry(unit, clip) {
       let nodes = unit.nodes;
@@ -198,6 +256,7 @@
         const rows = rectsForNodes(nodes, visibleClip).map(row => ({ ...row, top: Math.max(row.top, visibleClip.top), bottom: Math.min(row.bottom, visibleClip.bottom) })).filter(row => row.bottom > row.top);
         return { rows, nodes, atomic: false };
       }
+      if (!unit.atomic && unit.element.querySelector('img,svg,.katex')) return { rows: [], nodes: [], atomic: true };
       nodes = nodes.filter(n => n.parentElement?.getClientRects().length && n.textContent);
       return { rows: rectsForNodes(nodes, clip), nodes, atomic: unit.atomic };
     }
@@ -356,7 +415,7 @@
           }
         }
       } else {
-        const units = liveUnits || (liveUnits = unitsFor(root));
+        const units = liveUnits || (liveUnits = preserveSerialization(() => unitsFor(root, { reuse: true })));
         if (savedUnits === null) unknown = true;
         if (units.length > MAX_UNITS || (savedUnits && savedUnits.length > MAX_UNITS)) { limited = true; unknown = true; }
         else {
@@ -435,19 +494,39 @@
           connectedRoot.removeEventListener('scroll', schedule);
           connectedRoot.removeEventListener('load', schedule, true);
         }
-        liveUnits = null; richText = null; cache = null; liveVersion++;
+        liveUnits = null; richText = null; cache = null; liveVersion++; resetTopBlockCache(true);
         connectedRoot = root;
         observer = new MutationObserver(records => {
           // Syntax highlighting/math/diagram preview HTML is not Markdown. It
           // can finish after appReady; invalidating source caches here would put
           // a full serialization directly in front of the first user action.
           // Still schedule geometry, since the rendered block height may change.
-          if (records.some(record => {
+          let changed = false;
+          for (let i = 0; i < records.length; i++) {
+            const record = records[i];
             // The root's contenteditable lock/style is outside root.innerHTML,
             // which is what Vditor serializes; its children remain untrusted.
-            if (record.type === 'attributes' && record.target === root) return false;
-            return !(record.target.nodeType === 1 ? record.target : record.target.parentElement)?.closest('.vditor-ir__preview');
-          })) {
+            if (record.type === 'attributes' && record.target === root) continue;
+            // Vditor reassigns identical heading id attributes across the whole
+            // document after each edit; heading ids do not affect Markdown output.
+            if (record.type === 'attributes' && record.attributeName === 'id' && /^H[1-6]$/.test(record.target.tagName)) continue;
+            const targetEl = record.target.nodeType === 1 ? record.target : record.target.parentElement;
+            if (targetEl?.closest('.vditor-ir__preview')) continue;
+            changed = true;
+            if (record.type === 'childList' && record.target === root) {
+              for (const added of record.addedNodes) {
+                if (added.nodeType === 1) topBlockUnits.delete(added);
+                else if (added.nodeType === 3 && added.nodeValue) dirtyAllTopBlocks = true;
+              }
+            } else {
+              if (!targetEl || !root.contains(targetEl)) continue;
+              let top = targetEl;
+              while (top && top !== root && top.parentElement !== root) top = top.parentElement;
+              if (top && top.parentElement === root) topBlockUnits.delete(top);
+              else dirtyAllTopBlocks = true;
+            }
+          }
+          if (changed) {
             liveUnits = null; richText = null; liveVersion++;
           }
           schedule();

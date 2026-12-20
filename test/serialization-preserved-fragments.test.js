@@ -59,3 +59,9 @@ test('same HTML always matches uncached installed Lute after mixed fragments, ed
   cache.invalidate();assert.equal(cache.stats.cachedCharacters,0);
  }
 });
+test('all line-status unitsFor call sites preserve the full-document serialization cache',()=>{
+ const source=fs.readFileSync(path.join(__dirname,'../src/ui/line-status.js'),'utf8');
+ const calls=[...source.matchAll(/([^\n]*\bunitsFor\([^\n]*)/g)].map(m=>m[1].trim()).filter(line=>!line.startsWith('function unitsFor('));
+ assert.equal(calls.length,3);
+ for(const line of calls)assert.match(line,/preserveSerialization\(\(\)\s*=>\s*unitsFor\(/,line);
+});

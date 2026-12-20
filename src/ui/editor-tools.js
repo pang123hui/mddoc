@@ -4,10 +4,16 @@
  let parser;
  const getParser=()=>parser||(parser=new MarkdownIt({html:false,linkify:false,typographer:false}));
  function headings(text){
-  const lines=text.split('\n'),offsets=[0];for(const line of lines)offsets.push(offsets[offsets.length-1]+line.length+1);
-  const tokens=getParser().parse(text,{}),result=[];
+  const lines=text.split('\n'),offsets=[0];for(let i=0;i<lines.length;i++)offsets.push(offsets[i]+lines[i].length+1);
+  const md=getParser(),normalized=text.includes('\r')||text.includes('\u0000')?text.replace(/\r\n?/g,'\n').replace(/\u0000/g,'\ufffd'):text;
+  const env={},tokens=[],result=[];
+  // Block parse gathers headings and reference link definitions without running
+  // inline rules over non-heading paragraphs. Parse inline only for headings.
+  md.block.parse(normalized,md,env,tokens);
   for(let i=0;i<tokens.length;i++){const token=tokens[i];if(token.type!=='heading_open'||!token.map)continue;const inline=tokens[i+1];
-   const label=(inline.children||[]).map(t=>t.type==='softbreak'||t.type==='hardbreak'?' ':['text','code_inline','image','html_inline'].includes(t.type)?t.content:'').join('');
+   const children=[];md.inline.parse(inline.content,md,env,children);
+   let label='';
+   for(let j=0;j<children.length;j++){const t=children[j];if(t.type==='softbreak'||t.type==='hardbreak')label+=' ';else if(t.type==='text'||t.type==='text_special'||t.type==='code_inline'||t.type==='image'||t.type==='html_inline')label+=t.content;}
    result.push({level:Number(token.tag.slice(1)),text:label||inline.content,start:offsets[token.map[0]],end:Math.min(text.length,offsets[token.map[1]]-1),line:token.map[0]+1});
   }return result;
  }

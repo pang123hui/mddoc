@@ -16,3 +16,18 @@ test('outline upper bound matches exhaustive scan and uses logarithmic reads',()
   }
  }
 });
+test('block-plus-heading-inline outline matches full markdown-it parse',()=>{
+ const MarkdownIt=require('markdown-it');
+ const md=new MarkdownIt({html:false,linkify:false,typographer:false});
+ function referenceHeadings(text){
+  const lines=text.split('\n'),offsets=[0];for(const line of lines)offsets.push(offsets[offsets.length-1]+line.length+1);
+  const tokens=md.parse(text,{}),result=[];
+  for(let i=0;i<tokens.length;i++){const token=tokens[i];if(token.type!=='heading_open'||!token.map)continue;const inline=tokens[i+1];
+   const label=(inline.children||[]).map(t=>t.type==='softbreak'||t.type==='hardbreak'?' ':['text','code_inline','image','html_inline'].includes(t.type)?t.content:'').join('');
+   result.push({level:Number(token.tag.slice(1)),text:label||inline.content,start:offsets[token.map[0]],end:Math.min(text.length,offsets[token.map[1]]-1),line:token.map[0]+1});
+  }return result;
+ }
+ const sample='# **Bold** and [ref][link] ![alt](a.png)\r\n\r\nParagraph with *em* and `code` and \\x00.\r\n\r\n# A \\* B \\# C \\\\ D\r\n\r\n# A &amp; B &lt;tag&gt; &copy; &#65; &#x42;\r\n\r\n# \\*\r\n\r\n# \\\\&amp;\r\n\r\nSetext &amp; line  \r\nline 2 \\*\r\n------\r\n\r\n> ### Quoted <span>tag</span> `x` \\* &amp;\r\n\r\n- # List &amp; \\#\r\n\r\n```md\r\n# ignored\r\n```\r\n\r\n[link]: https://example.invalid\r\n';
+ const normalized=sample.replace('\\x00','\u0000');
+ assert.deepEqual(headings(normalized),referenceHeadings(normalized));
+});

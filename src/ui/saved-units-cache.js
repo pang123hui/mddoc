@@ -35,16 +35,17 @@
  // reversible context partition. Pinned Lute SetToC only assigns the two ToC
  // booleans; Vditor repeats the same value while hydrating. Only that known
  // idempotent call preserves entries; changed/unusual ToC and other setters clear.
- function watch(lute,cache,initialLinkBase,initialToC){
+ function watch(lute,cache,initialLinkBase,initialToC,onInvalidate){
   let context=typeof initialLinkBase==='string'?initialLinkBase:null,epoch=0,toc=typeof initialToC==='boolean'?initialToC:null;
+  const notify=()=>{if(typeof onInvalidate==='function'){try{onInvalidate();}catch{}}};
   for(const name of Object.keys(lute))if(/^(Set|Put)/.test(name)&&typeof lute[name]==='function'){
    const original=lute[name];lute[name]=function(...args){
     epoch++;
     const base=name==='SetLinkBase'&&args.length===1&&typeof args[0]==='string';
     const sameToC=name==='SetToC'&&args.length===1&&typeof args[0]==='boolean'&&args[0]===toc;
-    if(!base&&!sameToC)cache.clear();
+    if(!base&&!sameToC){cache.clear();notify();}
     try{const result=Reflect.apply(original,this,args);if(name==='SetLinkBase'){context=base?args[0]:null;}if(name==='SetToC')toc=args.length===1&&typeof args[0]==='boolean'?args[0]:null;return result;}
-    catch(error){context=null;toc=null;cache.clear();throw error;}
+    catch(error){context=null;toc=null;cache.clear();notify();throw error;}
    };
   }
   const getContext=()=>context;Object.defineProperty(getContext,'epoch',{get:()=>epoch});return getContext;
