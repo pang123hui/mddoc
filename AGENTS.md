@@ -14,13 +14,12 @@
 
 - `src/main.js`：Electron 窗口、菜单、IPC、文档状态、文件对话框、恢复/偏好、本地协议、图片归档、HTML/PDF/PNG 导出。
 - `src/preload.js`：以 `contextBridge` 暴露精简 `desktop` API。
-- `src/ui/renderer.js`：Vditor IR、源码 textarea、编辑状态同步、大纲、主题、图片交互、DOMPurify 清理、导出内容准备。
+- `src/ui/renderer.js`：统一 CodeMirror 6 编辑器编排（即时渲染、Markdown 源码与 TXT/C/H/JSON 原文）、编辑状态同步、大纲、主题、图片交互、DOMPurify 清理、导出内容准备。
+- `src/ui/cm6/`、`cm6-editor.css`：CodeMirror 6 视口虚拟化 Live Preview 引擎（`index.js`、`live-preview.js`、`line-status-gutter.js`、`search-highlight.js`、`mermaid-policy.js`、`katex-loader.js`、`hljs-loader.js`、`commands.js`）；由 `scripts/build.js` 通过 `esbuild` 离线打包至 `src/ui/vendor/cm6-editor.bundle.js`。代码复制按钮通过可信事件和编辑器外临时选区实现，不放宽 CSP、不添加剪贴板 IPC；`npm run test:code-copy` 在写入边界隔离，不能冒充系统剪贴板验收。
+- `src/ui/export-pipeline.js`、`export-content.css`：脱离编辑器的安全导出管线（`markdown-it` + 脱离文档树 DOM 数学水合 + Mermaid 严格 SVG + `resolveExportImageUrl` 每文档图片白名单 + `DOMPurify`）。
 - `src/ui/index.html`、`style.css`：界面、CSP 与样式。
-- `src/ui/code-copy.js`：通过 Vditor 官方 renderMenu 回调为编辑器与提示块生成的复制控件绑定可信事件；临时选区放在编辑器外，复制后恢复焦点与方向选区。不放宽 CSP、不添加剪贴板 IPC；`npm run test:code-copy` 和 `npm run test:code-copy-dense` 在写入边界隔离，不能冒充系统剪贴板验收。
-- `src/ui/document-history.js`：每标签有容量限制的 Markdown 增量历史。多标签复用单编辑器，不保留每标签 DOM；切换/关闭/保存必须同步最后输入并防止异步串写，源码与富文本共用逻辑文本。
+- `src/ui/document-history.js`：每标签有容量限制的 Markdown 增量历史。多标签复用单编辑器，不保留每标签 DOM；切换/关闭/保存必须同步最后输入并防止异步串写，源码与即时渲染共用同一逻辑文本。
 - `src/ui/document-search.js`：UI使用分页Uint32起止偏移索引，保留精确总数与UTF-16定位；公开findMatches兼容接口仍返回对象数组，不能误用于大文档UI。关闭/切换时解除旧索引引用。替换先流式预算、再走`src/edit-capacity.js`只读编码/会话预检及renderer状态复核，最终change/save守卫不可移除，不称跨进程事务。改动运行`node test/search-dense.electron.js`、`node test/replace-capacity.electron.js`及搜索历史回归；索引微基准`node test/search-index-benchmark.js`必须计入ArrayBuffer，不能当整应用内存或系统输入成绩。
-- `src/ui/viewport-layout.js`：仅大文档延后已知屏外块的布局，保留完整DOM。数字CSS局部邻域不修改编辑内容；全局导航、选区、标签阅读锚点与撤销视图必须真实键盘/几何对照。活动锚点缓存仅一项、重建释放，历史只存有界纯数据；输入快照不得新增同步几何读取。不得把延后屏外布局称为全部布局完成，也不得把单次诊断当正式三次性能成绩。
-- `src/ui/serialization-cache.js`：每个活动 Lute 实例只保留完全相同 HTML 的一次转换结果，输入+输出总字符数有限额；Set/Put 配置修改及文档重建必须失效，不可用有碰撞哈希或忽略真实编辑来换性能。
 - `src/ui/table-layout.js`、`table.css`：有上限的内容采样与列宽；编辑器和 HTML/PDF/PNG、Word 导出共享比例规则，边界列数须保留全部内容。
 - `src/ui/help.js`、`help.css`：纯文本离线帮助与版本分组，不插入上游 HTML；升级记录与大体积许可数据按需分别读取。
 - `src/copy-document.js`：有界文档与本地图片快照，仅写主进程目录选择框指定父目录下的新副本；禁止覆盖/合并，失败仅回收验证为自建且未被改动的内容。回归 `npm run test:copy-document`。
@@ -45,13 +44,10 @@
 
 - 阅读实际源码和相关测试后做最小修改。保持 UTF-8，防止 PowerShell 默认编码损坏中文。
 - 不直接编辑 `node_modules`、`src/ui/vendor`、`dist` 内生成或第三方文件；通过依赖、构建脚本或自有源码修复。保留第三方许可证。
-- `scripts/lute-performance-patch.js` 是经 CPU 证据定位的固定哈希构建适配，消除重复兄弟遍历，保留无冒号守卫，并在已验证区间缓存普通含冒号文本的首次匹配位置。查询回退到区间外或跨过匹配位置必须重搜；进入可能改写底层切片的URL主体前必须失效，不能假定切片全局不变。www和scheme规则保持原语义；最多32字节的ASCII预检只在本次真实读到非法字节时提前否决，until/last只是扫描进度提示，空区间、过期提示不得替代原完整ASCII或Contains判断。URL主体入口须同时清提示，不合并www失效放宽或无界预检。URL密集失效、极长合法协议和晚非法字符仍可能平方增长；新增预检也可能带来小幅额外成本。不得绕过哈希保护；升级上游须重新审查并运行语义等价、确定性扫描计数、长段导出及真实编辑回归，不宣称所有长文路径均为线性。
-- `scripts/vditor-loader-patch.js` 对固定哈希的 Vditor 构建去重正在加载的脚本，按 (ID, URL) 共享 Promise、成功后可用、失败可重试；不得只提前设置 ID，也不能合并上游共用 ID 的不同 URL。升级依赖须重新审查并运行并发/失败/混合资源回归。
-- `scripts/vditor-code-boundary-patch.js` 只接受相同固定哈希的原始Vditor字节，内部组合loader补丁。限定Ctrl/Meta+End的代码预览光标修复不写文本；代码复制仅在IR预览中改用非布局文本。升级时须复核按键释放顺序、原选区、取消/重建、空行/超屏代码、原文与undo/redo、屏外重建后的复制内容，不能用视觉通过代替内容安全。
 - 依赖变更同步锁文件，只用官方来源，不全局安装、不使用未知镜像、不禁用 TLS 校验。
-- 保存相关变更必须验证：未改动保存、BOM、CRLF/LF、撤销、脏状态、最后输入刷新、取消关闭、外部修改冲突、备份、恢复。编辑器渲染后的 Markdown 不等于磁盘原始文本，不可据此误判修改。
-- 输入法组合必须保持每次提交为原子历史、取消无历史、最终输入与紧随普通输入的边界，以及先前已提交文本的恢复快照；不要用capture微任务假定Vditor已处理compositionend。相关修改运行 npm run test:composition，仍须把CDP机制回归与真实系统候选、数字选词、Escape验证区分。未结束的富文本候选不能被强制blur或通过重写contenteditable清除。 系统可能在DOM指针事件前已发送compositionend；不得用拼音内容或时间阈值猜取消并回滚已提交文本，要单独记录真实时序和平台/自动化边界。
-- 应用 Ctrl+O 与 Vditor ordered-list 默认快捷键冲突，工具栏只用官方 hotkey 空字符串定点关闭该重复绑定，保留按钮功能与原生菜单命令。相关修改运行 npm run test:open-shortcut，明确机制测试与实际系统输入的区别；不要用全局吞键或顺手重排其他未经复现的快捷键。
+- 保存相关变更必须验证：未改动保存、BOM、CRLF/LF、撤销、脏状态、最后输入刷新、取消关闭、外部修改冲突、备份、恢复。
+- 输入法组合必须保持每次提交为原子历史、取消无历史、最终输入与紧随普通输入的边界，以及先前已提交文本的恢复快照。CM6 下即时渲染与源码模式均使用 `contenteditable`，未结束的候选均不能被强制 blur 或通过重写内容清除。相关修改运行 `npm run test:composition`，仍须把 CDP 机制回归与真实系统候选、数字选词、Escape 验证区分。系统可能在 DOM 指针事件前已发送 `compositionend`；不得用拼音内容或时间阈值猜取消并回滚已提交文本，要单独记录真实时序和平台/自动化边界。
+- 快捷键绑定须确保 `Ctrl+O`、`Ctrl+G`、`Ctrl+/` 归属主进程菜单与应用逻辑不被编辑器吞键；相关修改运行 `npm run test:open-shortcut`，明确机制测试与实际系统输入的区别。
 - 多标签/历史变更运行 npm run test:tabs-undo，覆盖跨模式撤销、原始文本、延迟 IPC、独立保存/关闭取消、多个草稿恢复及异常恢复文件保留；新增功能同时运行 npm run test:performance-budget；大纲相关变更另运行 npm run test:outline-navigation，文件拖入变更运行 npm run test:document-drop。
 - 图片/导出变更验证：中文、空格和 `#` 文件名，相对路径、另存目录、越界和符号链接拒绝、缺失图片、公式、Mermaid、所有导出格式。Word 图表/公式目前保留源码，不得声称原生转换。
 - 功能与安全变更至少执行 `npm run build`、`npm test`、`npm run test:integration`；脚本尚未登记时用 `node scripts/integration.js`。测试使用隔离的 `MDDOC_TEST_DATA`，不得覆盖真实数据；`MDDOC_TEST_HIDDEN=1` 隐藏测试窗口。

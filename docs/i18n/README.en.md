@@ -1,8 +1,8 @@
-# MdDoc 0.3.50
+# MdDoc 0.4.0
 
 > [简体中文](../../README.md) | **English** | [繁體中文](README.zh-TW.md) | [日本語](README.ja.md) | [한국어](README.ko.md)
 
-**A calm, offline, zero-install portable Markdown & engineering document studio for Windows x64** (powered by Electron 45 and Vditor 4).
+**A calm, offline, zero-install portable Markdown & engineering document studio for Windows x64** (powered by Electron 45 and CodeMirror 6).
 Single-pane Instant Rendering, Markdown Source View, and multi-tab editing work seamlessly together—all documents and images stay local with zero telemetry, cloud storage, or remote CDNs.
 
 ![MdDoc Light Workspace: Instant Rendering, Outline, Callout Blocks and Compact Tables](../assets/screenshots/editor-light.png)
@@ -26,7 +26,7 @@ Single-pane Instant Rendering, Markdown Source View, and multi-tab editing work 
 ![MdDoc Source View: Document Find Highlights and Capacity-Safe Replace](../assets/screenshots/source-search.png)
 
 - **Instant mode switching (`Ctrl+/`)**: Shares bounded incremental undo/redo history across Rich and Source modes while preserving `BOM` and `LF`/`CRLF` line endings on unchanged saves.
-- **Large-document protection**: Documents over 400,000 characters default to Source mode to avoid blocking full-tree rendering; the status bar shows Source/Raw line & column with `Ctrl+G` Go-to-Line; Find & Replace (`Ctrl+F` / `Ctrl+Alt+F`) supports selection seeding, optional regex search & capture-group replace, and validates UTF-8 encoding, per-file, and total session capacity budgets before modifying text.
+- **Large-document viewport virtualization**: Powered by CodeMirror 6 viewport virtualization, 1 MiB+ documents open directly in Instant Rendering with millisecond editing latency; the status bar shows Source/Raw line & column with `Ctrl+G` Go-to-Line; Find & Replace (`Ctrl+F` / `Ctrl+Alt+F`) supports selection seeding, optional regex search & capture-group replace, and validates UTF-8 encoding, per-file, and total session capacity budgets before modifying text.
 
 ### 4. Lossless Raw Text & Code Editing: `.txt` / `.c` / `.h` / `.json`
 ![MdDoc C Raw Text Mode with Read-Only Syntax Highlight Preview](../assets/screenshots/code-preview.png)
@@ -40,12 +40,12 @@ Single-pane Instant Rendering, Markdown Source View, and multi-tab editing work 
 
 | Category | Capabilities & Verified Boundaries |
 | :--- | :--- |
-| **Writing & Layout** | Single-pane Instant Rendering, Source View, `[TOC]`, content-weighted compact tables shared with export, `:::callout` directives, automatic Source default above 400k chars |
+| **Writing & Layout** | CodeMirror 6 single-pane Instant Rendering & Source View, `[TOC]`, content-weighted compact tables shared with export, `:::callout` directives (with embedded Mermaid & math), 1 MiB+ direct Instant Rendering |
 | **Multi-Tab & Recovery** | Up to 20 tabs in a single shared editor (12 MiB per document, 48 MiB open total); middle-click to close tabs, mouse-wheel horizontal tab scrolling, "Close Other Tabs", tab context menu (close / copy path / show in Explorer), drag-and-drop open, Windows second-instance window reuse, async debounced crash draft recovery with close-time flush |
 | **Images & File Watch** | Save-first local image paste/drop archived as PNG in `<doc>.assets` (24 MiB max per image); "Copy Document and Images..." portable bundle; parent-folder watch for clean auto-reload or conflict prompt |
 | **Offline Export** | **HTML** (dynamic escaped `<title>`, inlines local images & needed fonts), **PDF** (optional landscape & page numbers), **PNG** (16,000 px height cap), and editable **Word (`.docx`)** (task-list checkboxes & East Asian default font); *Note: Word export keeps math and Mermaid as source text* |
 | **Privacy & Security** | Sandboxed renderer with context isolation and Node disabled; strict Mermaid mode, DOMPurify sanitization, symlink/traversal rejection on local links & images, confirmation prompt before external HTTP(S) links |
-| **Footprint & Runtime** | Pruned runtime locales (`zh-CN` / `en-US` only, UI currently in Simplified Chinese); `0.3.40`–`0.3.50` hardened startup preload, offscreen export timeouts/crash recovery, modular architecture, disk fingerprint reuse, and async recovery writes (see [PERFORMANCE.md](../../PERFORMANCE.md)) |
+| **Footprint & Runtime** | Pruned runtime locales (`zh-CN` / `en-US` only, UI currently in Simplified Chinese); `0.4.0` replaced Vditor/Lute with CodeMirror 6 viewport virtualization, cutting offline frontend bundle size by 75.7% and accelerating 1 MiB edits by 456× (see [PERFORMANCE.md](../../PERFORMANCE.md)) |
 
 > Scope Note: MdDoc targets Windows x64 offline portability and data safety; it does not aim for full Typora feature parity.
 
@@ -54,7 +54,7 @@ Single-pane Instant Rendering, Markdown Source View, and multi-tab editing work 
 ## Getting Started
 
 ### Option 1: Run the Portable Release (No Node.js Required)
-1. Extract `MdDoc-0.3.50-Windows-x64.zip` into a writable local directory.
+1. Extract `MdDoc-0.4.0-Windows-x64.zip` into a writable local directory.
 2. Double-click `MdDoc.exe` (keep the entire extracted directory together; never copy `MdDoc.exe` alone).
 3. Settings, recent paths, and unsaved recovery drafts live in the unencrypted sibling `data/` directory—back it up before upgrading. Binaries are unsigned; verify source if Windows SmartScreen prompts.
 

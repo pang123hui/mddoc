@@ -91,14 +91,12 @@ test('tab-context-menu uses main-process path for clipboard/explorer and sends t
   assert.deepEqual(JSON.parse(JSON.stringify(h.sent)), [{ channel: 'mddoc:tab-action', payload: { action: 'close-others', id: 'a' } }]);
 });
 
-test('preload exposes showTabMenu and onTabAction; callout dark hljs and reference clear exist', () => {
+test('preload exposes showTabMenu and onTabAction; composition blocks contextmenu', () => {
   const preload = fs.readFileSync(path.join(__dirname, '../src/preload.js'), 'utf8');
   assert.match(preload, /showTabMenu:\s*invoke\('tab-context-menu'\)/);
   assert.match(preload, /onTabAction:/);
   const renderer = fs.readFileSync(path.join(__dirname, '../src/ui/renderer.js'), 'utf8');
-  assert.match(renderer, /hljs:\s*\{\s*style:\s*dark\s*\?\s*'github-dark'\s*:\s*'github'/);
-  assert.match(renderer, /function clearCalloutReferences\(/);
-  assert.match(renderer, /\['pointerdown','mousedown','click','contextmenu'\]/);
+  assert.match(renderer, /\['pointerdown',\s*'mousedown',\s*'click',\s*'contextmenu'\]/);
 });
 
 test('compositionGuard blocks contextmenu on .document-tab during active rich IME composition', () => {

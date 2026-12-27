@@ -17,9 +17,10 @@ test('preferences refresh shares the main sender, frame and URL rejection guard'
  frame.url='https://example.invalid/';await assert.rejects(handler({sender:webContents,senderFrame:frame}),/Unauthorized/);
 });
 test('saved document refreshes metadata without bootstrap or altering committed state',async()=>{
+ const {extractFunction}=require('./helpers/extract-fn');
  const history=require('../src/ui/document-history'),events=[],nodes=new Map(),state={id:'a',kind:'txt',text:'a\r\nb\r\n',dirty:false,tabs:[{id:'a'}],name:'saved.txt',path:'saved.txt',eol:'CRLF'};
- const context={documentState:{id:'a'},session:{history:history.create('a\nb\n')},externalNotices:new Map(),externalPending:new Map(),externalRetained:new Map(),tabs:[],sourceMode:true,lineStatus:{remember:()=>{}},isRaw:()=>true,savedBaseline:()=>null,updateMode:()=>{},flush:async()=>events.push('flush'),desktop:{bootstrap:()=>{throw Error('Full document refresh');},refreshPreferences:async()=>{events.push('refresh');return {recent:['saved.txt']};}},renderRecent:()=>events.push('recent'),renderTabs:()=>events.push('tabs'),$:key=>{if(!nodes.has(key))nodes.set(key,{});return nodes.get(key);}};
- vm.createContext(context);vm.runInContext(renderer.split('\n').find(line=>line.startsWith('async function acceptSavedDocument(')),context);
+ const context={documentState:{id:'a'},session:{history:history.create('a\nb\n')},externalNotices:new Map(),externalPending:new Map(),externalRetained:new Map(),tabs:[],sourceMode:true,lineStatus:{remember:()=>{}},isRaw:()=>true,editor:{setImageBase:()=>{}},updateMode:()=>{},flush:async()=>events.push('flush'),desktop:{bootstrap:()=>{throw Error('Full document refresh');},refreshPreferences:async()=>{events.push('refresh');return {recent:['saved.txt']};}},renderRecent:()=>events.push('recent'),renderTabs:()=>events.push('tabs'),$:key=>{if(!nodes.has(key))nodes.set(key,{});return nodes.get(key);}};
+ vm.createContext(context);vm.runInContext(extractFunction(renderer,'acceptSavedDocument'),context);
  await context.acceptSavedDocument(state);assert.deepEqual(events,['flush','refresh','recent','tabs']);assert.equal(context.documentState.text,state.text);assert.equal(context.cleanText,'a\nb\n');assert.equal(context.session.history.canUndo,false);assert.deepEqual(context.preferences.recent,['saved.txt']);
  events.length=0;await context.acceptSavedDocument({...state,id:'other'});assert.deepEqual(events,[]);
 });

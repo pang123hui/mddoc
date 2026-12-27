@@ -83,8 +83,8 @@ test('remaining queue drains without requiring a second notification',async()=>{
  const h=rendererHarness();let count=0;h.c.desktop.openLaunch=async()=>({pending:++count<3});h.schedule();await h.tick();await h.tick();await h.tick();assert.equal(count,3);assert.equal(h.timers.size,0);
 });
 test('launch entry remains parameterless and boot, command and teardown hooks exist',()=>{
- assert.match(renderer,/if\(id==='open-launch'\)\{scheduleLaunchOpen\(\);return;\}/);
- assert.match(renderer,/window\.appReady=true;if\(typeof desktop\.openLaunch==='function'\)scheduleLaunchOpen\(\)/);
+ assert.match(renderer,/if\s*\(\s*id\s*===\s*'open-launch'\s*\)\s*\{\s*scheduleLaunchOpen\(\);\s*return;\s*\}/);
+ assert.match(renderer,/window\.appReady\s*=\s*true;[\s\S]*if\s*\(\s*typeof desktop\.openLaunch\s*===\s*'function'\s*\)\s*scheduleLaunchOpen\(\)/);
  assert.match(renderer,/clearTimeout\(launchTimer\)/);
  const preload=fs.readFileSync(path.join(__dirname,'../src/preload.js'),'utf8');assert.match(preload,/openLaunch:\s*\(\)=>ipcRenderer\.invoke\('mddoc:open-launch'\)/);
 });

@@ -1,4 +1,4 @@
-/* Document outline controller: rendering, incremental filtering, active sync, and jump-to-heading. */
+/* Unified document outline controller: pure-text headings, incremental filtering, O(log N) viewport sync, and jump-to-heading. */
 (function (root, factory) {
   const api = factory(typeof module === 'object' && module.exports ? require('./editor-tools') : root.MdDocEditorTools);
   if (typeof module === 'object' && module.exports) module.exports = api;
@@ -41,11 +41,12 @@
     filterWrap = null,
     filterInput = null,
     filterClear = null,
-    getEditor,
+    getEditor = () => null,
+    getText = null,
     isSource,
     isRaw,
     getRawLabel,
-    getSourceEl,
+    getSourceEl = () => null,
     getDocumentId = () => '',
     getDocumentKind = () => 'markdown',
     revealSourceRange,
@@ -53,7 +54,7 @@
     onStateChange = () => {},
     doc = typeof document !== 'undefined' ? document : null,
   }) {
-    let items = [], key = '', buttons = [], active = -1, topLevel = false, filterQuery = '';
+    let items = [], key = '', buttons = [], active = -1, topLevel = true, filterQuery = '';
     let emptyFilterEl = null, suppressScrollUntil = 0;
 
     function syncExternal() {
@@ -95,14 +96,31 @@
       syncExternal();
     }
 
+    function currentText() {
+      if (typeof getText === 'function') return getText() || '';
+      const ed = getEditor();
+      if (ed && typeof ed.getValue === 'function') return ed.getValue() || '';
+      return getSourceEl()?.value || '';
+    }
+
     function updateActive(fromScroll = false) {
       if (fromScroll && Date.now() < suppressScrollUntil) return;
+      if (!items.length) { setActive(-1); return; }
       let index = -1;
-      if (isSource()) {
+      const ed = getEditor();
+      if (ed && typeof ed.getTopVisibleOffset === 'function') {
+        if (isSource() && !fromScroll && typeof ed.getSelection === 'function') {
+          const sel = ed.getSelection();
+          index = editorTools.lastAtOrBefore(items.length, i => items[i].start, sel.start);
+        } else {
+          const topOffset = ed.getTopVisibleOffset(36);
+          index = editorTools.lastAtOrBefore(items.length, i => items[i].start, topOffset);
+        }
+      } else if (isSource()) {
         const el = getSourceEl();
         if (el) index = editorTools.lastAtOrBefore(items.length, i => items[i].start, el.selectionStart);
       } else {
-        const root = getEditor()?.vditor?.ir?.element;
+        const root = ed?.vditor?.ir?.element;
         if (root) {
           const top = root.getBoundingClientRect().top + 36;
           if (topLevel) index = editorTools.lastAtOrBefore(items.length, i => items[i].element.getBoundingClientRect().top, top);
@@ -115,13 +133,16 @@
     function jumpTo(index) {
       const item = items[index];
       if (!item) return false;
-      if (isSource()) {
+      const ed = getEditor();
+      if (ed && typeof ed.revealRange === 'function') {
+        suppressScrollUntil = Date.now() + 500;
+        ed.revealRange(item.start, item.end, { select: isSource(), align: 'start' });
+        suppressScrollUntil = Date.now() + 500;
+      } else if (isSource()) {
         revealSourceRange(item.start, item.end);
       } else if (item.element?.isConnected) {
         suppressScrollUntil = Date.now() + 500;
         item.element.scrollIntoView({ block: 'start' });
-        // Refresh the window AFTER scrollIntoView, since forced layout on heavy pages
-        // can exceed the initial window before the browser dispatches the async scroll event.
         suppressScrollUntil = Date.now() + 500;
       }
       setActive(index);
@@ -131,17 +152,19 @@
     function refresh() {
       const raw = isRaw();
       const sourceMode = isSource();
+      const ed = getEditor();
       if (raw) {
         items = [];
-      } else if (sourceMode) {
-        items = editorTools.headings(getSourceEl().value);
-      } else {
-        const root = getEditor().vditor.ir.element;
+      } else if (ed?.vditor?.ir?.element && !sourceMode && typeof ed.getTopVisibleOffset !== 'function') {
+        // Legacy fallback for unit tests passing a fake Vditor object.
+        const root = ed.vditor.ir.element;
         items = [...root.querySelectorAll('h1,h2,h3,h4,h5,h6')]
           .filter(h => !h.closest('.vditor-ir__preview'))
           .map(h => ({ level: Number(h.tagName[1]), text: editorTools.richHeadingText(h), element: h }));
+      } else {
+        items = editorTools.headings(currentText());
       }
-      topLevel = !sourceMode && items.every(h => h.element.parentElement === getEditor().vditor.ir.element);
+      topLevel = true;
       let nextKey = String(getDocumentId() || '') + '\0' + (sourceMode ? '1' : '0') + '\0' + (getDocumentKind() || 'markdown') + '\0' + items.length;
       for (let i = 0; i < items.length; i++) {
         const h = items[i];

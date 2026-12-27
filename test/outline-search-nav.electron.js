@@ -53,9 +53,7 @@ let app;
   await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].webContents.setBackgroundThrottling(false));
   await page.waitForFunction(() => window.appReady === true);
 
-  // 1. Outline quick filter in rich mode + verify Vditor inline-code Ctrl+G hotkey is disabled
-  const inlineCodeHotkey = await page.evaluate(() => mdEditor.vditor.options.toolbar.find(t => t && t.name === 'inline-code')?.hotkey);
-  assert.equal(inlineCodeHotkey, '', 'inline-code hotkey must be cleared so Ctrl+G belongs to Go-to-Line');
+  // 1. Outline quick filter in rich mode
   assert.equal(await page.locator('#outline-filter-wrap').isVisible(), true);
   assert.equal(await page.locator('#outline button:not([hidden])').count(), 4);
   await page.locator('#outline-filter').fill('信号');
@@ -88,27 +86,27 @@ let app;
 
   // 4. Selection-seeded search + regex capture-group replace + undo
   await page.evaluate(() => {
-    const el = document.querySelector('#source');
-    const idx = el.value.indexOf('alpha_signal');
-    el.focus();
-    el.setSelectionRange(idx, idx + 'alpha_signal'.length);
+    const text = editor.getValue();
+    const idx = text.indexOf('alpha_signal');
+    editor.focus();
+    editor.setSelection(idx, idx + 'alpha_signal'.length);
     command('find');
   });
   assert.equal(await page.locator('#document-search-query').inputValue(), 'alpha_signal');
   await page.locator('#document-search-regex').check();
   await page.locator('#document-search-query').fill('ID_(\\d+):\\s+(\\w+)');
   await page.waitForFunction(() => document.querySelector('#document-search-count').textContent === '1 / 2');
-  // Re-invoking Ctrl+F while search input owns focus must not overwrite regex with stale textarea selection
+  // Re-invoking Ctrl+F while search input owns focus must not overwrite regex with stale editor selection
   await page.evaluate(() => command('find'));
   assert.equal(await page.locator('#document-search-query').inputValue(), 'ID_(\\d+):\\s+(\\w+)');
   await page.locator('[data-search="toggle"]').click();
   await page.locator('#document-search-replacement').fill('SIG-$1=$2');
   await page.locator('[data-search="all"]').click();
-  await page.waitForFunction(() => document.querySelector('#source').value.includes('SIG-01=alpha_signal'));
-  assert(await page.locator('#source').inputValue().then(v => v.includes('SIG-02=beta_signal')));
+  await page.waitForFunction(() => editor.getValue().includes('SIG-01=alpha_signal'));
+  assert(await page.evaluate(() => editor.getValue().includes('SIG-02=beta_signal')));
   await page.locator('[data-search="close"]').click();
   await page.evaluate(() => command('undo'));
-  assert(await page.locator('#source').inputValue().then(v => v.includes('ID_01: alpha_signal')));
+  assert(await page.evaluate(() => editor.getValue().includes('ID_01: alpha_signal')));
 
   // 5. PDF export preferences toggle & persistence
   await page.locator('#export-toggle').click();

@@ -152,15 +152,15 @@ test('immediate second composition closes first without merging or stale callbac
 });
 
 test('ordinary beforeinput after a candidate closes it, composition final beforeinput does not', async () => {
+  const { extractFunction } = require('./helpers/extract-fn');
   const h = harness();
   const events = {};
   Object.assign(h.context, {
-    editor: { vditor: { undo: {} } },
     document: { addEventListener: (name, fn) => { events[name] = fn; } },
     historyAction: () => {},
   });
   vm.createContext(h.context);
-  vm.runInContext(renderer.split('\n').find(line => line.startsWith('function installHistory(')) + '\ninstallHistory();', h.context);
+  vm.runInContext(extractFunction(renderer, 'installHistory') + '\ninstallHistory();', h.context);
   h.begin(); h.input('你'); h.end();
   events.beforeinput({ target: h.target, inputType: 'insertFromComposition', isComposing: false });
   assert(h.context.composition);
@@ -201,8 +201,10 @@ test('rich candidate guards control pointerdown mousedown and click once, not ed
   h.context.composition.ended = true;
   h.guard.guardControl(event);
   assert.equal(prevented, 3);
+  // CM6 uses contenteditable for both Live Preview and source mode, so active
+  // composition must still guard external controls in source mode too.
   h.context.composition.ended = false;
   h.context.sourceMode = true;
   h.guard.guardControl(event);
-  assert.equal(prevented, 3);
+  assert.equal(prevented, 4);
 });

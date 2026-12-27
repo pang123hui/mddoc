@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const ID = /^pack-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
-const INPUTS = ['package.json', 'package-lock.json', 'README.md', 'CHANGELOG.md', 'LICENSE', 'THIRD-PARTY-NOTICES.txt', 'scripts/build.js', 'scripts/build-lock.js', 'scripts/pack.js', 'scripts/pack-preservation.js', 'scripts/pack-stage-manifest.js', 'scripts/lute-performance-patch.js', 'scripts/vditor-loader-patch.js', 'scripts/vditor-code-boundary-patch.js', 'scripts/vditor-mermaid-policy-patch.js'];
+const INPUTS = ['package.json', 'package-lock.json', 'README.md', 'CHANGELOG.md', 'LICENSE', 'THIRD-PARTY-NOTICES.txt', 'scripts/build.js', 'scripts/build-lock.js', 'scripts/pack.js', 'scripts/pack-preservation.js', 'scripts/pack-stage-manifest.js'];
 const MAX_FILES = 20000, MAX_BYTES = 2 * 1024 ** 3;
 const slash = value => value.split(path.sep).join('/');
 const hash = bytes => crypto.createHash('sha256').update(bytes).digest('hex');

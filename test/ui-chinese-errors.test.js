@@ -43,24 +43,14 @@ test('missing callout export stylesheet reports a Chinese error', async () => {
   await assert.rejects(pipeline.cssForExport(), { message: '提示块导出样式无法读取，请检查应用文件是否完整。' });
 });
 
-for (const scenario of ['missing', 'order']) {
-  test('callout export stops with a Chinese error for ' + scenario + ' boundaries', () => {
-    const parent = {};
-    const start = { textContent: 'MDDOCCALLOUTtestOPEN0', parentElement: parent, nextSibling: null };
-    const end = { textContent: 'MDDOCCALLOUTtestCLOSE0', parentElement: parent };
-    const context = {
-      crypto: { randomUUID: () => 'test' },
-      MdDocCalloutSyntax: { scan: () => [{ start: 0, end: 1, body: 'body', marker: '' }] },
-      document: { createElement: () => ({
-        querySelectorAll: () => scenario === 'missing' ? [] : [start, end], append() {}
-      }) }
-    };
-    context.window = context;
-    vm.createContext(context);
-    vm.runInContext(read('callout-render.js'), context);
-    const result = context.MdDocCalloutRender.prepare('x');
-    assert.throws(() => result.transform('rendered'), { message: scenario === 'missing'
-      ? '无法保留提示块的完整内容，已停止导出。'
-      : '提示块内容顺序发生变化，已停止导出。' });
+test('missing math export stylesheet reports a Chinese error', async () => {
+  const { create } = require('../src/ui/export-pipeline');
+  const pipeline = create({
+    cdn: 'local-vendor',
+    fetch: async url => ({
+      ok: !url.includes('katex.min.css'),
+      text: async () => '',
+    }),
   });
-}
+  await assert.rejects(pipeline.cssForExport(true), { message: '数学公式导出样式无法读取，请检查应用文件是否完整。' });
+});

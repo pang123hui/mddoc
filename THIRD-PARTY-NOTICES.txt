@@ -5,41 +5,20 @@ MdDoc is an independent application. It is not affiliated with Typora and does n
 Runtime and renderer:
 - Electron (MIT), https://github.com/electron/electron
   The distribution contains LICENSE.electron.txt and LICENSES.chromium.html.
-- Vditor (MIT), https://github.com/Vanessa219/vditor
-  Includes Lute, Mermaid, KaTeX, highlight.js and other bundled offline rendering components, under their upstream licenses.
-  MdDoc build modification: the pinned bundled Lute cleanup traversal scans top-level siblings once instead of rescanning each suffix. Upstream source and notices are unchanged; see scripts/lute-performance-patch.js and PERFORMANCE.md for the checksum guard and equivalence tests.
-  MdDoc also applies a checksum-guarded Vditor script-loader adaptation that shares in-flight requests for the same ID and URL, preserving load/error readiness and distinct resources. See scripts/vditor-loader-patch.js. Upstream node_modules and license texts are not edited.
-  MdDoc additionally applies a checksum-guarded IR code-boundary caret repair and layout-independent IR code-copy extraction. The repair changes navigation selection only, not document text. See scripts/vditor-code-boundary-patch.js; the adapter composes the loader patch against the original pinned vendor bytes.
+- CodeMirror 6 (@codemirror/*, @lezer/*) (MIT), https://codemirror.net/
+  Powers the unified virtualized Live Preview, Markdown source, and raw text editor.
+- KaTeX (MIT), https://katex.org/
+  Offline LaTeX math typesetting (bundled with WOFF2 fonts, loaded on demand).
+- Mermaid (MIT), https://mermaid.js.org/
+  Offline diagram rendering (loaded on demand with strict security policy).
+- highlight.js (BSD-3-Clause), https://highlightjs.org/
+  Offline syntax highlighting for fenced code blocks and exports (loaded on demand).
 - DOMPurify (Apache-2.0 OR MPL-2.0), https://github.com/cure53/DOMPurify
 - docx (MIT), https://github.com/dolanmiu/docx
 - markdown-it (MIT), https://github.com/markdown-it/markdown-it
 - htmlparser2 (MIT), https://github.com/fb55/htmlparser2
 
-Dependency versions and transitive dependencies are recorded in package-lock.json in the source project. License texts shipped by npm packages are retained with their packages. The source build below includes copies of the major renderer license texts.
-
-
-===== vditor =====
-MIT License
-
-Copyright (c) 2019-present B3log 开源, b3log.org
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+Dependency versions and transitive dependencies are recorded in package-lock.json in the source project. License texts shipped by npm packages are retained with their packages and collected into the offline Help -> Open Source Licenses viewer during build.
 
 
 ===== dompurify =====

@@ -242,11 +242,9 @@ test('will-quit clears pending recoveryTimer and disposes monitor', async t => {
 });
 
 test('renderer close-flush notifies closeCancel when blocked or failed and skips flush when session is absent', async () => {
+  const { extractFunction } = require('./helpers/extract-fn');
   const source = fs.readFileSync(require.resolve('../src/ui/renderer.js'), 'utf8');
-  const start = source.indexOf('async function command(id){');
-  const end = source.indexOf('\n(async()=>{const boot=await bootPromise;', start);
-  assert.ok(start >= 0 && end > start);
-  const fnSource = source.slice(start, end);
+  const fnSource = extractFunction(source, 'command');
 
   for (const scenario of ['busy-operation', 'flush-throws', 'close-ready-busy', 'no-session']) {
     let cancelCalls = 0;
@@ -335,9 +333,9 @@ test('closeController.completeClose falls back to app.quit if win is destroyed d
 });
 
 test('captureOperationView returns null safely when session is not yet initialized', () => {
+  const { extractFunction } = require('./helpers/extract-fn');
   const source = fs.readFileSync(require.resolve('../src/ui/renderer.js'), 'utf8');
-  const line = source.split('\n').find(l => l.includes('function captureOperationView('));
-  assert.ok(line);
+  const fnSource = extractFunction(source, 'captureOperationView');
   const ctx = {
     session: null,
     sourceMode: false,
@@ -345,7 +343,7 @@ test('captureOperationView returns null safely when session is not yet initializ
     captureSelection() { throw new Error('should not capture selection without session'); },
   };
   vm.createContext(ctx);
-  vm.runInContext(line, ctx);
+  vm.runInContext(fnSource, ctx);
   assert.equal(ctx.captureOperationView(), null);
 });
 

@@ -7,33 +7,32 @@ const vm = require('node:vm');
 
 const root = path.resolve(__dirname, '..');
 
-test('vendor build prunes dead Vditor assets while retaining WOFF2 fonts and diagram engines', () => {
-  const dist = path.join(root, 'src', 'ui', 'vendor', 'vditor', 'dist');
-  assert(fs.existsSync(dist), 'Run npm run build before vendor pruning checks');
-  for (const removed of [
-    'ts', 'types', 'index.js', 'method.js',
-    'js/mathjax', 'js/icons/material.js', 'js/i18n/en_US.js',
-    'js/highlight.js/styles/monokai.min.css',
-  ]) {
-    assert.equal(fs.existsSync(path.join(dist, removed)), false, removed + ' should be pruned');
-  }
+test('vendor build prepares CM6 bundle, highlight.js, Mermaid, and WOFF2-only KaTeX fonts', () => {
+  const vendor = path.join(root, 'src', 'ui', 'vendor');
+  assert(fs.existsSync(vendor), 'Run npm run build before vendor checks');
+  assert.equal(fs.existsSync(path.join(vendor, 'vditor')), false, 'vditor directory must be removed');
   for (const kept of [
-    'index.min.js', 'method.min.js', 'js/lute/lute.min.js',
-    'js/i18n/zh_CN.js', 'js/icons/ant.js',
-    'js/highlight.js/styles/github.min.css', 'js/highlight.js/styles/github-dark.min.css',
-    'js/mermaid/mermaid.min.js', 'js/graphviz/viz.js', 'js/echarts/echarts.min.js',
+    'cm6-editor.bundle.js',
+    'purify.min.js',
+    'markdown-it.min.js',
+    'hljs/highlight.min.js',
+    'hljs/github.min.css',
+    'hljs/github-dark.min.css',
+    'katex/katex.min.js',
+    'katex/katex.min.css',
+    'mermaid/mermaid.min.js',
   ]) {
-    assert.equal(fs.existsSync(path.join(dist, kept)), true, kept + ' should be retained');
+    assert.equal(fs.existsSync(path.join(vendor, kept)), true, kept + ' should be present');
   }
-  const fontFiles = fs.readdirSync(path.join(dist, 'js', 'katex', 'fonts'));
+  const fontFiles = fs.readdirSync(path.join(vendor, 'katex', 'fonts'));
   assert.equal(fontFiles.length, 20);
   assert(fontFiles.every(name => name.endsWith('.woff2')));
-  const katexCss = fs.readFileSync(path.join(dist, 'js', 'katex', 'katex.min.css'), 'utf8');
+  const katexCss = fs.readFileSync(path.join(vendor, 'katex', 'katex.min.css'), 'utf8');
   const refs = [...katexCss.matchAll(/url\(([^)]+)\)/g)].map(m => m[1]);
   assert.equal(refs.length, 20);
   for (const ref of refs) {
     assert(ref.endsWith('.woff2'), 'Unexpected non-woff2 font ref: ' + ref);
-    assert(fs.existsSync(path.join(dist, 'js', 'katex', ref)), 'Missing font file: ' + ref);
+    assert(fs.existsSync(path.join(vendor, 'katex', ref)), 'Missing font file: ' + ref);
   }
 });
 
@@ -81,9 +80,9 @@ test('cssForExport deduplicates repeated urls, fetches concurrently, and avoids 
   let maxInFlight = 0;
   const pipeline = create({
     URL,
-    cdn: 'mddoc://app/vendor/vditor',
+    cdn: 'mddoc://app/vendor',
     fetch: async url => {
-      if (url.endsWith('dist/index.css')) {
+      if (url.endsWith('/katex/katex.min.css')) {
         return {
           ok: true,
           text: async () => '.a{src:url(fonts/a.woff2)} .b{src:url(fonts/a.woff2)} .c{src:url(fonts/b.woff2)}',
@@ -101,7 +100,7 @@ test('cssForExport deduplicates repeated urls, fetches concurrently, and avoids 
     },
   });
 
-  const css = await pipeline.cssForExport(false);
+  const css = await pipeline.cssForExport(true);
   assert.deepEqual(calls.sort(), ['a.woff2', 'b.woff2']);
   assert.equal(maxInFlight, 2);
   assert.equal(css.split('data:font/woff2;base64,OK$&_' + 'a.woff2').length - 1, 2);
@@ -142,14 +141,14 @@ test('prepareExport deduplicates image urls, caps concurrency at 6, and handles 
     URL,
     querySelector: s => { assert.equal(s, '#export-stage'); return stage; },
     document: { createElement: () => ({ textContent: '' }), createTextNode: text => ({ textContent: text }) },
-    cdn: 'mddoc://app/vendor/vditor',
+    cdn: 'mddoc://app/vendor',
     getCurrentText: () => '# doc',
     getDocumentState: () => ({ kind: 'markdown', imageBase: 'mddoc://doc/00000000-0000-0000-0000-000000000001/' }),
     isRaw: () => false,
-    Vditor: () => ({ preview: async () => {} }),
-    setTimeout: cb => { cb(); return 0; },
+    markdownit: () => () => ({ render: () => '<h1>doc</h1>' }),
+    MdDocCalloutMarkdown: () => ({ install: md => md }),
+    MdDocCM6: () => ({}),
     MdDocTables: () => ({ apply() {} }),
-    MdDocCalloutRender: () => ({ prepare: markdown => ({ markdown, transform: html => html }) }),
     DOMPurify: () => ({ sanitize: html => html }),
     cssForExport: async () => 'css',
     dataUrl: async href => {

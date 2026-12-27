@@ -72,19 +72,12 @@
     async function settle() {
       const pending = getComposition();
       if (!pending) return;
+      // CM6 uses contenteditable for both Live Preview and source/raw modes.
       // Chromium can silently commit contenteditable composition on blur without an
-      // end event. Leave its native candidate state untouched and ask for completion.
-      if (!pending.ended && !getSourceMode()) throw Error('请先完成或取消输入法候选，再重试。');
+      // end event, so never force-blur an unended composition.
+      if (!pending.ended) throw Error('请先完成或取消输入法候选，再重试。');
       pending.waiting = true;
-      const refocus = !pending.ended && doc?.activeElement === pending.target;
-      if (!pending.ended) {
-        pending.target.blur();
-        await new Promise(resolve => setTimeoutFn(resolve, 0));
-      }
-      if (pending.ended) await pending.done;
-      if (refocus && getSession() === pending.owner && doc?.activeElement === doc?.body) {
-        pending.target.focus({ preventScroll: true });
-      }
+      await pending.done;
       if (pending.error) throw pending.error;
       if (getComposition()) {
         pending.waiting = false;
@@ -94,7 +87,7 @@
 
     function guardControl(e) {
       const pending = getComposition();
-      if (!pending || pending.ended || getSourceMode()) return;
+      if (!pending || pending.ended) return;
       const control = e.target.closest('button,a,input,select,textarea,[role="button"],[role="tab"],.document-tab');
       if (!control || pending.target.contains(control)) return;
       e.preventDefault();

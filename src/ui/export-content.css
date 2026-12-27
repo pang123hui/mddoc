@@ -1,0 +1,29 @@
+/* Clean standalone typography for HTML / PDF / PNG exports (Vditor-free). */
+.vditor-reset {
+  color: #242926;
+  font: 15px/1.8 "Segoe UI", "Microsoft YaHei", sans-serif;
+  word-wrap: break-word;
+}
+.vditor-reset h1 { font-size: 2em; line-height: 1.35; margin: 0 0 0.8em; font-weight: 650; }
+.vditor-reset h2 { font-size: 1.45em; line-height: 1.4; margin: 1.6em 0 0.65em; padding-bottom: 0.35em; border-bottom: 1px solid #e4e5dd; font-weight: 650; }
+.vditor-reset h3 { font-size: 1.2em; line-height: 1.45; margin: 1.35em 0 0.5em; font-weight: 620; }
+.vditor-reset h4, .vditor-reset h5, .vditor-reset h6 { font-size: 1.05em; margin: 1.1em 0 0.45em; font-weight: 620; }
+.vditor-reset p { margin: 0.85em 0; }
+.vditor-reset blockquote { margin: 1.1em 0; padding: 10px 16px; border-left: 3px solid #8ca586; background: #edf1e8; color: #53664e; border-radius: 0 5px 5px 0; }
+.vditor-reset blockquote > :first-child { margin-top: 0; }
+.vditor-reset blockquote > :last-child { margin-bottom: 0; }
+.vditor-reset ul, .vditor-reset ol { padding-left: 1.8em; margin: 0.7em 0; }
+.vditor-reset li { margin: 0.25em 0; }
+.vditor-reset code { font-family: Consolas, "Cascadia Code", monospace; font-size: 0.9em; padding: 2px 5px; border-radius: 4px; background: #f2f4ef; color: #365746; }
+.vditor-reset pre { margin: 1em 0; padding: 12px 16px; border-radius: 6px; background: #f4f5f0; overflow-x: auto; }
+.vditor-reset pre > code { display: block; padding: 0; background: transparent; color: inherit; font-size: 13px; line-height: 1.6; }
+.vditor-reset table { border-collapse: collapse; margin: 1em 0; font-size: 13.5px; }
+.vditor-reset th, .vditor-reset td { border: 1px solid #dfe2d9; padding: 9px 13px; text-align: left; }
+.vditor-reset th { background: #e8eee6; font-weight: 600; }
+.vditor-reset hr { border: 0; border-top: 1px solid #e4e5dd; margin: 1.5em 0; }
+.vditor-reset a { color: #3e6452; text-decoration: underline; text-underline-offset: 2px; }
+.vditor-reset .mddoc-export-mermaid { text-align: center; margin: 1.2em 0; }
+.vditor-reset .mddoc-export-math-block { text-align: center; margin: 1.1em 0; }
+.vditor-reset .mddoc-export-toc { padding: 12px 16px; border: 1px solid #e4e5dd; border-radius: 7px; background: #f8f8f4; margin: 1em 0; }
+.vditor-reset .mddoc-export-toc ul { list-style: none; padding-left: 0; margin: 0; }
+.vditor-reset .mddoc-export-toc li { margin: 3px 0; }

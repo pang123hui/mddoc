@@ -83,7 +83,8 @@
   }
 
   function create({
-    sourceEl,
+    sourceEl = null,
+    getEditor = null,
     statusEl = null,
     isSource,
     getRevision = null,
@@ -118,7 +119,17 @@
       if (timer !== null) { clearTimeout(timer); timer = null; }
     }
 
+    function cmEditor() {
+      const ed = typeof getEditor === 'function' ? getEditor() : null;
+      return ed && typeof ed.getLineColumn === 'function' ? ed : null;
+    }
+
     function activeCaretOffset() {
+      const ed = cmEditor();
+      if (ed) {
+        const sel = ed.getSelection();
+        return sel.head ?? sel.end ?? 0;
+      }
       const start = sourceEl?.selectionStart || 0;
       const end = sourceEl?.selectionEnd || 0;
       return sourceEl?.selectionDirection === 'backward' ? start : end;
@@ -127,7 +138,8 @@
     function renderCursorNow() {
       clearTimer();
       if (destroyed) return;
-      const visible = !!isSource() && !!sourceEl;
+      const ed = cmEditor();
+      const visible = !!isSource() && !!(ed || sourceEl);
       if (!visible) {
         if (statusEl && lastVisible) { statusEl.hidden = true; statusEl.textContent = ''; lastVisible = false; }
         lastRevision = null; lastLength = -1; lastStart = -1; lastEnd = -1; lastDir = '';
@@ -135,6 +147,19 @@
         return;
       }
       if (!statusEl) return;
+      if (ed) {
+        const sel = ed.getSelection();
+        const rev = typeof getRevision === 'function' ? getRevision() : null;
+        if (lastVisible && rev !== null && rev === lastRevision && sel.start === lastStart && sel.end === lastEnd && sel.direction === lastDir) return;
+        lastRevision = rev; lastStart = sel.start; lastEnd = sel.end; lastDir = sel.direction || ''; lastVisible = true;
+        const pos = ed.getLineColumn(sel.head ?? sel.end ?? 0);
+        const selected = Math.abs((sel.end || 0) - (sel.start || 0));
+        statusEl.textContent = selected > 0
+          ? `行 ${pos.line}, 列 ${pos.column} · 已选 ${selected.toLocaleString()}`
+          : `行 ${pos.line}, 列 ${pos.column}`;
+        statusEl.hidden = false;
+        return;
+      }
       const text = sourceEl.value || '';
       const rev = typeof getRevision === 'function' ? getRevision() : null;
       const start = sourceEl.selectionStart || 0;
@@ -160,12 +185,13 @@
     function scheduleCursor() {
       clearTimer();
       if (destroyed) return;
-      if (!isSource() || !sourceEl) {
+      const ed = cmEditor();
+      if (!isSource() || !(ed || sourceEl)) {
         renderCursorNow();
         return;
       }
       if (!statusEl) return;
-      if ((sourceEl.value?.length || 0) > 200000) {
+      if (!ed && (sourceEl.value?.length || 0) > 200000) {
         timer = setTimeout(renderCursorNow, 80);
       } else {
         renderCursorNow();
@@ -173,10 +199,28 @@
     }
 
     function jumpTo(target) {
-      if (destroyed || !isSource() || !sourceEl || !target) return false;
+      const ed = cmEditor();
+      if (destroyed || !isSource() || !(ed || sourceEl) || !target) return false;
+      let start, end;
+      if (ed) {
+        const len = ed.getValue().length;
+        if (Number.isInteger(target.offset) && target.offset >= 0) {
+          const clamped = Math.max(0, Math.min(len, target.offset));
+          start = clamped;
+          end = Math.min(len, clamped + (Number.isInteger(target.length) && target.length > 0 ? target.length : 0));
+        } else if (Number.isInteger(target.line) && target.line >= 1) {
+          const pos = ed.getOffsetForLineColumn(target.line, target.column || 1);
+          start = pos.caret;
+          end = pos.caret;
+        } else {
+          return false;
+        }
+        revealSourceRange(start, end);
+        renderCursorNow();
+        return true;
+      }
       const text = sourceEl.value || '';
       const rev = typeof getRevision === 'function' ? getRevision() : null;
-      let start, end;
       if (Number.isInteger(target.offset) && target.offset >= 0) {
         const clamped = Math.max(0, Math.min(text.length, target.offset));
         start = clamped;
@@ -268,20 +312,27 @@
     }
 
     function openGotoLine() {
-      if (destroyed || !isSource() || !sourceEl) return false;
+      const ed = cmEditor();
+      if (destroyed || !isSource() || !(ed || sourceEl)) return false;
       ensureDialog();
       if (!dialog) return false;
-      const text = sourceEl.value || '';
-      const rev = typeof getRevision === 'function' ? getRevision() : null;
       let total, current;
-      if (text.length >= 16384) {
-        const starts = ensureLineStarts(text, rev);
-        total = starts.length;
-        current = lineColumnFromStarts(starts, text.length, activeCaretOffset());
+      if (ed) {
+        const pos = ed.getLineColumn(activeCaretOffset());
+        total = pos.totalLines;
+        current = pos;
       } else {
-        clearLineIndex();
-        total = countLines(text);
-        current = lineColumnAt(text, activeCaretOffset());
+        const text = sourceEl.value || '';
+        const rev = typeof getRevision === 'function' ? getRevision() : null;
+        if (text.length >= 16384) {
+          const starts = ensureLineStarts(text, rev);
+          total = starts.length;
+          current = lineColumnFromStarts(starts, text.length, activeCaretOffset());
+        } else {
+          clearLineIndex();
+          total = countLines(text);
+          current = lineColumnAt(text, activeCaretOffset());
+        }
       }
       hintEl.textContent = `当前第 ${current.line} 行，第 ${current.column} 列 · 共 ${total.toLocaleString()} 行`;
       errorEl.hidden = true;

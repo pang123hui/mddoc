@@ -20,6 +20,29 @@ $env:MDDOC_EXECUTABLE = (Resolve-Path dist/win-unpacked/MdDoc.exe).Path
 npm run test:resources
 ```
 
+## 0.4.0 CodeMirror 6 编辑器内核换代实测 A/B（2026-12-27，记录日期 UTC+08:00）
+
+在同一 Windows 本机、Electron 45.2.3、相同生成夹具（`tiny.md` 35 B、`100KiB.md` 103 KB、`dense100KiB.md` 103 KB 稠密行内标记、`1MiB.md` 1.07 MB 混合标题/表格/代码块/公式）下，对比 **打包态 `0.3.50` (`MdDoc.exe`, Vditor 4 + GopherJS Lute)** 与 **打包态 `0.4.0` (`MdDoc.exe`, CodeMirror 6 统一视口虚拟化内核)**，使用独立隐藏 Electron 进程与新 `MDDOC_TEST_DATA`（关闭后台节流，规避隐藏窗口 `rAF` 1 Hz 节流，每档 3 轮取中位数；**非清空 OS 缓存的冷盘启动**）：
+
+| 夹具与指标 | `0.3.50` 打包态 (Vditor + Lute) | `0.4.0` 打包态 (CodeMirror 6) | 变化 |
+| --- | ---: | ---: | ---: |
+| `tiny.md` 打开就绪 / 私有提交内存 | ~600 ms / ~285 MiB | **598.1 ms** / **286.6 MiB** | Electron 壳基线持平 |
+| `100KiB.md` 编辑 + `flush()` 总耗时 | 396.3 ms（Flush 329.7 ms） | **2.7 ms**（Flush **0.8 ms**） | **146.8×**（Flush **412×**） |
+| `100KiB.md` 编辑区 DOM 节点数 | 18,550 | **979** | **−94.7%** |
+| `100KiB.md` 私有提交内存 | 473.9 MiB | **304.2 MiB** | **−169.7 MiB** |
+| `dense100KiB.md` 编辑 + `flush()` 总耗时 | 481.8 ms | **4.4 ms**（Flush **1.0 ms**） | **109.5×** |
+| `dense100KiB.md` 编辑区 DOM 节点数 | 20,338 | **404** | **−98.0%** |
+| `dense100KiB.md` 私有提交内存 | 542.6 MiB | **307.8 MiB** | **−234.8 MiB** |
+| `1MiB.md` 打开并进入即时渲染 | 1,628.7 ms（源码）+ 6,788.0 ms（切富文本）= 8,416.7 ms | **668.0 ms**（直接即时渲染） | **12.6×**，消除 6.8 s 卡死且无需退回源码 |
+| `1MiB.md` 编辑 + `flush()` 总耗时 | 3,836.1 ms（Flush 3,803.2 ms） | **5.8 ms**（Flush **2.9 ms**） | **661×**（Flush **1,311×**） |
+| `1MiB.md` 编辑区 DOM 节点数 | 188,184 | **979** | **−99.48%（192×）** |
+| `1MiB.md` 私有提交内存 | 868.1 MiB | **321.1 MiB** | **−547.0 MiB**（1 MiB 正文仅增占 ~34.5 MiB） |
+| `src/ui/vendor` 离线资产体积 | ~20.05 MiB（75 文件） | **~4.87 MiB**（31 文件） | **−75.7%** |
+| `resources/app.asar` / 便携 ZIP 体积 | 18.56 MiB / ~146 MiB | **8.02 MiB** / **137.88 MiB** | ASAR **−56.8%** |
+
+- 架构边界与未解决限制：
+  - `tiny.md` 空载启动（~598 ms）与私有提交内存（~286.6 MiB）基本持平，表明编辑器内核已不再是瓶颈；剩余 ~130 MiB 包体与 ~285 MiB 固定内存来自 Electron 45 自身 Chromium + Node 多进程外壳，需通过桌面壳迁移（如 Rust / Tauri 2 复用系统 WebView2）才能进一步突破。
+
 ## 0.3.50 源码大文件换行偏移索引与原生 `indexOf` 行列定位（2026-12-27，记录日期 UTC+08:00）
 
 在同一 Windows 本机隐藏 Electron 渲染进程（生成 5 MiB / 90,000 行 ASCII 源码文本，50 次文件末尾附近光标定位，隔离测算，不代表整应用启动或内存指标）：

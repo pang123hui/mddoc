@@ -14,7 +14,6 @@ function makeFixturePng(){
  return Buffer.concat([Buffer.from([137,80,78,71,13,10,26,10]),chunk('IHDR',header),chunk('IDAT',require('node:zlib').deflateSync(raw)),chunk('IEND',Buffer.alloc(0))]);
 }
 const png=makeFixturePng();
-// Verify every fixture chunk before using it to test the product's image decoding.
 function crc32(bytes){let crc=0xffffffff;for(const b of bytes){crc^=b;for(let bit=0;bit<8;bit++)crc=(crc>>>1)^((crc&1)?0xedb88320:0);}return (crc^0xffffffff)>>>0;}
 for(let p=8;p<png.length;){const n=png.readUInt32BE(p);assert.equal(crc32(png.subarray(p+4,p+8+n)),png.readUInt32BE(p+8+n),'Synthetic PNG CRC');p+=12+n;}
 const image=path.join(source,'assets','中文 #.png');fs.writeFileSync(image,png);
@@ -26,11 +25,7 @@ const original=fs.readFileSync(file),executable=process.env.MDDOC_EXECUTABLE&&pa
 const report={checks:[],systemClipboardTouched:false,limitations:['Native dialogs are intercepted; screenshots use capturePage with stayHidden. Rollback uses an isolated recoverable quarantine, not the actual system recycle bin.']};let app,page;
 const pass=name=>{report.checks.push(name);console.log('PASS',name);};
 const state=()=>page.evaluate(()=>({id:documentState.id,path:documentState.path,dirty:documentState.dirty,text:current(),history:session.history.stats,mode:sourceMode}));
-const calloutDiagnostic=()=>page.evaluate(async()=>{
- const records=[],original=DOMPurify.sanitize,box=document.createElement('div');
- DOMPurify.sanitize=function(html,options){const clean=original.call(this,html,options);if(String(html).includes('<img'))records.push({before:String(html),after:String(clean)});return clean;};
- try{await renderCalloutPreview(box,MdDocCalloutSyntax.scan(session.history.text)[0]);return {imageBase:documentState.imageBase,records,html:box.innerHTML};}finally{DOMPurify.sanitize=original;}
-});
+const viewState=()=>page.evaluate(()=>{const s=editor.getSelection();return [s.anchor,s.head,s.direction,Math.round(s.scroll),editor.hasFocus()];});
 async function choose(folder,cancel=false){await app.evaluate(({dialog},{folder,cancel})=>{dialog.showOpenDialog=async()=>({canceled:cancel,filePaths:cancel?[]:[folder]});},{folder,cancel});}
 async function capture(name){await app.evaluate(async({BrowserWindow})=>{const w=BrowserWindow.getAllWindows()[0];if(w.isVisible())throw Error('Unexpected visible test window');await w.webContents.capturePage(undefined,{stayHidden:true,stayAwake:true});});await page.waitForTimeout(220);const png=await app.evaluate(async({BrowserWindow})=>(await BrowserWindow.getAllWindows()[0].webContents.capturePage(undefined,{stayHidden:true,stayAwake:true})).toPNG().toString('base64'));fs.writeFileSync(path.join(out,name+'.png'),Buffer.from(png,'base64'));}
 async function checkOriginal(){assert.deepEqual(fs.readFileSync(file),original);assert.deepEqual(fs.readFileSync(image),png);assert.equal(fs.readFileSync(path.join(source,'assets/private.png'),'utf8'),'unreferenced private fixture');}
@@ -40,15 +35,13 @@ async function checkOriginal(){assert.deepEqual(fs.readFileSync(file),original);
  if(executable){assert.equal(report.runtime.packaged,true);assert.match(report.runtime.appPath,/app\.asar$/i);assert.equal(report.runtime.version,require('../package.json').version);report.runtime.asarSha256=crypto.createHash('sha256').update(fs.readFileSync(report.runtime.appPath)).digest('hex');}
  else assert.equal(report.runtime.packaged,false);
  page=await app.firstWindow();await page.waitForFunction(()=>window.appReady);page.setDefaultTimeout(30000);
- await page.waitForFunction(()=>[...mdEditor.vditor.ir.element.querySelectorAll('img')].some(img=>img.complete&&img.naturalWidth===160));
- report.originalCallout=await calloutDiagnostic();console.log('ORIGINAL CALLOUT',JSON.stringify(report.originalCallout));
+ await page.waitForFunction(()=>[...document.querySelectorAll('#editor img')].filter(img=>img.complete&&img.naturalWidth===160).length>=2);
  await app.evaluate(({BrowserWindow,shell},quarantine)=>{for(const w of BrowserWindow.getAllWindows()){if(w.isVisible())throw Error('Unexpected visible test window');w.webContents.setBackgroundThrottling(false);}shell.trashItem=async folder=>{const fs=process.getBuiltinModule('fs'),path=process.getBuiltinModule('path');fs.renameSync(folder,path.join(quarantine,path.basename(folder)+'-'+Date.now()));};},quarantine);
  await page.evaluate(()=>toggleSource(true));
  const latest=initial+'\nLatest unsaved final input.\n';
- await page.locator('#source').fill(latest);
- await page.evaluate(()=>{const e=document.querySelector('#source');e.focus();e.setSelectionRange(3,15,'backward');});
- const firstView=await page.evaluate(()=>{const e=document.querySelector('#source');return [e.selectionStart,e.selectionEnd,e.selectionDirection,e.scrollTop,document.activeElement===e];});
- assert.equal(firstView[0],3);assert.equal(firstView[1],15);assert.equal(firstView[2],'backward');assert.equal(firstView[4],true);
+ await page.evaluate(next=>{const v=editor.view;v.focus();v.dispatch({changes:{from:0,to:v.state.doc.length,insert:next},selection:{anchor:15,head:3},userEvent:'input'});},latest);
+ const firstView=await viewState();
+ assert.equal(firstView[0],15);assert.equal(firstView[1],3);assert.equal(firstView[2],'backward');assert.equal(firstView[4],true);
  // Do not explicitly flush: the copy command must commit the last input itself.
  await choose(destination);await page.evaluate(()=>command('copy-document'));
  const copied=path.join(destination,'文档-副本');
@@ -56,11 +49,11 @@ async function checkOriginal(){assert.deepEqual(fs.readFileSync(file),original);
  assert.deepEqual(fs.readdirSync(path.join(copied,'assets')),['中文 #.png']);
  assert.deepEqual(fs.readFileSync(path.join(copied,'assets','中文 #.png')),png);
  assert.match(await page.locator('#toast').textContent(),/1 张本地图片/);
- assert.deepEqual(await page.evaluate(()=>{const e=document.querySelector('#source');return [e.selectionStart,e.selectionEnd,e.selectionDirection,e.scrollTop,document.activeElement===e];}),firstView);
+ assert.deepEqual(await viewState(),firstView);
  assert.equal((await state()).dirty,true);await checkOriginal();pass('Latest unflushed source text copied with BOM/CRLF; only one referenced image; original files unchanged');
- const before=await state(),view=await page.evaluate(()=>{const e=document.querySelector('#source');return [e.selectionStart,e.selectionEnd,e.selectionDirection,e.scrollTop];});
+ const before=await state(),view=await viewState();
  await choose(destination,true);await page.evaluate(()=>command('copy-document'));assert.deepEqual(await state(),before);
- assert.deepEqual(await page.evaluate(()=>{const e=document.querySelector('#source');return [e.selectionStart,e.selectionEnd,e.selectionDirection,e.scrollTop];}),view);pass('Cancel preserves source mode, selection, scroll, path, dirty and undo/redo state');
+ assert.deepEqual(await viewState(),view);pass('Cancel preserves source mode, selection, scroll, path, dirty and undo/redo state');
  await choose(destination);await page.evaluate(()=>command('copy-document'));assert.match(await page.locator('#toast').textContent(),/已存在/);assert.deepEqual(await state(),before);await checkOriginal();pass('Existing destination rejected without overwrite or history changes');
  assert.match(await page.evaluate(async()=>{try{await desktop.copyDocument('stale-id');return 'unexpected';}catch(e){return e.message;}}),/已切换/);pass('Stale active document ID rejected');
  // Hold the native-dialog boundary to exercise real main-process exclusivity.
@@ -91,17 +84,17 @@ async function checkOriginal(){assert.deepEqual(fs.readFileSync(file),original);
  assert.equal(loaded.text,latest.replace(/\n/g,'\r\n'));assert(loaded.ok);assert.equal(loaded.bytes,png.length);pass('Copied Markdown reopens at new root and its local image is readable through document protocol');
  // Rich mode clean state has no serialization/save side effects.
  await page.evaluate(()=>toggleSource(false));await page.waitForTimeout(300);
- report.copiedCallout=await calloutDiagnostic();console.log('COPIED CALLOUT',JSON.stringify(report.copiedCallout));
- await page.waitForFunction(()=>{const images=[...mdEditor.vditor.ir.element.querySelectorAll('img')].filter(img=>img.getAttribute('src')?.includes('%23.png'));return images.length>=2&&images.every(img=>img.complete&&img.naturalWidth>0);});
+ await page.waitForFunction(()=>{const images=[...document.querySelectorAll('#editor img')].filter(img=>img.getAttribute('src')?.includes('%23.png'));return images.length>=2&&images.every(img=>img.complete&&img.naturalWidth>0);});
  pass('Reopened inline and callout images actually decode and render from the new document root');
  const richBefore=await state();
  await choose(destination,true);await page.evaluate(()=>command('copy-document'));assert.deepEqual(await state(),richBefore);await checkOriginal();pass('Rich-mode cancellation preserves exact text, dirty state and undo history');
  const richDest=path.join(out,'rich-destination');fs.mkdirSync(richDest);
- await page.evaluate(()=>{mdEditor.insertValue('\nRich unsaved edit.\n');});await page.evaluate(()=>flush());
+ await page.evaluate(()=>{const v=editor.view;v.dispatch({changes:{from:v.state.doc.length,insert:'\nRich unsaved edit.\n'},userEvent:'input'});});await page.evaluate(()=>flush());
  const richEdited=await state();
- await page.evaluate(()=>{const root=mdEditor.vditor.ir.element,node=root.querySelector('h1').lastChild;root.focus({preventScroll:true});getSelection().setBaseAndExtent(node,node.textContent.length,node,0);window.__richView={anchor:node,focus:node,ao:node.textContent.length,fo:0,scroll:root.scrollTop};});
+ await page.evaluate(()=>{editor.focus();editor.setSelection(12,2);});
+ const richView=await viewState();
  await choose(richDest);await page.evaluate(()=>command('copy-document'));assert.deepEqual(await state(),richEdited);
- assert(await page.evaluate(()=>{const s=getSelection(),v=window.__richView;return s.anchorNode===v.anchor&&s.focusNode===v.focus&&s.anchorOffset===v.ao&&s.focusOffset===v.fo&&mdEditor.vditor.ir.element.scrollTop===v.scroll;}));
+ assert.deepEqual(await viewState(),richView);
  assert.equal(fs.readFileSync(path.join(richDest,'文档-副本','文档.md'),'utf8'),'\ufeff'+richEdited.text.replace(/\r?\n/g,'\r\n'));
  await page.evaluate(()=>command('undo'));assert.doesNotMatch((await state()).text,/Rich unsaved edit/);
  await page.evaluate(()=>command('redo'));assert.equal((await state()).text,richEdited.text);await checkOriginal();pass('Rich copy preserves backward selection/scroll and unsaved text; undo and redo still work');
@@ -111,10 +104,10 @@ async function checkOriginal(){assert.deepEqual(fs.readFileSync(file),original);
  await capture('copy-command-palette');await palette.getByRole('combobox').press('Enter');
  await page.waitForFunction(()=>!operation);assert.equal(fs.readFileSync(path.join(paletteDest,'文档-副本','文档.md'),'utf8'),'\ufeff'+richEdited.text.replace(/\r?\n/g,'\r\n'));
  await page.waitForFunction(expected=>document.querySelector('#toast').textContent.includes(expected),paletteDest);
- await page.waitForFunction(()=>{const images=[...mdEditor.vditor.ir.element.querySelectorAll('img')];return images.length===2&&images.every(i=>i.complete&&i.naturalWidth===160);});
+ await page.waitForFunction(()=>{const images=[...document.querySelectorAll('#editor img:not(.cm-widgetBuffer)')];return images.length===2&&images.every(i=>i.complete&&i.naturalWidth===160);});
  assert.match(await page.locator('#toast').textContent(),/已复制文档和 1 张本地图片/);await capture('copy-result-images');await checkOriginal();
  pass('Command-palette selection invokes the copy action; hidden screenshots record palette, result and rendered images');
  report.passed=true;
-}catch(error){report.passed=false;report.error=error.stack;if(page){report.images=await page.evaluate(()=>[...document.images].map(i=>({src:i.getAttribute('src'),complete:i.complete,width:i.naturalWidth,html:i.outerHTML}))).catch(()=>[]);report.callout=await page.evaluate(()=>({refs:calloutReferenceDefinitions(),text:session.history.text,html:document.querySelector('.mddoc-callout')?.outerHTML})).catch(()=>null);console.error('IMAGES',report.images);console.error('CALLOUT',report.callout);}console.error(error);process.exitCode=1;}
+}catch(error){report.passed=false;report.error=error.stack;console.error(error);process.exitCode=1;}
 finally{fs.writeFileSync(path.join(out,'report.json'),JSON.stringify(report,null,2));console.log('REPORT',path.join(out,'report.json'));if(app)await app.evaluate(({app})=>app.exit(0)).catch(()=>{});}
 })();

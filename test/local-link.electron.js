@@ -30,7 +30,7 @@ const pass=name=>{results.push(name);console.log('PASS',name);};
  const state=()=>app.evaluate(()=>globalThis.linkTest);
  const answer=val=>app.evaluate((_,n)=>{globalThis.linkTest.answer=n;},val);
  const boot=()=>page.evaluate(()=>desktop.bootstrap());
- const locate=name=>page.locator('#editor span[data-type="a"]').filter({has:page.getByText(name,{exact:true})}).first();
+ const locate=name=>page.locator('#editor [data-mddoc-href]').filter({hasText:name}).first();
  const click=(name,ctrl=true)=>page.getByText(name,{exact:true}).click({modifiers:ctrl?['Control']:[],timeout:5000});
  const active=async file=>{await page.waitForFunction(p=>document.querySelector('#filepath')?.title===p,file);assert.equal((await boot()).document.path,file);};
  await page.waitForFunction(()=>window.appReady);
@@ -50,7 +50,9 @@ const pass=name=>{results.push(name);console.log('PASS',name);};
  }
  const hint=page.locator('#link-open-hint');
  assert.equal(await hint.count(),0);
- const initialEditor=()=>page.evaluate(()=>({html:mdEditor.vditor.ir.element.innerHTML,markdown:mdEditor.getValue()}));
+ // Place caret away from the first link so Live Preview hides syntax cleanly.
+ await page.evaluate(()=>{mdEditor.setSelection(mdEditor.getValue().length,mdEditor.getValue().length);});
+ const initialEditor=()=>page.evaluate(()=>({markdown:mdEditor.getValue()}));
  const contentBefore=await initialEditor();
  for(const label of ['项目资料','完整报告','飞书清单']){
   await page.getByText(label,{exact:true}).hover();
@@ -70,15 +72,16 @@ const pass=name=>{results.push(name);console.log('PASS',name);};
  pass('Hover hints reveal Ctrl+click on Markdown, HTML and web links without mutating editor DOM or serialization');
  assert.equal(await app.evaluate(()=>Object.keys(process.getBuiltinModule('module')._cache).some(file=>/[\\/]src[\\/]local-link\.js$/.test(file))),false);
  const local=locate('项目资料');assert.equal(await local.count(),1);
- await page.evaluate(()=>{const node=[...document.querySelectorAll('#editor span[data-type="a"]')].find(n=>n.textContent.includes('项目资料'));node.dispatchEvent(new MouseEvent('click',{ctrlKey:true,bubbles:true}));});
+ await page.evaluate(()=>{const node=[...document.querySelectorAll('#editor [data-mddoc-href]')].find(n=>n.textContent.includes('项目资料'));node.dispatchEvent(new MouseEvent('click',{ctrlKey:true,bubbles:true}));});
  await click('项目资料',false);
  assert.equal((await boot()).document.id,initial.id);
  await page.evaluate(()=>desktop.openRenderedLink('forged',documentState.id,documentState.generation).then(()=>{throw Error('accepted forged link');},e=>{if(!e.message.includes('已失效'))throw e;}));
  pass('No startup resolver load; ordinary editing and synthetic Ctrl-click cannot open local targets');
  await page.evaluate(()=>toggleSource(true));
  const dirty=intro+'\n在原标签中的未保存修改\n';
- await page.locator('#source').fill(dirty);
+ await page.evaluate(next=>{mdEditor.setValue(next);onInput(next);},dirty);
  await page.evaluate(()=>toggleSource(false));
+ await page.evaluate(()=>{mdEditor.setSelection(mdEditor.getValue().length,mdEditor.getValue().length);});
  await page.locator('#filename').hover();
  await page.getByText('项目资料',{exact:true}).hover();
  await hint.waitFor({state:'visible'});

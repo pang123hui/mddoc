@@ -9,7 +9,7 @@
   const ZOOM_MIN = 0.25;
   const ZOOM_MAX = 3;
   const ZOOM_STEP = 0.25;
-  const PREVIEW_SVG_SELECTOR = '.vditor-ir__preview .language-mermaid svg';
+  const PREVIEW_SVG_SELECTOR = '.cm-md-mermaid-widget .language-mermaid svg, .vditor-ir__preview .language-mermaid svg';
   const PROCESSED_PREVIEW_SELECTOR = '[data-type="code-block"]:not([data-mddoc-callout]) > .vditor-ir__preview .language-mermaid[data-processed="true"]';
   const ANY_PREVIEW_SELECTOR = '[data-type="code-block"]:not([data-mddoc-callout]) > .vditor-ir__preview .language-mermaid';
 
@@ -387,7 +387,7 @@
     const onPointerOver = event => {
       if (disposed || event.pointerType === 'touch' || isBusy?.()) return;
       if (typeof canShowOverlay === 'function' && !canShowOverlay()) return;
-      const box = event.target?.closest?.('.vditor-ir__preview .language-mermaid');
+      const box = event.target?.closest?.('.cm-md-mermaid-widget .language-mermaid, .vditor-ir__preview .language-mermaid');
       if (!box || box.closest?.('.vditor-ir__marker--pre')) return;
       const svg = box.querySelector?.('svg');
       if (!svg || svg.getAttribute?.('aria-roledescription') === 'error') return;

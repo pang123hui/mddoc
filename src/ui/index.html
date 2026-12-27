@@ -5,41 +5,30 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' mddoc: data: blob:; font-src 'self' data:; connect-src 'self' mddoc:; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>MdDoc</title>
-  <link rel="stylesheet" href="vendor/vditor/dist/index.css">
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="cm6-editor.css">
   <link rel="stylesheet" href="table.css">
   <link rel="stylesheet" href="callout.css">
-  <link rel="stylesheet" href="line-status.css">
   <link rel="stylesheet" href="document-search.css">
   <link rel="stylesheet" href="command-palette.css">
   <link rel="stylesheet" href="help.css">
-  <script defer src="vendor/vditor/dist/js/i18n/zh_CN.js" id="vditorI18nScriptzh_CN"></script>
-  <script defer src="vendor/vditor/dist/js/lute/lute.min.js" id="vditorLuteScript"></script>
-  <script defer src="vendor/vditor/dist/index.min.js"></script>
   <script defer src="vendor/purify.min.js"></script>
-  <script defer src="vendor/vditor/dist/js/icons/ant.js" id="vditorIconScript"></script>
-  <script defer src="line-diff.js"></script>
-  <script defer src="saved-units-cache.js"></script>
-  <script defer src="line-status.js"></script>
   <script defer src="vendor/markdown-it.min.js"></script>
+  <script defer src="line-diff.js"></script>
+  <script defer src="callout-syntax.js"></script>
+  <script defer src="callout-markdown.js"></script>
+  <script defer src="table-layout.js"></script>
+  <script defer src="mermaid-view.js"></script>
   <script defer src="editor-tools.js"></script>
+  <script defer src="vendor/cm6-editor.bundle.js"></script>
   <script defer src="outline-controller.js"></script>
   <script defer src="source-navigation.js"></script>
-  <script defer src="document-search-paint.js"></script>
   <script defer src="document-search.js"></script>
   <script defer src="command-palette.js"></script>
   <script defer src="help.js"></script>
-  <script defer src="table-layout.js"></script>
-  <script defer src="mermaid-view.js"></script>
   <script defer src="document-history.js"></script>
-  <script defer src="serialization-cache.js"></script>
-  <script defer src="viewport-layout.js"></script>
   <script defer src="toolbar-layout.js"></script>
-  <script defer src="callout-syntax.js"></script>
-  <script defer src="callout-render.js"></script>
-  <script defer src="callout-editor.js"></script>
   <script defer src="document-statistics.js"></script>
-  <script defer src="code-copy.js"></script>
   <script defer src="raw-assist.js"></script>
   <script defer src="export-pipeline.js"></script>
   <script defer src="chrome-layout.js"></script>
@@ -160,7 +149,6 @@
         </div>
         <div id="document-readonly" role="note" hidden></div>
         <div id="editor"></div>
-        <textarea id="source" aria-label="Markdown 源码" spellcheck="false" hidden></textarea>
       </div>
       <footer>
         <div>

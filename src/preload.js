@@ -27,9 +27,8 @@ window.addEventListener('click',event=>{
  if(!event.isTrusted||!event.ctrlKey||event.altKey||event.shiftKey||event.metaKey||event.button!==0||!renderedLinkListener)return;
  const target=event.target;
  if(!target.closest?.('#editor-area'))return;
- const ir=target.closest('span[data-type="a"]');
- const marker=ir&&Array.from(ir.children).find(node=>node.classList.contains('vditor-ir__marker--link'));
- const href=marker?.textContent??target.closest('a')?.getAttribute('href');
+ const linkNode=target.closest('[data-mddoc-href],a[href]');
+ const href=linkNode?.getAttribute('data-mddoc-href')??linkNode?.getAttribute('href');
  if(!href||href.startsWith('#')||href.length>4096)return;
  event.preventDefault();event.stopImmediatePropagation();
  const token=String(++linkSequence);

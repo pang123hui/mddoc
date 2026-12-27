@@ -47,7 +47,7 @@ test('abandoned tokens are bounded and subscription can be removed',async()=>{
 });
 function rendererHarness(flush){
  const events=[],errors=[];let callback,work;const context={operation:false,loading:false,session:{},toast:message=>errors.push(message),flush,rememberSession:()=>events.push('remember'),desktop:{onDocumentDrop:fn=>callback=fn,openDropped:async token=>{events.push('open:'+token);return {document:{id:'next'},errors:[]};}},loadDocument:async doc=>events.push('load:'+doc.id),run:fn=>{work=fn();return work;}};
- const start=renderer.indexOf(' desktop.onDocumentDrop('),end=renderer.indexOf('\n document.querySelectorAll',start);assert(start>=0&&end>start);vm.runInNewContext(renderer.slice(start,end),context);return {context,events,errors,drop:token=>callback(token),get work(){return work;}};
+ const start=renderer.indexOf('desktop.onDocumentDrop('),end=renderer.indexOf('document.querySelectorAll',start);assert(start>=0&&end>start);vm.runInNewContext(renderer.slice(start,end),context);return {context,events,errors,drop:token=>callback(token),get work(){return work;}};
 }
 test('renderer awaits pending edits and saves session before opening dropped documents',async()=>{
  let release;const h=rendererHarness(()=>new Promise(resolve=>release=resolve));h.drop('token');assert.deepEqual(h.events,[]);release();await h.work;assert.deepEqual(h.events,['remember','open:token','load:next']);

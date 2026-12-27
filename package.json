@@ -1,6 +1,6 @@
 {
   "name": "mddoc",
-  "version": "0.3.50",
+  "version": "0.4.0",
   "description": "Offline portable Markdown studio for Windows",
   "main": "src/main.js",
   "author": "pang hui",
@@ -32,11 +32,7 @@
     "test:help-layout": "node scripts/help-layout-check.js",
     "test:tabs-undo": "node scripts/tabs-undo-check.js",
     "test:search-history": "node scripts/search-history-check.js",
-    "test:viewport-layout": "node scripts/viewport-layout-check.js",
-    "test:viewport-restoration": "node scripts/viewport-layout-check.js --view-restoration-only",
     "test:rich-performance": "node scripts/rich-performance-check.js",
-    "test:code-boundary": "node scripts/code-boundary-regression-check.js",
-    "test:code-boundary-dense": "node scripts/code-boundary-regression-check.js --dense",
     "test:diagram-status": "node scripts/diagram-status-check.js",
     "test:diagram-insertion": "node scripts/diagram-insertion-check.js",
     "test:compact-tables": "node scripts/compact-table-check.js",
@@ -48,7 +44,6 @@
     "test:document-bar": "node scripts/document-bar-check.js",
     "test:lazy-mermaid": "node scripts/lazy-mermaid-check.js",
     "test:callout": "node scripts/callout-check.js",
-    "test:callout-editor": "node test/callout-editor.electron.js",
     "test:code-copy": "node scripts/code-copy-check.js",
     "test:code-copy-dense": "node scripts/code-copy-check.js --dense",
     "test:copy-document": "node scripts/copy-document-check.js",
@@ -56,7 +51,6 @@
     "test:composition": "node test/renderer-composition.electron.js",
     "test:long-paragraph-exports": "node scripts/long-paragraph-export-check.js",
     "test:performance-baseline": "node scripts/performance-baseline.js",
-    "test:scheme-url-export": "node scripts/scheme-url-export-check.js",
     "test:open-shortcut": "node scripts/open-shortcut-check.js",
     "test:txt": "node test/txt-raw.electron.js",
     "test:txt-recovery": "node test/txt-recovery.electron.js",
@@ -66,7 +60,6 @@
     "test:code-raw": "node test/code-raw.electron.js",
     "test:local-link": "node test/local-link.electron.js",
     "test:second-instance": "node test/second-instance.electron.js",
-    "test:saved-baseline": "node test/saved-units-reuse.electron.js",
     "test:source-return-search": "node test/source-return-search.electron.js"
   },
   "build": {
@@ -78,7 +71,19 @@
     "files": [
       "src/**/*",
       "package.json",
-      "!node_modules/vditor/**",
+      "!src/ui/cm6/**",
+      "!node_modules/@codemirror/**",
+      "!node_modules/@lezer/**",
+      "!node_modules/@marijn/**",
+      "!node_modules/crelt/**",
+      "!node_modules/style-mod/**",
+      "!node_modules/w3c-keyname/**",
+      "!node_modules/katex/**",
+      "!node_modules/mermaid/**",
+      "!node_modules/@mermaid-js/**",
+      "!node_modules/@types/**",
+      "!node_modules/undici-types/**",
+      "!node_modules/highlight.js/**",
       "!node_modules/dompurify/**",
       "!node_modules/**/*.map",
       "!node_modules/**/*.d.ts",
@@ -92,8 +97,6 @@
       "!node_modules/xml-js/dist/**",
       "!node_modules/markdown-it/dist/markdown-it.js",
       "!node_modules/markdown-it/dist/markdown-it.min.js",
-      "!src/ui/vendor/vditor/dist/index.js",
-      "!src/ui/vendor/vditor/dist/method.js",
       "!src/ui/vendor/help-data.json"
     ],
     "electronLanguages": [
@@ -129,15 +132,26 @@
     ]
   },
   "dependencies": {
+    "@codemirror/commands": "6.11.2",
+    "@codemirror/lang-markdown": "6.5.3",
+    "@codemirror/language": "6.13.1",
+    "@codemirror/state": "6.7.6",
+    "@codemirror/view": "6.44.5",
+    "@lezer/common": "1.5.7",
+    "@lezer/highlight": "1.2.5",
+    "@lezer/markdown": "1.8.3",
     "docx": "9.5.1",
     "dompurify": "3.4.17",
+    "highlight.js": "11.13.0",
     "htmlparser2": "12.0.0",
+    "katex": "0.19.4",
     "markdown-it": "14.3.3",
-    "vditor": "4.0.1"
+    "mermaid": "13.0.0"
   },
   "devDependencies": {
     "@playwright/test": "1.57.0",
     "electron": "45.2.3",
-    "electron-builder": "26.18.0"
+    "electron-builder": "26.18.0",
+    "esbuild": "0.28.2"
   }
 }
