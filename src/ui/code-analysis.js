@@ -18,9 +18,9 @@ function tokens(text,kind){
 }
 function offsetToLineColumn(text,at){
  const clamped=Math.max(0,Math.min(text.length,at));
- let line=1,column=1;
- for(let i=0;i<clamped;i++){if(text.charCodeAt(i)===10){line++;column=1;}else column++;}
- return {line,column,offset:clamped};
+ let line=1,lineStart=0,pos=text.indexOf('\n',0);
+ while(pos!==-1&&pos<clamped){line++;lineStart=pos+1;pos=text.indexOf('\n',lineStart);}
+ return {line,column:clamped-lineStart+1,offset:clamped};
 }
 function locateJsonError(text){
  const n=text.length;let i=0;

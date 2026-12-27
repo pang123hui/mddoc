@@ -6,15 +6,50 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   'use strict';
 
+  function buildLineStarts(text) {
+    const str = typeof text === 'string' ? text : '';
+    const starts = [0];
+    let pos = str.indexOf('\n', 0);
+    while (pos !== -1) {
+      starts.push(pos + 1);
+      pos = str.indexOf('\n', pos + 1);
+    }
+    return Uint32Array.from(starts);
+  }
+
+  function lineColumnFromStarts(starts, length, offset) {
+    const clamped = Math.max(0, Math.min(length, Number.isInteger(offset) ? offset : 0));
+    let lo = 0, hi = starts.length - 1;
+    while (lo < hi) {
+      const mid = (lo + hi + 1) >> 1;
+      if (starts[mid] <= clamped) lo = mid;
+      else hi = mid - 1;
+    }
+    return { line: lo + 1, column: clamped - starts[lo] + 1 };
+  }
+
+  function offsetFromStarts(text, starts, targetLine, targetColumn = 1) {
+    const str = typeof text === 'string' ? text : '';
+    const totalLines = starts.length;
+    const lineWanted = Math.max(1, Math.trunc(Number(targetLine) || 1));
+    const colWanted = Math.max(1, Math.trunc(Number(targetColumn) || 1));
+    const idx = Math.min(totalLines - 1, lineWanted - 1);
+    const foundStart = starts[idx];
+    const nextStart = idx + 1 < totalLines ? starts[idx + 1] - 1 : str.length;
+    const foundEnd = nextStart > foundStart && str.charCodeAt(nextStart - 1) === 13 ? nextStart - 1 : nextStart;
+    const caret = Math.min(foundEnd, foundStart + colWanted - 1);
+    return { start: foundStart, end: foundEnd, caret, line: idx + 1, column: caret - foundStart + 1, totalLines };
+  }
+
   function lineColumnAt(text, offset) {
     const str = typeof text === 'string' ? text : '';
     const clamped = Math.max(0, Math.min(str.length, Number.isInteger(offset) ? offset : 0));
     let line = 1, lineStart = 0;
-    for (let i = 0; i < clamped; i++) {
-      if (str.charCodeAt(i) === 10) {
-        line++;
-        lineStart = i + 1;
-      }
+    let pos = str.indexOf('\n', 0);
+    while (pos !== -1 && pos < clamped) {
+      line++;
+      lineStart = pos + 1;
+      pos = str.indexOf('\n', lineStart);
     }
     return { line, column: clamped - lineStart + 1 };
   }
@@ -22,41 +57,18 @@
   function countLines(text) {
     const str = typeof text === 'string' ? text : '';
     let lines = 1;
-    for (let i = 0; i < str.length; i++) {
-      if (str.charCodeAt(i) === 10) lines++;
+    let pos = str.indexOf('\n', 0);
+    while (pos !== -1) {
+      lines++;
+      pos = str.indexOf('\n', pos + 1);
     }
     return lines;
   }
 
   function offsetForLineColumn(text, targetLine, targetColumn = 1) {
     const str = typeof text === 'string' ? text : '';
-    const lineWanted = Math.max(1, Math.trunc(Number(targetLine) || 1));
-    const colWanted = Math.max(1, Math.trunc(Number(targetColumn) || 1));
-    let line = 1, lineStart = 0, totalLines = 1;
-    let foundStart = -1, foundEnd = -1, foundLine = 1;
-    for (let i = 0; i <= str.length; i++) {
-      const atEnd = i === str.length;
-      if (atEnd || str.charCodeAt(i) === 10) {
-        const lineEnd = i > lineStart && str.charCodeAt(i - 1) === 13 ? i - 1 : i;
-        if (foundStart < 0 && (line === lineWanted || atEnd)) {
-          foundStart = lineStart;
-          foundEnd = lineEnd;
-          foundLine = line;
-        }
-        if (!atEnd) {
-          totalLines++;
-          line++;
-          lineStart = i + 1;
-        }
-      }
-    }
-    if (foundStart < 0) {
-      foundStart = lineStart;
-      foundEnd = str.length;
-      foundLine = totalLines;
-    }
-    const caret = Math.min(foundEnd, foundStart + colWanted - 1);
-    return { start: foundStart, end: foundEnd, caret, line: foundLine, column: caret - foundStart + 1, totalLines };
+    const starts = buildLineStarts(str);
+    return offsetFromStarts(str, starts, targetLine, targetColumn);
   }
 
   function parseLineSpec(raw) {
@@ -80,6 +92,27 @@
   }) {
     let timer = null, dialog = null, input = null, hintEl = null, errorEl = null, previous = null, destroyed = false;
     let lastRevision = null, lastLength = -1, lastStart = -1, lastEnd = -1, lastDir = '', lastVisible = false;
+    let indexStarts = null, indexRevision = null, indexLength = -1, indexTextRef = null;
+
+    function clearLineIndex() {
+      indexStarts = null;
+      indexRevision = null;
+      indexLength = -1;
+      indexTextRef = null;
+    }
+
+    function ensureLineStarts(text, rev) {
+      if (indexStarts && text.length === indexLength) {
+        if ((rev !== null && rev === indexRevision) || (rev === null && text === indexTextRef)) {
+          return indexStarts;
+        }
+      }
+      indexStarts = buildLineStarts(text);
+      indexRevision = rev;
+      indexLength = text.length;
+      indexTextRef = rev === null ? text : null;
+      return indexStarts;
+    }
 
     function clearTimer() {
       if (timer !== null) { clearTimeout(timer); timer = null; }
@@ -93,13 +126,15 @@
 
     function renderCursorNow() {
       clearTimer();
-      if (destroyed || !statusEl) return;
+      if (destroyed) return;
       const visible = !!isSource() && !!sourceEl;
       if (!visible) {
-        if (lastVisible) { statusEl.hidden = true; statusEl.textContent = ''; lastVisible = false; }
+        if (statusEl && lastVisible) { statusEl.hidden = true; statusEl.textContent = ''; lastVisible = false; }
         lastRevision = null; lastLength = -1; lastStart = -1; lastEnd = -1; lastDir = '';
+        clearLineIndex();
         return;
       }
+      if (!statusEl) return;
       const text = sourceEl.value || '';
       const rev = typeof getRevision === 'function' ? getRevision() : null;
       const start = sourceEl.selectionStart || 0;
@@ -108,7 +143,13 @@
       if (lastVisible && rev !== null && rev === lastRevision && text.length === lastLength && start === lastStart && end === lastEnd && dir === lastDir) return;
       lastRevision = rev; lastLength = text.length; lastStart = start; lastEnd = end; lastDir = dir; lastVisible = true;
       const caret = activeCaretOffset();
-      const pos = lineColumnAt(text, caret);
+      let pos;
+      if (text.length >= 16384) {
+        pos = lineColumnFromStarts(ensureLineStarts(text, rev), text.length, caret);
+      } else {
+        clearLineIndex();
+        pos = lineColumnAt(text, caret);
+      }
       const selected = Math.abs(end - start);
       statusEl.textContent = selected > 0
         ? `行 ${pos.line}, 列 ${pos.column} · 已选 ${selected.toLocaleString()}`
@@ -118,11 +159,12 @@
 
     function scheduleCursor() {
       clearTimer();
-      if (destroyed || !statusEl) return;
+      if (destroyed) return;
       if (!isSource() || !sourceEl) {
         renderCursorNow();
         return;
       }
+      if (!statusEl) return;
       if ((sourceEl.value?.length || 0) > 200000) {
         timer = setTimeout(renderCursorNow, 80);
       } else {
@@ -133,13 +175,20 @@
     function jumpTo(target) {
       if (destroyed || !isSource() || !sourceEl || !target) return false;
       const text = sourceEl.value || '';
+      const rev = typeof getRevision === 'function' ? getRevision() : null;
       let start, end;
       if (Number.isInteger(target.offset) && target.offset >= 0) {
         const clamped = Math.max(0, Math.min(text.length, target.offset));
         start = clamped;
         end = Math.min(text.length, clamped + (Number.isInteger(target.length) && target.length > 0 ? target.length : 0));
       } else if (Number.isInteger(target.line) && target.line >= 1) {
-        const pos = offsetForLineColumn(text, target.line, target.column || 1);
+        let pos;
+        if (text.length >= 16384) {
+          pos = offsetFromStarts(text, ensureLineStarts(text, rev), target.line, target.column || 1);
+        } else {
+          clearLineIndex();
+          pos = offsetForLineColumn(text, target.line, target.column || 1);
+        }
         start = pos.caret;
         end = pos.caret;
       } else {
@@ -223,8 +272,17 @@
       ensureDialog();
       if (!dialog) return false;
       const text = sourceEl.value || '';
-      const total = countLines(text);
-      const current = lineColumnAt(text, activeCaretOffset());
+      const rev = typeof getRevision === 'function' ? getRevision() : null;
+      let total, current;
+      if (text.length >= 16384) {
+        const starts = ensureLineStarts(text, rev);
+        total = starts.length;
+        current = lineColumnFromStarts(starts, text.length, activeCaretOffset());
+      } else {
+        clearLineIndex();
+        total = countLines(text);
+        current = lineColumnAt(text, activeCaretOffset());
+      }
       hintEl.textContent = `当前第 ${current.line} 行，第 ${current.column} 列 · 共 ${total.toLocaleString()} 行`;
       errorEl.hidden = true;
       errorEl.textContent = '';
@@ -252,8 +310,10 @@
       jumpTo,
       openGotoLine,
       closeDialog: (restore = true) => closeDialog(restore),
+      get hasLineIndex() { return indexStarts !== null; },
       dispose() {
         clearTimer();
+        clearLineIndex();
         destroyed = true;
         if (sourceEl) {
           sourceEl.removeEventListener('click', onSourceSelect);
@@ -273,5 +333,5 @@
     };
   }
 
-  return { lineColumnAt, countLines, offsetForLineColumn, parseLineSpec, create };
+  return { buildLineStarts, lineColumnFromStarts, offsetFromStarts, lineColumnAt, countLines, offsetForLineColumn, parseLineSpec, create };
 });

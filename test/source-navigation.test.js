@@ -1,7 +1,7 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { lineColumnAt, countLines, offsetForLineColumn, parseLineSpec } = require('../src/ui/source-navigation');
+const { buildLineStarts, lineColumnFromStarts, offsetFromStarts, lineColumnAt, countLines, offsetForLineColumn, parseLineSpec, create } = require('../src/ui/source-navigation');
 
 test('lineColumnAt and countLines compute exact 1-based line and column offsets', () => {
   const text = 'first\nsecond\n中文行\n';
@@ -34,4 +34,84 @@ test('parseLineSpec accepts line and line:column formats and rejects invalid inp
   for (const bad of ['', '0', '1:0', '-3', 'abc', '1:2:3']) {
     assert.equal(parseLineSpec(bad), null, bad);
   }
+});
+
+test('indexed line lookup matches linear scan on CRLF, lone CR and empty text', () => {
+  for (const sample of ['', 'single', 'alpha\r\nbeta\ngamma\rdelta\n\nlast']) {
+    const starts = buildLineStarts(sample);
+    assert.equal(starts.length, countLines(sample));
+    for (let offset = 0; offset <= sample.length; offset++) {
+      assert.deepEqual(lineColumnFromStarts(starts, sample.length, offset), lineColumnAt(sample, offset));
+    }
+    for (let line = 1; line <= starts.length + 2; line++) {
+      assert.deepEqual(offsetFromStarts(sample, starts, line, 4), offsetForLineColumn(sample, line, 4));
+    }
+  }
+});
+
+test('source-navigation builds, invalidates on equal-length/IME changes, and releases line index', () => {
+  const largeA = 'a'.repeat(17000) + '\n' + 'b'.repeat(100);
+  const largeB = 'a'.repeat(100) + '\n' + 'b'.repeat(17000); // exact same length, newline moved
+  assert.equal(largeA.length, largeB.length);
+
+  let inSource = true;
+  let rev = 1;
+  const sourceEl = {
+    value: largeA,
+    selectionStart: largeA.length,
+    selectionEnd: largeA.length,
+    selectionDirection: 'forward',
+    addEventListener() {},
+    removeEventListener() {},
+  };
+  const statusEl = { hidden: true, textContent: '' };
+  const jumps = [];
+  const nav = create({
+    sourceEl,
+    statusEl,
+    isSource: () => inSource,
+    getRevision: () => rev,
+    revealSourceRange: (s, e) => jumps.push([s, e]),
+  });
+
+  nav.updateCursorNow();
+  assert.equal(nav.hasLineIndex, true);
+  assert.equal(statusEl.textContent, '行 2, 列 101');
+
+  // Equal-length replacement with incremented revision (e.g. restoreExternalSnapshot / applyTextEdit).
+  sourceEl.value = largeB;
+  rev = 2;
+  nav.updateCursorNow();
+  assert.equal(statusEl.textContent, '行 2, 列 17001');
+
+  // IME composition (getRevision returns null) with equal-length newline change must not reuse stale index.
+  sourceEl.value = largeA;
+  rev = null;
+  nav.updateCursorNow();
+  assert.equal(statusEl.textContent, '行 2, 列 101');
+
+  // Shrinking below threshold releases large Uint32Array index.
+  sourceEl.value = 'short\ntext';
+  sourceEl.selectionStart = sourceEl.selectionEnd = 10;
+  rev = 3;
+  nav.updateCursorNow();
+  assert.equal(nav.hasLineIndex, false);
+  assert.equal(statusEl.textContent, '行 2, 列 5');
+
+  // Re-build then leave source mode releases index even without statusEl.
+  const navNoStatus = create({
+    sourceEl: { ...sourceEl, value: largeA },
+    statusEl: null,
+    isSource: () => inSource,
+    getRevision: () => 1,
+    revealSourceRange: (s, e) => jumps.push([s, e]),
+  });
+  navNoStatus.jumpTo({ line: 2, column: 1 });
+  assert.equal(navNoStatus.hasLineIndex, true);
+  inSource = false;
+  navNoStatus.updateCursorNow();
+  assert.equal(navNoStatus.hasLineIndex, false);
+
+  nav.dispose();
+  navNoStatus.dispose();
 });

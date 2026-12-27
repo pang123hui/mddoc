@@ -20,6 +20,19 @@ $env:MDDOC_EXECUTABLE = (Resolve-Path dist/win-unpacked/MdDoc.exe).Path
 npm run test:resources
 ```
 
+## 0.3.50 源码大文件换行偏移索引与原生 `indexOf` 行列定位（2026-12-27，记录日期 UTC+08:00）
+
+在同一 Windows 本机隐藏 Electron 渲染进程（生成 5 MiB / 90,000 行 ASCII 源码文本，50 次文件末尾附近光标定位，隔离测算，不代表整应用启动或内存指标）：
+
+| 场景 | 指标 | 优化前（`charCodeAt` 线性扫描） | 优化后（`indexOf` + `Uint32Array` 换行索引） | 变化 |
+| --- | --- | ---: | ---: | ---: |
+| 5 MiB 源码（90,000 行） | 50 次光标行列计算 | 389.0 ms | **0.1 ms**（首次懒建索引 1.4–1.9 ms） | **3,890×**（单次非索引 `indexOf` 亦提速 ~9×） |
+| 源码模式切换 / 文本缩至 `< 16 Ki` 字符 | 索引内存驻留 | — | 立即释放 `Uint32Array` 与引用 | 避免切出源码或删短文本后滞留内存 |
+
+- 边界与未解决限制：
+  - 本次同步排查并评估了富文本 `VditorIRDOM2Md` 顶层块级外部拼接方案（单块耗时可降至 `~1.3 ms`），但经针对锁定 `lute.min.js` 的多块矩阵验证，Lute 存在整篇首尾空白裁剪、空段换行计数、缩进代码块与顶层空白/注释节点等上下文相关规则，且 Vditor 内部 `options.input` 直接调用 `lute.VditorIRDOM2Md(innerHTML)` 绕过 `editor.getValue()`；按“不为性能牺牲数据完整性”红线，未引入外部黑盒块拼接。
+  - Electron 固定启动与多进程内存开销以及 GopherJS Lute 整篇序列化成本仍属上游架构边界，不能通过局部 JS 优化将整应用整体提速 100 倍。
+
 ## 0.3.49 序列化缓存保护、逐行标记增量复用与大纲快路径（2026-12-20，记录日期 UTC+08:00）
 
 同机隔离隐藏 Electron（关闭后台节流、独立 `MDDOC_TEST_DATA`、生成夹具，非冷盘启动、非首帧渲染），对比 `0.3.48`（提交 `4c3150e`）与 `0.3.49` 最终源码在 `100KiB.md`、`dense100KiB.md` 及 `1MiB.md` 上的表现：
