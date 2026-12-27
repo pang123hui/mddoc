@@ -1,7 +1,7 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { parseLsTree, auditTreeEntries, auditDiffText, MAX_BLOB_BYTES } = require('../scripts/sync-github');
+const { parseLsTree, auditTreeEntries, auditDiffText, MAX_BLOB_BYTES, PUBLIC_AUTHOR_EMAIL } = require('../scripts/sync-github');
 
 test('parseLsTree parses NUL-delimited git ls-tree output accurately', () => {
   const raw = '100644 blob abc123    1234\tsrc/main.js\x00100644 blob def456       -\tdocs/note.md\x00';
@@ -49,4 +49,11 @@ test('auditDiffText flags private IPs, Windows user paths, tokens and private ke
 
   const privKey = ['+++ b/key.pem', '+-----' + 'BEGIN OPENSSH ' + 'PRIVATE KEY' + '-----'].join('\n');
   assert.match(auditDiffText(privKey).join('\n'), /Private key header/);
+
+  const corpEmail = ['+++ b/docs/note.md', '+contact: dev.user' + '@' + 'corp-internal.com'].join('\n');
+  assert.match(auditDiffText(corpEmail).join('\n'), /Personal or corporate email address/);
+
+  const safeEmail = ['+++ b/docs/note.md', '+author: ' + PUBLIC_AUTHOR_EMAIL + ' / test@example.invalid'].join('\n');
+  assert.deepEqual(auditDiffText(safeEmail), []);
+  assert.match(PUBLIC_AUTHOR_EMAIL, /@users\.noreply\.github\.com$/);
 });

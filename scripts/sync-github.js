@@ -5,6 +5,8 @@ const { execFileSync } = require('node:child_process');
 const ROOT = path.resolve(__dirname, '..');
 const MAX_BLOB_BYTES = 50 * 1024 * 1024;
 const BLOCKED_TOP_DIRS = new Set(['dist', 'data', 'test-output', 'node_modules']);
+const PUBLIC_AUTHOR_NAME = 'MdDoc contributors';
+const PUBLIC_AUTHOR_EMAIL = 'pang123hui@users.noreply.github.com';
 
 // Split signatures to prevent self-scanning false positives on pattern definitions.
 const PRIVACY_RULES = [
@@ -14,7 +16,7 @@ const PRIVACY_RULES = [
   },
   {
     name: 'Windows user home path',
-    test: line => new RegExp('[A-Za-z]:\\\\{1,2}' + 'Users\\\\{1,2}[^\\s"\'`]+', 'i').test(line),
+    test: line => new RegExp('[A-Za-z]:\\\\{1,2}' + 'Users\\\\{1,2}(?!Public\\\\)[^\\s"\'`]+', 'i').test(line),
   },
   {
     name: 'GitHub PAT prefix',
@@ -23,6 +25,23 @@ const PRIVACY_RULES = [
   {
     name: 'Private key header',
     test: line => new RegExp('BEGIN (?:RSA |EC |OPENSSH )?' + 'PRIVATE KEY').test(line),
+  },
+  {
+    name: 'Personal or corporate email address',
+    test: line => {
+      const matches = line.match(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g) || [];
+      return matches.some(email => {
+        const domain = email.split('@')[1].toLowerCase();
+        return !(
+          domain === 'users.noreply.github.com' ||
+          domain === 'example.com' ||
+          domain === 'example.org' ||
+          domain === 'example.net' ||
+          domain.endsWith('.invalid') ||
+          domain.endsWith('.example')
+        );
+      });
+    },
   },
 ];
 
@@ -76,8 +95,9 @@ function auditDiffText(diffText) {
   return problems;
 }
 
-function git(args, root = ROOT) {
-  return execFileSync('git', args, { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+function git(args, root = ROOT, extraEnv = null) {
+  const env = extraEnv ? { ...process.env, ...extraEnv } : process.env;
+  return execFileSync('git', args, { cwd: root, env, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
 }
 
 function gitBuffer(args, root = ROOT) {
@@ -124,7 +144,14 @@ function runSync({ push = false, allowDirty = false, root = ROOT } = {}) {
     return { status: 'dry-run-ok', githubHead, headTree, message: headSubject, diffBytes: Buffer.byteLength(diffText) };
   }
 
-  const commitSha = git(['commit-tree', headTree, '-p', githubHead, '-m', headSubject], root).trim();
+  // Always stamp public GitHub commits with noreply identity, never local corporate Git config.
+  const publicIdentityEnv = {
+    GIT_AUTHOR_NAME: PUBLIC_AUTHOR_NAME,
+    GIT_AUTHOR_EMAIL: PUBLIC_AUTHOR_EMAIL,
+    GIT_COMMITTER_NAME: PUBLIC_AUTHOR_NAME,
+    GIT_COMMITTER_EMAIL: PUBLIC_AUTHOR_EMAIL,
+  };
+  const commitSha = git(['commit-tree', headTree, '-p', githubHead, '-m', headSubject], root, publicIdentityEnv).trim();
   git(['push', 'github', `${commitSha}:refs/heads/main`], root);
   const remoteLine = git(['ls-remote', 'github', 'refs/heads/main'], root).trim();
   if (!remoteLine.startsWith(commitSha)) {
@@ -151,6 +178,8 @@ function main(argv = process.argv.slice(2)) {
 module.exports = {
   MAX_BLOB_BYTES,
   BLOCKED_TOP_DIRS,
+  PUBLIC_AUTHOR_NAME,
+  PUBLIC_AUTHOR_EMAIL,
   parseLsTree,
   auditTreeEntries,
   auditDiffText,

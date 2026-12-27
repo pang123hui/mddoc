@@ -34,12 +34,33 @@ const LEGACY_ELECTRON_TOP_FILES = new Set([
 const LEGACY_ELECTRON_TOP_DIRS = new Set(['locales', 'resources', 'swiftshader']);
 const DOC_FILES = ['README.md', 'LICENSE', 'THIRD-PARTY-NOTICES.txt', 'CHANGELOG.md'];
 
-function cargoEnv() {
+function cargoEnv(root) {
   const env = { ...process.env };
-  const cargoBin = path.join(process.env.USERPROFILE || '', '.cargo', 'bin');
+  const userProfile = process.env.USERPROFILE || '';
+  const cargoHome = process.env.CARGO_HOME || (userProfile ? path.join(userProfile, '.cargo') : '');
+  const cargoBin = cargoHome ? path.join(cargoHome, 'bin') : '';
   if (cargoBin && fs.existsSync(cargoBin) && !(env.PATH || '').toLowerCase().includes(cargoBin.toLowerCase())) {
     env.PATH = cargoBin + path.delimiter + (env.PATH || '');
   }
+  // Remap all local host/user/workspace paths out of compiled release binary panic & debug strings.
+  const remaps = [];
+  const addRemap = (from, to) => {
+    if (!from) return;
+    const resolved = path.resolve(from);
+    const variants = new Set([
+      resolved,
+      resolved.replace(/^[a-z]:/, m => m.toUpperCase()),
+      resolved.replace(/^[A-Z]:/, m => m.toLowerCase()),
+    ]);
+    for (const v of variants) {
+      remaps.push('--remap-path-prefix=' + v + '=' + to);
+    }
+  };
+  addRemap(cargoHome, '/cargo');
+  addRemap(userProfile, '/user');
+  addRemap(root, '/mddoc');
+  const existing = env.CARGO_ENCODED_RUSTFLAGS ? env.CARGO_ENCODED_RUSTFLAGS.split('\x1f') : [];
+  env.CARGO_ENCODED_RUSTFLAGS = [...existing, ...remaps].join('\x1f');
   return env;
 }
 
@@ -115,7 +136,7 @@ async function packRust(root, pkg, deps = {}) {
   packCommon.assertPlainAncestors(dist);
   guard(dist, root);
 
-  const env = cargoEnv();
+  const env = cargoEnv(root);
   const tauriDir = path.join(root, 'src-tauri');
   const zipName = `MdDoc-${pkg.version}-Windows-x64.zip`;
 
