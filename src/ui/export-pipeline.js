@@ -6,7 +6,7 @@
   'use strict';
 
   const CONCURRENCY = 6;
-  const VALID_DOC_BASE_RE = /^mddoc:\/\/doc\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/$/;
+  const VALID_DOC_BASE_RE = /^(?:mddoc:\/\/doc|http:\/\/mddoc-doc\.localhost)\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/$/;
   const VALID_IMAGE_EXT_RE = /\.(png|jpe?g|gif|webp|bmp|avif)$/i;
   const SAFE_DATA_IMAGE_RE = /^data:image\/(png|jpe?g|gif|webp|bmp|avif);base64,/i;
 
@@ -40,10 +40,14 @@
     const cleaned = String(rawSrc || '').trim().replace(/^<|>$/g, '');
     if (!cleaned) return { ok: false, reason: 'empty' };
     if (SAFE_DATA_IMAGE_RE.test(cleaned)) return { ok: true, data: true, href: cleaned };
-    if (/^(https?|ftp|file|javascript|vbscript|blob|data):/i.test(cleaned)) return { ok: false, reason: 'remote' };
     if (!VALID_DOC_BASE_RE.test(imageBase || '')) return { ok: false, reason: 'no-base' };
+    const isTauriDoc = imageBase.startsWith('http://mddoc-doc.localhost/');
     if (/^mddoc:/i.test(cleaned)) {
       if (!cleaned.startsWith(imageBase)) return { ok: false, reason: 'raw-authority' };
+    } else if (isTauriDoc && /^http:\/\/mddoc-doc\.localhost\//i.test(cleaned)) {
+      if (!cleaned.startsWith(imageBase)) return { ok: false, reason: 'raw-authority' };
+    } else if (/^(https?|ftp|file|javascript|vbscript|blob|data):/i.test(cleaned)) {
+      return { ok: false, reason: 'remote' };
     } else if (/^[a-z][a-z0-9+.-]*:/i.test(cleaned)) {
       return { ok: false, reason: 'scheme' };
     } else if (/^[/\\]/.test(cleaned)) {
@@ -52,7 +56,7 @@
     try {
       const base = new UrlClass(imageBase);
       const url = new UrlClass(cleaned, base);
-      if (url.protocol !== 'mddoc:' || url.hostname !== 'doc' || url.port || url.username || url.password) {
+      if (url.protocol !== base.protocol || url.hostname !== base.hostname || url.port || url.username || url.password) {
         return { ok: false, reason: 'protocol' };
       }
       if (!url.href.startsWith(imageBase) || !url.pathname.startsWith(base.pathname)) {
@@ -283,11 +287,12 @@
       if (!exportCSS) {
         exportCSS = (async () => {
           try {
+            const appBase = cdn.replace(/\/vendor\/?$/, '');
             const [contentStyle, hljsStyle, tableStyle, calloutStyle] = await Promise.all([
-              fetchImpl('mddoc://app/export-content.css'),
+              fetchImpl(appBase + '/export-content.css'),
               fetchImpl(cdn + '/hljs/github.min.css'),
-              fetchImpl('mddoc://app/table.css'),
-              fetchImpl('mddoc://app/callout.css'),
+              fetchImpl(appBase + '/table.css'),
+              fetchImpl(appBase + '/callout.css'),
             ]);
             if (!tableStyle.ok) throw Error('表格导出样式无法读取');
             if (!calloutStyle.ok) throw Error('提示块导出样式无法读取，请检查应用文件是否完整。');
@@ -346,6 +351,17 @@
 
         const MarkdownIt = mdImpl();
         const md = MarkdownIt({ html: false, linkify: false, typographer: false });
+        // Whitelist strictly attribute-free <br> / <br/> / <br /> for table/body line breaks while keeping html: false.
+        if (md?.inline?.ruler?.before) {
+          md.inline.ruler.before('html_inline', 'mddoc_safe_br', (st, silent) => {
+            if (st.src.charCodeAt(st.pos) !== 0x3c) return false;
+            const m = /^<br\s*\/?>/i.exec(st.src.slice(st.pos));
+            if (!m) return false;
+            if (!silent) st.push('hardbreak', 'br', 0);
+            st.pos += m[0].length;
+            return true;
+          });
+        }
         const calloutMd = calloutMdImpl();
         if (calloutMd && typeof calloutMd.install === 'function') calloutMd.install(md);
 

@@ -3,8 +3,8 @@
 // On-demand offline KaTeX loader & bounded render cache.
 const KATEX_SCRIPT_ID = 'mddoc-katex-script';
 const KATEX_CSS_ID = 'mddoc-katex-css';
-const KATEX_JS_URL = 'mddoc://app/vendor/katex/katex.min.js';
-const KATEX_CSS_URL = 'mddoc://app/vendor/katex/katex.min.css';
+const KATEX_JS_URL = typeof window !== 'undefined' && window.location ? new URL('vendor/katex/katex.min.js', window.location.href).href : 'mddoc://app/vendor/katex/katex.min.js';
+const KATEX_CSS_URL = typeof window !== 'undefined' && window.location ? new URL('vendor/katex/katex.min.css', window.location.href).href : 'mddoc://app/vendor/katex/katex.min.css';
 const MAX_CACHE = 256;
 
 let loadPromise = null;

@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' mddoc: data: blob:; font-src 'self' data:; connect-src 'self' mddoc:; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' mddoc: http://mddoc-doc.localhost data: blob:; font-src 'self' data:; connect-src 'self' mddoc: http://mddoc-doc.localhost; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>MdDoc</title>
   <link rel="stylesheet" href="style.css">
@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="document-search.css">
   <link rel="stylesheet" href="command-palette.css">
   <link rel="stylesheet" href="help.css">
+  <script defer src="tauri-bridge.js"></script>
   <script defer src="vendor/purify.min.js"></script>
   <script defer src="vendor/markdown-it.min.js"></script>
   <script defer src="line-diff.js"></script>

@@ -1,0 +1,24 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "MdDoc",
+  "version": "0.5.0",
+  "identifier": "local.mddoc.editor",
+  "build": {
+    "frontendDist": "../src/ui"
+  },
+  "app": {
+    "withGlobalTauri": false,
+    "security": {
+      "csp": "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' mddoc: http://mddoc-doc.localhost data: blob:; font-src 'self' data:; connect-src 'self' mddoc: http://mddoc-doc.localhost; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'"
+    },
+    "windows": []
+  },
+  "bundle": {
+    "active": true,
+    "targets": [],
+    "icon": [
+      "../src/ui/icon.ico",
+      "../src/ui/icon.png"
+    ]
+  }
+}

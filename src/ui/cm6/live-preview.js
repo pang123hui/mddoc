@@ -38,8 +38,8 @@ function selectionTouchesLine(state, lineFrom, lineTo) {
   return selectionTouches(state.selection, lineFrom, lineTo);
 }
 
-// Strict local image validation matching MdDoc's mddoc://doc/<uuid>/ capability boundary.
-const VALID_DOC_BASE_RE = /^mddoc:\/\/doc\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/$/;
+// Strict local image validation matching MdDoc's per-document capability boundary (Electron mddoc://doc/<uuid>/ or Tauri http://mddoc-doc.localhost/<uuid>/).
+const VALID_DOC_BASE_RE = /^(?:mddoc:\/\/doc|http:\/\/mddoc-doc\.localhost)\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/$/;
 const VALID_IMAGE_EXT_RE = /\.(png|jpe?g|gif|webp|bmp|avif)$/i;
 
 export function resolveSafeLocalImageUrl(rawSrc, imageBase) {
@@ -48,15 +48,17 @@ export function resolveSafeLocalImageUrl(rawSrc, imageBase) {
   if (/^data:image\/(png|jpe?g|gif|webp|bmp|avif);base64,/i.test(cleaned)) {
     return { ok: true, href: cleaned };
   }
-  if (/^(https?|ftp|file|javascript|vbscript|blob|data):/i.test(cleaned)) {
-    return { ok: false, reason: 'remote' };
-  }
   if (!VALID_DOC_BASE_RE.test(imageBase || '')) {
     return { ok: false, reason: 'no-base' };
   }
+  const isTauriDoc = imageBase.startsWith('http://mddoc-doc.localhost/');
   if (/^mddoc:/i.test(cleaned)) {
     // Reject non-canonical raw authority (e.g. user@doc, doc:123, doc.evil) before Chromium URL strips userinfo/port.
     if (!cleaned.startsWith(imageBase)) return { ok: false, reason: 'raw-authority' };
+  } else if (isTauriDoc && /^http:\/\/mddoc-doc\.localhost\//i.test(cleaned)) {
+    if (!cleaned.startsWith(imageBase)) return { ok: false, reason: 'raw-authority' };
+  } else if (/^(https?|ftp|file|javascript|vbscript|blob|data):/i.test(cleaned)) {
+    return { ok: false, reason: 'remote' };
   } else if (/^[a-z][a-z0-9+.-]*:/i.test(cleaned)) {
     return { ok: false, reason: 'scheme' };
   } else if (/^[/\\]/.test(cleaned)) {
@@ -65,7 +67,7 @@ export function resolveSafeLocalImageUrl(rawSrc, imageBase) {
   try {
     const base = new URL(imageBase);
     const url = new URL(cleaned, base);
-    if (url.protocol !== 'mddoc:' || url.hostname !== 'doc' || url.port || url.username || url.password) {
+    if (url.protocol !== base.protocol || url.hostname !== base.hostname || url.port || url.username || url.password) {
       return { ok: false, reason: 'protocol' };
     }
     if (!url.href.startsWith(imageBase) || !url.pathname.startsWith(base.pathname)) {
@@ -116,10 +118,29 @@ function sanitizeFragmentWithImages(html, imageBase) {
   }
 }
 
+function installSafeLineBreakRule(md) {
+  if (!md || md.__mddocSafeBrInstalled) return md;
+  md.__mddocSafeBrInstalled = true;
+  // Whitelist strictly attribute-free <br> / <br/> / <br /> while keeping html: false (zero XSS surface).
+  md.inline.ruler.before('html_inline', 'mddoc_safe_br', (state, silent) => {
+    if (state.src.charCodeAt(state.pos) !== 0x3c /* < */) return false;
+    const match = /^<br\s*\/?>/i.exec(state.src.slice(state.pos));
+    if (!match) return false;
+    if (!silent) {
+      state.push('hardbreak', 'br', 0);
+    }
+    state.pos += match[0].length;
+    return true;
+  });
+  return md;
+}
+
 let sharedMd = null;
 function getMarkdownIt() {
   if (!sharedMd && typeof window !== 'undefined' && window.markdownit) {
-    sharedMd = window.markdownit({ html: false, linkify: false, typographer: false, breaks: false });
+    sharedMd = installSafeLineBreakRule(
+      window.markdownit({ html: false, linkify: false, typographer: false, breaks: false })
+    );
   }
   return sharedMd;
 }
@@ -203,7 +224,8 @@ class TableWidget extends WidgetType {
     } else {
       wrap.textContent = this.source;
     }
-    wrap.addEventListener('mousedown', e => {
+    // Single click / drag selects & copies cell text cleanly; double click opens Markdown source for editing.
+    wrap.addEventListener('dblclick', e => {
       if (e.button !== 0) return;
       if (e.target.closest('a[href]') && e.ctrlKey) return;
       e.preventDefault();
@@ -266,7 +288,7 @@ class MermaidWidget extends WidgetType {
         });
     }
 
-    wrap.addEventListener('mousedown', e => {
+    wrap.addEventListener('dblclick', e => {
       if (e.button !== 0) return;
       e.preventDefault();
       enterSourceAtDom(view, wrap, this.from);
@@ -470,7 +492,7 @@ class CalloutWidget extends WidgetType {
       bodyEl.textContent = this.body;
     }
     box.append(bodyEl);
-    box.addEventListener('mousedown', e => {
+    box.addEventListener('dblclick', e => {
       if (e.button !== 0) return;
       if (e.target.closest('.mddoc-code-copy-btn')) return;
       if (e.target.closest('a[href]') && e.ctrlKey) return;
@@ -526,7 +548,7 @@ class ImageWidget extends WidgetType {
       });
       wrap.append(img);
     }
-    wrap.addEventListener('mousedown', e => {
+    wrap.addEventListener('dblclick', e => {
       if (e.button !== 0) return;
       e.preventDefault();
       enterSourceAtDom(view, wrap, this.from);
@@ -1077,6 +1099,9 @@ const emMark = Decoration.mark({ class: 'cm-md-em' });
 const strikeMark = Decoration.mark({ class: 'cm-md-strike' });
 const inlineCodeMark = Decoration.mark({ class: 'cm-md-inline-code' });
 const quoteLineDeco = Decoration.line({ class: 'cm-md-quote-line' });
+const quoteFirstDeco = Decoration.line({ class: 'cm-md-quote-line cm-md-quote-first' });
+const quoteLastDeco = Decoration.line({ class: 'cm-md-quote-line cm-md-quote-last' });
+const quoteSingleDeco = Decoration.line({ class: 'cm-md-quote-line cm-md-quote-first cm-md-quote-last' });
 const codeLineDeco = Decoration.line({ class: 'cm-md-code-line' });
 const codeOpenLineDeco = Decoration.line({ class: 'cm-md-code-line cm-md-code-open' });
 const codeCloseLineDeco = Decoration.line({ class: 'cm-md-code-line cm-md-code-close' });
@@ -1224,10 +1249,19 @@ function buildVisibleInlineDecorations(view) {
         }
       }
 
-      // 5. Blockquotes (> )
+      // 5. Blockquotes (> ) with smooth first/middle/last block breathing room
       const qMatch = text.match(/^( {0,3}>[ \t]?)/);
       if (qMatch) {
-        decos.push(quoteLineDeco.range(line.from));
+        const prevIsQuote = ln > 1 && /^ {0,3}>/.test(doc.line(ln - 1).text);
+        const nextIsQuote = ln < doc.lines && /^ {0,3}>/.test(doc.line(ln + 1).text);
+        const qDeco = !prevIsQuote && !nextIsQuote
+          ? quoteSingleDeco
+          : !prevIsQuote
+            ? quoteFirstDeco
+            : !nextIsQuote
+              ? quoteLastDeco
+              : quoteLineDeco;
+        decos.push(qDeco.range(line.from));
         if (!activeLine) decos.push(hideDeco.range(line.from, line.from + qMatch[1].length));
         else decos.push(mutedMark.range(line.from, line.from + qMatch[1].length));
       }
@@ -1291,6 +1325,14 @@ function buildVisibleInlineDecorations(view) {
         const to = node.to;
         const touched = selectionTouches(state.selection, from, to);
 
+        if (name === 'Escape') {
+          if (to - from === 2 && doc.sliceString(from, from + 1) === '\\') {
+            const line = doc.lineAt(from);
+            const active = selectionTouchesLine(state, line.from, line.to);
+            decos.push((active ? mutedMark : hideDeco).range(from, from + 1));
+          }
+          return false;
+        }
         if (name === 'StrongEmphasis') {
           decos.push(strongMark.range(from, to));
           const marks = node.node.getChildren('EmphasisMark');

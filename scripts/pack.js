@@ -174,9 +174,10 @@ function replaceRelease(staging, dist, names, previous, rename = fs.renameSync) 
 }
 function parseArguments(args) {
   if (!args.length) return { mode: 'default' };
+  if (args.length === 1 && args[0] === '--electron') return { mode: 'electron' };
   if (args.length === 1 && args[0] === '--stage-only') return { mode: 'stage' };
   if (args.length === 2 && args[0] === '--activate' && /^pack-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(args[1])) return { mode: 'activate', id: args[1] };
-  throw new Error('Usage: npm run pack -- [--stage-only | --activate pack-UUID]');
+  throw new Error('Usage: npm run pack -- [--electron | --stage-only | --activate pack-UUID]');
 }
 async function buildStage(root, pkg, deps = {}) {
   const identity = deps.identity || require('./pack-stage-manifest');
@@ -269,6 +270,15 @@ async function main(args = process.argv.slice(2), deps = {}) {
   const lock = acquireBuildLock(root, 'pack');
   let failure;
   try {
+    if (
+      options.mode === 'default' &&
+      !deps.build &&
+      !deps.activate &&
+      fs.existsSync(path.join(root, 'src-tauri', 'Cargo.toml'))
+    ) {
+      const { packRust } = require('./pack-rust');
+      return await packRust(root, pkg, deps);
+    }
     const id = options.mode === 'activate' ? options.id : await (deps.build || buildStage)(root, pkg, deps);
     if (options.mode === 'stage') {
       console.log('Built and structurally verified candidate: ' + id + '. UI tests have not been asserted. Installed release untouched.');
@@ -281,7 +291,7 @@ async function main(args = process.argv.slice(2), deps = {}) {
     throw error;
   } finally { releaseBuildLock(lock, failure); }
 }
-module.exports = { releaseEntries, stagingEntries, copyPortableData, copyPortableExtras, replaceRelease, assertPlainAncestors, findBlockingProcesses, parseProcessListOutput, assertNotRunning, parseArguments, buildStage, activateStage, main };
+module.exports = { releaseEntries, stagingEntries, copyPortableData, copyPortableExtras, replaceRelease, assertPlainAncestors, assertNoLinks, recycle, findBlockingProcesses, parseProcessListOutput, assertNotRunning, parseArguments, buildStage, activateStage, main };
 if (require.main === module) {
   main().catch(error => { console.error(error.message); process.exitCode = 1; });
 }

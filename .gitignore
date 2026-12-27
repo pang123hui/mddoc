@@ -3,6 +3,8 @@ node_modules/
 src/ui/vendor/
 # Generated portable runtime and archives stay local.
 /dist/
+src-tauri/target/
+src-tauri/gen/
 
 # Local application data and generated verification artifacts
 data/

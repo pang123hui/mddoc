@@ -1,8 +1,8 @@
-# MdDoc 0.4.0
+# MdDoc 0.5.0
 
 > [简体中文](../../README.md) | [English](README.en.md) | **繁體中文** | [日本語](README.ja.md) | [한국어](README.ko.md)
 
-**安靜、離線、免安裝的 Windows x64 可攜式 Markdown 與工程文件工作台**（基於 Electron 45 與 CodeMirror 6）。
+**安靜、離線、免安裝的 Windows x64 單檔可攜式 Markdown 與工程文件工作台**（基於 **Rust / Tauri 2** 與 **CodeMirror 6**，單檔 EXE 僅 `8.2 MiB`、壓縮包 `5.07 MiB`、零外部 DLL）。
 單欄即時渲染、Markdown 原始碼模式與多分頁編排一體整合；所有內容留在本地，不依賴雲端、圖床或遠端 CDN。
 
 ![MdDoc 淺色主介面：單欄即時渲染、左側大綱、Callout 提示框與緊湊表格](../assets/screenshots/editor-light.png)
@@ -45,14 +45,14 @@
 | **本地圖片與監控** | 存檔後可貼上或拖入圖片（統一轉存 `檔名.assets` PNG，單圖上限 24 MiB）；「複製文件與圖片…」產生獨立可攜副本；外部修改自動重載或提示選擇 |
 | **多格式離線匯出** | **HTML**（自動設定標題並盡力內嵌本地圖片與所需字型）、**PDF**（支援可選橫向頁面與頁碼）、**PNG**（高度上限 16,000 px）與可編輯 **Word (`.docx`)**（支援工作清單核取方塊與中文字型）；*註：Word 匯出保留公式與 Mermaid 原文* |
 | **隱私與安全** | 渲染端沙箱、環境隔離並停用 Node 整合；Mermaid 嚴格模式與 DOMPurify 清理；拒絕路徑越界與符號連結，外網連結須確認後才交系統瀏覽器 |
-| **可攜效能** | 僅保留 `zh-CN` / `en-US` 語言資源（應用程式介面目前為簡體中文）；`0.4.0` 換代為 CodeMirror 6 核心，離線前端載荷縮減 75.7%，1 MiB 編輯提速 456× |
+| **可攜效能** | `0.5.0` 桌面殼全面切換為 **Rust + Tauri 2 單檔可攜 EXE（約 8.2 MiB，零外部 DLL，複用系統 Edge WebView2）**，完整保留 CodeMirror 6 毫秒級 1 MiB 編輯體驗（詳見 [PERFORMANCE.md](../../PERFORMANCE.md)） |
 
 ---
 
 ## 快速開始
 
 ### 直接執行可攜版（無需 Node.js）
-1. 解壓 `MdDoc-0.4.0-Windows-x64.zip` 至具寫入權限的本地資料夾，並保留完整目錄結構。
+1. 解壓 `MdDoc-0.5.0-Windows-x64.zip` 至具寫入權限的本地資料夾即可直接執行單檔 `MdDoc.exe`（需 Windows 系統內建 Edge WebView2 Runtime）。
 2. 雙擊 `MdDoc.exe`（或專案根目錄 `启动 MdDoc.cmd`）啟動。
 3. 使用者設定與未儲存草稿存於同層 `data/` 目錄（未加密），更新或搬移前請先備份；程式未經程式碼簽章，遇 SmartScreen 請核實來源。
 

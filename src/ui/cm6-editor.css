@@ -230,9 +230,18 @@ body.dark .cm-md-inline-code {
   border-left: 3px solid #8ca586;
   background: #edf1e8;
   padding-left: 16px !important;
-  padding-right: 14px !important;
+  padding-right: 16px !important;
   color: #53664e;
-  border-radius: 0 4px 4px 0;
+}
+
+.cm-md-quote-first {
+  padding-top: 10px !important;
+  border-top-right-radius: 6px;
+}
+
+.cm-md-quote-last {
+  padding-bottom: 10px !important;
+  border-bottom-right-radius: 6px;
 }
 
 body.dark .cm-md-quote-line {
@@ -244,7 +253,7 @@ body.dark .cm-md-quote-line {
 .cm-md-bullet {
   color: var(--accent);
   font-weight: 700;
-  margin-right: 2px;
+  margin-right: 6px;
 }
 
 .cm-md-checkbox {
@@ -338,7 +347,12 @@ body.dark .cm-md-code-line {
 
 .cm-md-table-widget table {
   border-collapse: collapse;
-  font-size: var(--editor-font-size, 18px);
+  font-size: calc(var(--editor-font-size, 18px) - 1px);
+  line-height: 1.65;
+}
+
+.cm-md-table-widget th {
+  font-size: calc(var(--editor-font-size, 18px) - 2px);
 }
 
 .cm-md-table-widget th,
@@ -350,6 +364,28 @@ body.dark .cm-md-code-line {
 .cm-md-table-widget th {
   background: var(--accent-soft);
   font-weight: 600;
+}
+
+.cm-md-table-widget code,
+.mddoc-callout code {
+  font-family: Consolas, "Cascadia Code", monospace;
+  font-size: 0.88em;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: rgba(62, 100, 82, 0.09);
+  color: var(--accent);
+}
+
+body.dark .cm-md-table-widget code,
+body.dark .mddoc-callout code {
+  background: rgba(167, 196, 155, 0.14);
+}
+
+.cm-md-table-widget pre code,
+.mddoc-callout pre code {
+  background: transparent;
+  padding: 0;
+  color: inherit;
 }
 
 .cm-md-mermaid-widget .language-mermaid {

@@ -8,13 +8,13 @@
   overflow: visible;
 }
 .vditor-reset table[data-mddoc-layout="auto"] { table-layout: auto; width: 100%; }
-/* Text estimates cannot size images/formulas. Keep their existing full-width
-   behavior without measuring media or adding a document-wide scan. */
-.vditor-reset table:has(img,svg,canvas,video,iframe,object,.katex) { width: 100%; }
+/* Text estimates cannot size images/formulas/multi-line <br> tables. Keep their
+   full-width behavior without measuring media or adding a document-wide scan. */
+.vditor-reset table:has(img,svg,canvas,video,iframe,object,.katex,br) { width: 100%; }
 .vditor-reset table th,
 .vditor-reset table td {
   box-sizing: border-box;
-  padding: 10px clamp(3px,1vw,14px) !important;
+  padding: 10px clamp(3px,1vw,12px) !important;
   white-space: normal;
   overflow-wrap: anywhere;
   word-break: normal;

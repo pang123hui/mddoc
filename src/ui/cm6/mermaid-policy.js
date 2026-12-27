@@ -2,7 +2,7 @@
 
 // Shared strict Mermaid policy & on-demand loader for both CM6 Live Preview and exports.
 const MERMAID_SCRIPT_ID = 'mddoc-mermaid-script';
-const MERMAID_URL = 'mddoc://app/vendor/mermaid/mermaid.min.js';
+const MERMAID_URL = typeof window !== 'undefined' && window.location ? new URL('vendor/mermaid/mermaid.min.js', window.location.href).href : 'mddoc://app/vendor/mermaid/mermaid.min.js';
 const MAX_SVG_CACHE = 64;
 
 let loadPromise = null;

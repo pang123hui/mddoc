@@ -20,6 +20,26 @@ $env:MDDOC_EXECUTABLE = (Resolve-Path dist/win-unpacked/MdDoc.exe).Path
 npm run test:resources
 ```
 
+## 0.5.0 Rust + Tauri 2 单文件桌面壳三代实测对比（2026-12-27，记录日期 UTC+08:00）
+
+在同一 Windows x64 本机（Edge WebView2 Runtime `159.0.4402.78`）、相同生成夹具（`tiny.md`、`100KiB.md`、`dense100KiB.md`、`1MiB.md`，每档 3 轮中位数，**非清空 OS 磁盘缓存冷启动**；内存按 `Win32_Process` **完整进程树 `PrivateMemorySize64`** 汇总，包含全部 `msedgewebview2.exe` 子进程），对比三代打包态：
+
+| 指标 | `0.3.50` Electron + Vditor | `0.4.0` Electron + CM6 | `0.5.0` Tauri 2 + Rust + CM6 |
+| --- | ---: | ---: | ---: |
+| **分发形态与体积** | ZIP ~146 MiB / 解压 ~350 MiB | ZIP 137.88 MiB / ASAR 8.02 MiB | **单文件 EXE 8.2 MiB**（0 外部 DLL，缩减 **17×–43×**） |
+| **`100KiB` 编辑 + `flush()`** | 396.3 ms（Flush 329.7 ms） | **2.7 ms**（Flush 0.8 ms） | **4.1 ms**（编辑 2.3 + Flush 1.8 ms，**96.7×**） |
+| **`dense100KiB` 编辑 + `flush()`** | 481.8 ms | **4.4 ms**（Flush 1.0 ms） | **4.3 ms**（编辑 2.2 + Flush 2.1 ms，**112.0×**） |
+| **`1MiB` 编辑 + `flush()`** | 3,836.1 ms（Flush 3,803.2 ms） | **5.8 ms**（Flush 2.9 ms） | **11.8 ms**（编辑 3.7 + Flush 8.1 ms，**325×**） |
+| **`1MiB` 编辑区 DOM 节点数** | 188,184 | 979 | **247**（−99.87%） |
+| **打开就绪（`tiny` / `100KiB` / `1MiB`）** | ~600 ms / — / 8,416.7 ms | 598.1 / — / 668.0 ms | Warm UDF（复用已初始化 profile）：**1,059 ms（最快 632 ms） / 782.5 ms / 1,735.8 ms（最快 945.6 ms）**；首次空 UDF 初始化 ~3.6–4.1 s |
+| **空载完整进程树私有提交内存** | ~285 MiB | 286.6 MiB | **341.2 MiB**（无 CDP 纯净态：`mddoc.exe` **62.2 MiB** + 6 个 `msedgewebview2.exe` 子进程 **279.0 MiB**） |
+| **`1MiB` 完整进程树私有提交内存** | 868.1 MiB | 321.1 MiB | **443.5 MiB**（−424.6 MiB） |
+
+- 诚实边界说明：
+  - **包体革命**：将桌面壳切换至 Rust + Tauri 2 将分发包从 ~138 MiB ZIP / ~350 MiB 解压目录降至 ~8.2 MiB 单文件 EXE（内含全部前端、字体与离线许可），且恢复草稿改为 500 ms 防抖后台无锁异步写盘后 `flush()` 从首版同步 fsync 的 76 ms 降至 0.9–8.1 ms。
+  - **WebView2 内存真相**：只看 `mddoc.exe` 主进程为 62.2 MiB，但 Edge WebView2 会拉起 Browser / GPU / Renderer / Network 等 6 个子进程（共约 279 MiB），完整进程树总私有提交内存为 ~341 MiB，与 Electron 45（~287 MiB）同量级；不宣称换壳后整机内存降至几十 MiB。
+  - **系统依赖**：`0.5.0` 依赖 Windows 预装 Edge WebView2 Runtime；如需完全离线自包含运行时，可通过 `npm run pack:electron` 回退构建 Electron 便携包。
+
 ## 0.4.0 CodeMirror 6 编辑器内核换代实测 A/B（2026-12-27，记录日期 UTC+08:00）
 
 在同一 Windows 本机、Electron 45.2.3、相同生成夹具（`tiny.md` 35 B、`100KiB.md` 103 KB、`dense100KiB.md` 103 KB 稠密行内标记、`1MiB.md` 1.07 MB 混合标题/表格/代码块/公式）下，对比 **打包态 `0.3.50` (`MdDoc.exe`, Vditor 4 + GopherJS Lute)** 与 **打包态 `0.4.0` (`MdDoc.exe`, CodeMirror 6 统一视口虚拟化内核)**，使用独立隐藏 Electron 进程与新 `MDDOC_TEST_DATA`（关闭后台节流，规避隐藏窗口 `rAF` 1 Hz 节流，每档 3 轮取中位数；**非清空 OS 缓存的冷盘启动**）：

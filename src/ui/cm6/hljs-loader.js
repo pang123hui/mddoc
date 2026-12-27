@@ -3,9 +3,10 @@
 // On-demand offline highlight.js loader & theme stylesheet switcher.
 const HLJS_SCRIPT_ID = 'mddoc-hljs-script';
 const HLJS_CSS_ID = 'mddoc-hljs-css';
-const HLJS_JS_URL = 'mddoc://app/vendor/hljs/highlight.min.js';
-const HLJS_LIGHT_CSS = 'mddoc://app/vendor/hljs/github.min.css';
-const HLJS_DARK_CSS = 'mddoc://app/vendor/hljs/github-dark.min.css';
+const resolveAsset = rel => (typeof window !== 'undefined' && window.location ? new URL(rel, window.location.href).href : 'mddoc://app/' + rel);
+const HLJS_JS_URL = resolveAsset('vendor/hljs/highlight.min.js');
+const HLJS_LIGHT_CSS = resolveAsset('vendor/hljs/github.min.css');
+const HLJS_DARK_CSS = resolveAsset('vendor/hljs/github-dark.min.css');
 
 let loadPromise = null;
 

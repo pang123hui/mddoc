@@ -1,7 +1,7 @@
 'use strict';
 const isRaw = state => ['txt', 'c', 'h', 'json'].includes(state?.kind);
 const rawLabel = state => ({ txt: 'TXT 纯文本', c: 'C 原文', h: 'H 原文', json: 'JSON 原文' }[state?.kind] || '原文');
-const $ = s => document.querySelector(s), VENDOR_CDN = 'mddoc://app/vendor';
+const $ = s => document.querySelector(s), VENDOR_CDN = new URL('vendor', window.location.href).href;
 const bootPromise = desktop.bootstrap();
 
 let editor, documentState, cleanText = '', sourceMode = false, loading = false, changedTimer, toastTimer;
@@ -1392,6 +1392,18 @@ let syncPdfPrefInputs = () => {};
       if (result?.errors?.length) toast(result.errors.join('\n'), true);
     });
   });
+  if (typeof desktop.onImageDrop === 'function' && typeof desktop.importDroppedImages === 'function') {
+    desktop.onImageDrop(token => {
+      if (operation || loading || !session) { toast('正在处理文档，请稍后重新拖入。', true); return; }
+      run(async () => {
+        const results = await desktop.importDroppedImages(token, documentState.id);
+        if (results?.length) {
+          await insert(results.map(r => '\n' + r.markdown + '\n').join(''), true);
+          toast(`已插入 ${results.length} 张图片`);
+        }
+      });
+    });
+  }
 
   document.querySelectorAll('[data-action]').forEach(b =>
     b.addEventListener('click', () => {

@@ -1,8 +1,8 @@
-# MdDoc 0.4.0
+# MdDoc 0.5.0
 
 > [简体中文](../../README.md) | **English** | [繁體中文](README.zh-TW.md) | [日本語](README.ja.md) | [한국어](README.ko.md)
 
-**A calm, offline, zero-install portable Markdown & engineering document studio for Windows x64** (powered by Electron 45 and CodeMirror 6).
+**A calm, offline, zero-install single-file portable Markdown & engineering document studio for Windows x64** (powered by **Rust / Tauri 2** and **CodeMirror 6** — `8.2 MiB` single EXE, `5.07 MiB` portable ZIP, zero external DLLs).
 Single-pane Instant Rendering, Markdown Source View, and multi-tab editing work seamlessly together—all documents and images stay local with zero telemetry, cloud storage, or remote CDNs.
 
 ![MdDoc Light Workspace: Instant Rendering, Outline, Callout Blocks and Compact Tables](../assets/screenshots/editor-light.png)
@@ -45,7 +45,7 @@ Single-pane Instant Rendering, Markdown Source View, and multi-tab editing work 
 | **Images & File Watch** | Save-first local image paste/drop archived as PNG in `<doc>.assets` (24 MiB max per image); "Copy Document and Images..." portable bundle; parent-folder watch for clean auto-reload or conflict prompt |
 | **Offline Export** | **HTML** (dynamic escaped `<title>`, inlines local images & needed fonts), **PDF** (optional landscape & page numbers), **PNG** (16,000 px height cap), and editable **Word (`.docx`)** (task-list checkboxes & East Asian default font); *Note: Word export keeps math and Mermaid as source text* |
 | **Privacy & Security** | Sandboxed renderer with context isolation and Node disabled; strict Mermaid mode, DOMPurify sanitization, symlink/traversal rejection on local links & images, confirmation prompt before external HTTP(S) links |
-| **Footprint & Runtime** | Pruned runtime locales (`zh-CN` / `en-US` only, UI currently in Simplified Chinese); `0.4.0` replaced Vditor/Lute with CodeMirror 6 viewport virtualization, cutting offline frontend bundle size by 75.7% and accelerating 1 MiB edits by 456× (see [PERFORMANCE.md](../../PERFORMANCE.md)) |
+| **Footprint & Runtime** | `0.5.0` migrates the desktop shell to a single-file **Rust + Tauri 2** portable EXE (~8.2 MiB, zero sibling DLLs, using Windows Edge WebView2 Runtime) while retaining CodeMirror 6 viewport virtualization and millisecond 1 MiB editing (see [PERFORMANCE.md](../../PERFORMANCE.md)) |
 
 > Scope Note: MdDoc targets Windows x64 offline portability and data safety; it does not aim for full Typora feature parity.
 
@@ -54,7 +54,7 @@ Single-pane Instant Rendering, Markdown Source View, and multi-tab editing work 
 ## Getting Started
 
 ### Option 1: Run the Portable Release (No Node.js Required)
-1. Extract `MdDoc-0.4.0-Windows-x64.zip` into a writable local directory.
+1. Extract `MdDoc-0.5.0-Windows-x64.zip` into a writable local directory (requires Windows Edge WebView2 Runtime).
 2. Double-click `MdDoc.exe` (keep the entire extracted directory together; never copy `MdDoc.exe` alone).
 3. Settings, recent paths, and unsaved recovery drafts live in the unencrypted sibling `data/` directory—back it up before upgrading. Binaries are unsigned; verify source if Windows SmartScreen prompts.
 

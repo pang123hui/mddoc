@@ -12,8 +12,9 @@
 
 ## 架构
 
-- `src/main.js`：Electron 窗口、菜单、IPC、文档状态、文件对话框、恢复/偏好、本地协议、图片归档、HTML/PDF/PNG 导出。
-- `src/preload.js`：以 `contextBridge` 暴露精简 `desktop` API。
+- `src-tauri/`（默认发行壳，`0.5.0` 起）：Rust + Tauri 2 单文件便携桌面壳（复用 Windows 系统 Edge WebView2 Runtime），核心模块含 `lib.rs`（29 个全来源校验命令、`mddoc-doc` / `mddoc-export` 自定义协议、防抖异步恢复与退出串行锁、多屏窗口持久化）、`state.rs`、`file_utils.rs`、`doc_kind.rs`、`capacity.rs`、`recovery.rs`、`local_link.rs`、`copy_doc.rs`、`export_docx.rs`、`export_service.rs`；最小权限配置见 `src-tauri/capabilities/default.json`（禁止启用通用 `fs`/`shell` 插件）。
+- `src/ui/tauri-bridge.js`：零依赖 Tauri 2 `window.desktop` 适配层与捕获阶段应用级快捷键接管（仅在无 Electron preload 且检测到 Tauri 运行时激活）。
+- `src/main.js`、`src/preload.js`：保留 Electron 兼容壳与 `contextBridge` 桥接（用于现有 504 项 Node/Electron 自动化测试及无 WebView2 环境的 `npm run pack:electron` 回退）。
 - `src/ui/renderer.js`：统一 CodeMirror 6 编辑器编排（即时渲染、Markdown 源码与 TXT/C/H/JSON 原文）、编辑状态同步、大纲、主题、图片交互、DOMPurify 清理、导出内容准备。
 - `src/ui/cm6/`、`cm6-editor.css`：CodeMirror 6 视口虚拟化 Live Preview 引擎（`index.js`、`live-preview.js`、`line-status-gutter.js`、`search-highlight.js`、`mermaid-policy.js`、`katex-loader.js`、`hljs-loader.js`、`commands.js`）；由 `scripts/build.js` 通过 `esbuild` 离线打包至 `src/ui/vendor/cm6-editor.bundle.js`。代码复制按钮通过可信事件和编辑器外临时选区实现，不放宽 CSP、不添加剪贴板 IPC；`npm run test:code-copy` 在写入边界隔离，不能冒充系统剪贴板验收。
 - `src/ui/export-pipeline.js`、`export-content.css`：脱离编辑器的安全导出管线（`markdown-it` + 脱离文档树 DOM 数学水合 + Mermaid 严格 SVG + `resolveExportImageUrl` 每文档图片白名单 + `DOMPurify`）。
