@@ -46,7 +46,7 @@ async function authorizeWrite(d,target,initialObserved){
 function checkCapacity(extra=0){if(documents.size>=MAX_TABS)throw Error('最多同时打开 20 个标签，请先关闭一些文档。');if(sessionBytes(extra)>MAX_SESSION)throw Error('打开文档的文本总量限制为 48 MB，请先关闭一些文档。');}
 function activeDocument(id=doc.id){if(id!==doc.id)throw Error('文档已切换，请重试当前操作。');return doc;}
 const tabList=()=>[...documents.values()].map(d=>({id:d.id,kind:d.kind,readOnly:d.readOnly,name:d.path?path.basename(d.path):('未命名'+documentExtension(d.kind)),path:d.path,dirty:d.dirty}));
-let prefs={theme:'light',fontSize:18,pageWidth:'wide',recent:[]};
+let prefs={theme:'light',fontSize:18,pageWidth:'wide',recent:[],pdfLandscape:false,pdfPageNumbers:false};
 try{prefs={...prefs,...JSON.parse(fs.readFileSync(path.join(dataDir,'preferences.json'),'utf8'))};}catch{}
 const recoveryFile=path.join(dataDir,'recovery.json');
 const readme=()=>fs.readFileSync(path.join(__dirname,'welcome.md'),'utf8');
@@ -144,7 +144,7 @@ function runRecoveryAsync(){
 function docByteLength(d){if(d._bl?.t===d.text)return d._bl.b;const b=Buffer.byteLength(d.text);Object.defineProperty(d,'_bl',{value:{t:d.text,b},writable:true,configurable:true});return b;}
 function sessionBytes(extra=0,overrideId=null,overrideBytes=0){let sum=extra;for(const d of documents.values())sum+=d.id===overrideId?overrideBytes:docByteLength(d);return sum;}
 let lastMenuStateKey='';
-function title(){if(typeof Menu!=='undefined'){const stateKey=(doc.kind||'markdown')+':'+(doc.readOnly?'1':'0');if(stateKey!==lastMenuStateKey){const menu=Menu.getApplicationMenu();if(menu){lastMenuStateKey=stateKey;for(const id of ['source','copy-document','exports','replace']){const item=menu.getMenuItemById(id);if(item)item.enabled=!(isRawText(doc.kind)&&(['source','copy-document','exports'].includes(id)||doc.readOnly));}}}}if(win&&!win.isDestroyed())win.setTitle(`${doc.dirty?'● ':''}${doc.path?path.basename(doc.path):('未命名'+documentExtension(doc.kind))} · MdDoc`);}
+function title(){if(typeof Menu!=='undefined'){const stateKey=(doc.kind||'markdown')+':'+(doc.readOnly?'1':'0');if(stateKey!==lastMenuStateKey){const menu=Menu.getApplicationMenu();if(menu){lastMenuStateKey=stateKey;for(const id of ['source','copy-document','exports','replace','jump-heading']){const item=menu.getMenuItemById(id);if(item)item.enabled=!(isRawText(doc.kind)&&(['source','copy-document','exports','jump-heading'].includes(id)||doc.readOnly));}}}}if(win&&!win.isDestroyed())win.setTitle(`${doc.dirty?'● ':''}${doc.path?path.basename(doc.path):('未命名'+documentExtension(doc.kind))} · MdDoc`);}
 function loadFile(file){const kind=documentKind(file),target=fs.realpathSync(path.resolve(file));if(documentKind(target)!==kind)throw Error('文件别名与实际文件的文档类型不一致。');const existing=[...documents.values()].find(d=>d.path&&d.path.toLowerCase()===target.toLowerCase());if(existing){monitor.request(existing.id);if(doc!==existing&&[...documents.values()].some(d=>d.dirty))recordRecovery();doc=existing;title();return safeDoc();}const stat=fs.statSync(target);if(stat.size>MAX_DOCUMENT)throw Error('文档超过 12 MB。');const bytes=fs.readFileSync(target),parsed=decodeDocument(bytes),textBytes=Buffer.byteLength(parsed.text);checkCapacity(textBytes);doc={id:crypto.randomUUID(),generation:0,path:target,text:parsed.text,original:parsed.text,dirty:false,bom:parsed.bom,eol:parsed.eol,diskHash:hash(bytes),diskFingerprint:typeof fingerprint==='function'?fingerprint(stat):null,...textCapabilities(parsed.text,kind)};Object.defineProperty(doc,'_bl',{value:{t:doc.text,b:textBytes},writable:true,configurable:true});documents.set(doc.id,doc);monitor.reconcile();let openWarning;try{remember(doc.path);}catch(error){console.error('Recent files:',error);openWarning='文档已打开，但最近文件记录未能写入。可继续编辑和保存。';}recordRecovery();title();return {...safeDoc(),...(openWarning?{openWarning}:{})};}
 // Called only with native launch arguments or trusted File objects from the preload.
 function openDroppedFiles(files){
@@ -290,7 +290,7 @@ function registerIPC(){
  }));
  register('import-images',(items,id)=>exclusive(async()=>{const doc=activeDocument(id);if(isRawText(doc.kind))throw Error('TXT / C / H / JSON 文档不支持插入图片。');if(!Array.isArray(items)||items.length>20)throw Error('每次最多插入 20 张图片。');const results=[];for(const item of items){if(!(item.bytes instanceof Uint8Array)&&!Array.isArray(item.bytes))throw Error('图片数据无效');results.push(await writeImage(Buffer.from(item.bytes),item.name,doc));}return results;}));
  register('choose-images',id=>exclusive(async()=>{const doc=activeDocument(id);if(isRawText(doc.kind))throw Error('TXT / C / H / JSON 文档不支持插入图片。');if(!doc.path)throw Error('请先保存文档，再插入图片。');const r=await dialog.showOpenDialog(win,{title:'插入本地图片',properties:['openFile','multiSelections'],filters:[{name:'图片',extensions:['png','jpg','jpeg','webp','gif','bmp']}]});if(r.canceled)return [];const out=[];for(const f of r.filePaths.slice(0,20)){const st=await fs.promises.stat(f);if(!st.isFile())throw new Error('不能插入文件夹。');if(st.size>24*1024*1024)throw new Error('单张图片不能超过 24 MB。');out.push(await writeImage(await fs.promises.readFile(f),path.basename(f),doc));}return out;}));
- register('preferences',changes=>commitPrefsDelta(()=>{const delta={};if(changes&&['light','dark'].includes(changes.theme))delta.theme=changes.theme;if(Number.isInteger(changes?.fontSize)&&changes.fontSize>=14&&changes.fontSize<=26)delta.fontSize=changes.fontSize;if(['wide','reading'].includes(changes?.pageWidth))delta.pageWidth=changes.pageWidth;if(Number.isInteger(changes?.sidebarWidth)&&changes.sidebarWidth>=SIDEBAR_BOUNDS.minWidth&&changes.sidebarWidth<=SIDEBAR_BOUNDS.maxWidth)delta.sidebarWidth=changes.sidebarWidth;if(typeof changes?.headerCollapsed==='boolean')delta.headerCollapsed=changes.headerCollapsed;if(typeof changes?.sidebarHidden==='boolean')delta.sidebarHidden=changes.sidebarHidden;return delta;},true));
+ register('preferences',changes=>commitPrefsDelta(()=>{const delta={};if(changes&&['light','dark'].includes(changes.theme))delta.theme=changes.theme;if(Number.isInteger(changes?.fontSize)&&changes.fontSize>=14&&changes.fontSize<=26)delta.fontSize=changes.fontSize;if(['wide','reading'].includes(changes?.pageWidth))delta.pageWidth=changes.pageWidth;if(Number.isInteger(changes?.sidebarWidth)&&changes.sidebarWidth>=SIDEBAR_BOUNDS.minWidth&&changes.sidebarWidth<=SIDEBAR_BOUNDS.maxWidth)delta.sidebarWidth=changes.sidebarWidth;if(typeof changes?.headerCollapsed==='boolean')delta.headerCollapsed=changes.headerCollapsed;if(typeof changes?.sidebarHidden==='boolean')delta.sidebarHidden=changes.sidebarHidden;if(typeof changes?.pdfLandscape==='boolean')delta.pdfLandscape=changes.pdfLandscape;if(typeof changes?.pdfPageNumbers==='boolean')delta.pdfPageNumbers=changes.pdfPageNumbers;return delta;},true));
  register('clear-recent',()=>commitPrefsDelta(()=>({recent:[]})));
  register('open-link',openWebLink);
  register('open-rendered-link',(id,generation,href)=>exclusive(async()=>{
@@ -322,7 +322,12 @@ function registerIPC(){
  register('export',(kind,payload,id)=>exclusive(()=>exportService.exportDocument(kind,payload,activeDocument(id))));
 }
 // Export pages stay in memory inside export-service.js.
-const exportService=createExportService({session,BrowserWindow,dialog,nativeImage,fs,path,crypto,atomicWrite,atomicWriteAsync,imagePath,isRawText,secureSession,getWin:()=>win});
+function effectivePdfOptions(){
+ const merged={...prefs};
+ for(const entry of pendingPrefsDeltas){const d=entry.delta||entry.build();Object.assign(merged,d);}
+ return {landscape:merged.pdfLandscape===true,pageNumbers:merged.pdfPageNumbers===true};
+}
+const exportService=createExportService({session,BrowserWindow,dialog,nativeImage,fs,path,crypto,atomicWrite,atomicWriteAsync,imagePath,isRawText,secureSession,getWin:()=>win,getPdfOptions:effectivePdfOptions});
 const closeController=createCloseController({
  exclusive,
  getWin:()=>win,
@@ -374,9 +379,11 @@ function menu(){
    {id:'paste',role:'paste',label:'粘贴'},{role:'selectAll',label:'全选'},
    {type:'separator'},
    {label:'查找…',accelerator:'CmdOrCtrl+F',click:cmd('find')},
-   {label:'替换…',accelerator:'CmdOrCtrl+Alt+F',id:'replace',click:cmd('replace')}]},
+   {label:'替换…',accelerator:'CmdOrCtrl+Alt+F',id:'replace',click:cmd('replace')},
+   {label:'跳转到行…',accelerator:'CmdOrCtrl+G',click:cmd('goto-line')}]},
   {label:'视图(&V)',submenu:[
    {label:'命令面板…',accelerator:'CmdOrCtrl+Shift+P',click:cmd('palette')},
+   {label:'跳转到标题…',id:'jump-heading',accelerator:'CmdOrCtrl+Shift+O',click:cmd('jump-heading')},
    {label:'快速切换文档…',accelerator:'CmdOrCtrl+Alt+O',click:cmd('switch-document')},
    {label:'下一个标签',accelerator:'Ctrl+Tab',click:cmd('next-tab')},
    {label:'上一个标签',accelerator:'Ctrl+Shift+Tab',click:cmd('previous-tab')},

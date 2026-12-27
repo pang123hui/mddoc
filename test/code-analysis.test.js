@@ -6,3 +6,16 @@ test('JSON nonblocking syntax messages are Chinese, bounded and never contain do
 test('preview caps size and tokens but does not drop tail source',()=>{assert.equal(analyze('x'.repeat(PREVIEW_LIMIT+1),'c',true).skipped,true);const result=analyze('int '.repeat(18000),'h',true);assert.equal(result.tokens.length,TOKEN_LIMIT);assert.equal(result.tokenLimited,true);});
 test('escaped quotes and unterminated comments are handled linearly',()=>{const text='"a\\\"b" /* never ends'+'*'.repeat(100000);const result=analyze(text,'c',true);assert.equal(result.tokens.length,2);assert.deepEqual(result.tokens[0],[0,6,'string']);assert.equal(result.tokens[1][1],text.length);});
 test('unsupported kinds and nonstring content rejected',()=>{assert.throws(()=>analyze('x','markdown'));assert.throws(()=>analyze({},'json'));});
+test('JSON syntax errors report structured line/column location while valid JSON omits it',()=>{
+ const valid=analyze('{"ok":true}','json');assert.equal(valid.errorLocation,undefined);
+ const bad=analyze('{\n  "a": 1,\n  "b": }','json');
+ assert.match(bad.diagnostic,/未通过/);
+ assert(bad.errorLocation,'expected errorLocation');
+ assert.equal(bad.errorLocation.line,3);
+ assert(bad.errorLocation.column>=7);
+ // V8 error messages embed document snippets; content like "position 9" must not hijack location.
+ const spoofed1=analyze('{"a":position 9}','json');
+ assert.deepEqual(spoofed1.errorLocation,{line:1,column:6,offset:5});
+ const spoofed2=analyze('{"position 99":}','json');
+ assert.deepEqual(spoofed2.errorLocation,{line:1,column:16,offset:15});
+});

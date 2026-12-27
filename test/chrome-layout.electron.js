@@ -221,15 +221,39 @@ async function metrics(page) {
     assert.equal(revealed.sidebarHidden, false);
     assert(revealed.sidebarWidth >= 290 && revealed.sidebarWidth <= 310, 'persisted sidebarWidth: ' + revealed.sidebarWidth);
 
+    // RECENT starts collapsed by default to maximize outline viewport; clicking expands it and pointerleave collapses it.
+    assert.equal(await page.locator('#recent').isVisible(), false, 'recent list should default to collapsed');
+    assert.equal(await page.locator('#clear-recent').isVisible(), false, 'clear-recent should stay hidden while collapsed');
+    const collapsedOutlineHeight = await page.locator('#outline').evaluate(el => Math.round(el.getBoundingClientRect().height));
+
+    await page.locator('#recent-toggle').click();
+    assert.equal(await page.locator('#recent').isVisible(), true, 'clicking recent toggle should expand recent list');
+    assert.equal(await page.locator('#recent-toggle').getAttribute('aria-expanded'), 'true');
+    const expandedOutlineHeight = await page.locator('#outline').evaluate(el => Math.round(el.getBoundingClientRect().height));
+    assert(collapsedOutlineHeight > expandedOutlineHeight, 'collapsing recent must yield more height to outline');
+
     const recentBefore = await page.locator('#recent button').count();
     assert(recentBefore >= 2, 'expected at least 2 recent items, got ' + recentBefore);
     assert.equal(await page.locator('#clear-recent').isVisible(), true);
 
+    // Moving pointer away from recent section auto-collapses it.
+    const recentBox = await page.locator('#recent-section').boundingBox();
+    assert(recentBox, 'recent-section boundingBox must exist');
+    await page.mouse.move(recentBox.x + recentBox.width / 2, recentBox.y + recentBox.height / 2);
+    await page.mouse.move(recentBox.x + recentBox.width + 120, Math.max(10, recentBox.y - 80));
+    await page.waitForFunction(() => document.querySelector('#recent').hidden === true, null, { timeout: 5000 });
+    assert.equal(await page.locator('#recent-toggle').getAttribute('aria-expanded'), 'false');
+
+    // Re-expand to verify missing recent removal and one-click clear.
+    await page.locator('#recent-toggle').click();
+    assert.equal(await page.locator('#recent').isVisible(), true);
     await page.locator('#recent button').first().click();
     await page.waitForFunction(expected => document.querySelectorAll('#recent button').length === expected, recentBefore - 1);
     const toastText = await page.locator('#toast').innerText();
     assert.match(toastText, /移除/);
 
+    await page.locator('#recent-toggle').click();
+    assert.equal(await page.locator('#recent').isVisible(), true);
     await page.locator('#clear-recent').click();
     await page.waitForFunction(() => document.querySelectorAll('#recent button').length === 0);
     assert.equal(await page.locator('#clear-recent').isVisible(), false);

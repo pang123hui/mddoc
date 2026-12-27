@@ -85,3 +85,20 @@ test('timeout fallback preserves exact bounded text and ignores stale completion
 test('oversized manual preview bypass cannot create worker or fallback text',()=>{
  const h=fixture(),text='x'.repeat(256*1024+1);h.update({id:'c',kind:'c'},text);h.nodes.get('#raw-preview-open').onclick();assert.equal(h.workers.length,0);assert.notEqual(h.body.children.at(-1).children[2].textContent,text);assert.equal(h.timers.size,0);
 });
+
+test('JSON error location reveals jump button and forwards location on click, then hides when valid',()=>{
+ const nodes=new Map(['#raw-assist','#raw-diagnostic','#raw-preview-open','#raw-jump-error'].map(id=>[id,{hidden:true,textContent:'',disabled:false,title:''}]));
+ const timers=new Map(),workers=[],jumps=[];let serial=0,state={id:'j',kind:'json'},text='{"a":}';
+ class Worker{constructor(){workers.push(this);}postMessage(){}terminate(){}}
+ const c={Worker,document:{querySelector:s=>nodes.get(s)},clearTimeout:id=>timers.delete(id),setTimeout:(fn,ms)=>{const id=++serial;timers.set(id,{fn,ms});return id;}};
+ vm.createContext(c);vm.runInContext(source,c);
+ const api=c.MdDocRawAssist.create({getState:()=>state,getText:()=>text,onJumpError:loc=>jumps.push(loc)});
+ api.update(state,text);[...timers.values()][0].fn();
+ workers[0].onmessage({data:{diagnostic:'JSON 语法未通过',errorLocation:{line:1,column:6,offset:5}}});
+ assert.equal(nodes.get('#raw-jump-error').hidden,false);
+ nodes.get('#raw-jump-error').onclick();
+ assert.deepEqual(jumps,[{line:1,column:6,offset:5}]);
+ text='{"a":1}';api.update(state,text);
+ assert.equal(nodes.get('#raw-jump-error').hidden,true);
+ api.dispose();
+});

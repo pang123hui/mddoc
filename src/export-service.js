@@ -21,12 +21,30 @@ function createExportService(deps) {
     isRawText,
     secureSession,
     getWin,
+    getPdfOptions = () => ({}),
     markdownToDocx = () => require('./export-docx').markdownToDocx,
     timeoutMs = DEFAULT_EXPORT_TIMEOUT_MS,
     setTimeout: setTimer = setTimeout,
     clearTimeout: clearTimer = clearTimeout,
     Response: ResponseClass = Response,
   } = deps;
+
+  const escapeHtml = value => String(value || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+
+  function resolveExportTitle(payload, doc) {
+    const explicit = typeof payload?.title === 'string' ? payload.title.trim() : '';
+    if (explicit) return explicit.slice(0, 200);
+    if (doc?.path) {
+      const stem = path.basename(doc.path, path.extname(doc.path)).trim();
+      if (stem) return stem.slice(0, 200);
+    }
+    return 'MdDoc export';
+  }
 
   let exportSession;
   const exportPages = new Map();
@@ -114,8 +132,16 @@ function createExportService(deps) {
     }
 
     // The HTML is sanitized in the renderer. A scriptless, isolated export window provides a second boundary.
+    const pdfOpts = kind === 'pdf' ? (getPdfOptions() || {}) : {};
+    const landscape = kind === 'pdf' && pdfOpts.landscape === true;
+    const pageNumbers = kind === 'pdf' && pdfOpts.pageNumbers === true;
+    const pageSizeCss = landscape ? 'A4 landscape' : 'A4';
+    const extraCss = (landscape || pageNumbers)
+      ? `\n@page{size:${pageSizeCss};margin:${pageNumbers ? '15mm 15mm 19mm 15mm' : '15mm'}}`
+      : '';
+    const titleText = escapeHtml(resolveExportTitle(payload, doc));
     const csp = "default-src 'none'; img-src data: mddoc:; style-src 'unsafe-inline' mddoc:; font-src data: mddoc:; script-src 'none'; base-uri 'none'; form-action 'none'";
-    const html = `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${csp}"><meta name="viewport" content="width=device-width"><title>MdDoc export</title><style>${payload.css || ''}</style></head><body><article class="vditor-reset">${payload.html}</article></body></html>`;
+    const html = `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${csp}"><meta name="viewport" content="width=device-width"><title>${titleText}</title><style>${(payload.css || '') + extraCss}</style></head><body><article class="vditor-reset">${payload.html}</article></body></html>`;
     if (kind === 'html') {
       await writeOutput(r.filePath, html);
       return r.filePath;
@@ -171,12 +197,19 @@ function createExportService(deps) {
           );
           assertActive();
           if (kind === 'pdf') {
-            const bytes = await render.webContents.printToPDF({
+            const pdfSettings = {
               printBackground: true,
               pageSize: 'A4',
+              landscape,
               preferCSSPageSize: true,
-              margins: { top: 0.55, bottom: 0.55, left: 0.6, right: 0.6 },
-            });
+              margins: { top: 0.55, bottom: pageNumbers ? 0.72 : 0.55, left: 0.6, right: 0.6 },
+            };
+            if (pageNumbers) {
+              pdfSettings.displayHeaderFooter = true;
+              pdfSettings.headerTemplate = '<div></div>';
+              pdfSettings.footerTemplate = '<div style="width:100%;font-size:9px;color:#666;text-align:center;font-family:\'Segoe UI\',\'Microsoft YaHei\',sans-serif;"><span class="pageNumber"></span> / <span class="totalPages"></span></div>';
+            }
+            const bytes = await render.webContents.printToPDF(pdfSettings);
             assertActive();
             await writeOutput(r.filePath, bytes, () => settled);
           } else {

@@ -2,6 +2,12 @@
 
 本文件按时间记录近期版本验证；标题不再跟随当前版本，历史章节保留当时的版本号和限制。`0.3.35` 及更早（含 `0.1.1`）的早期验证记录已归档至 [docs/archive/VALIDATION_HISTORY.md](docs/archive/VALIDATION_HISTORY.md)。
 
+## 0.3.50 验证汇总（2026-12-22，记录日期 UTC+08:00）
+
+- **独立代码评审与源码门禁**：独立评审发现的 2 项 P0（`Ctrl+G` 与 Vditor `inline-code` 冲突、`test:composition` 因 `RECENT` 默认折叠适配）、9 项 P1（含 `scrollIntoView` 同步布局耗尽保护窗口、PDF 偏好并发回滚、V8 JSON 报错内容劫持、源码选区焦点归属、正则防抖/低代理推进、大纲/源码导航释放引用、`RECENT` 失焦与触控边界）及 5 项 P2 全部修复并补齐测试后，`npm run verify` 5/5 全通过（发布一致性 `0.3.50`、`build` `549` 条许可证条目、单元 `614/614`、`test:integration` `17/17`、性能预算 `12/12`）；`MDDOC_TEST_HIDDEN=1` 顺序通过 `test:outline-search-nav`、`test:outline-navigation`（`completed: true`）、`test:palette`、`test:search`、`search-dense.electron.js`、`replace-capacity.electron.js`、`test:code-raw`（首跑 C 预览偶发 Worker 2s 超时，复跑 `25/25`）、`test:layout`、`test:chrome-layout`、`test:composition`（`23/23`）与 `test:tabs-undo`（`25/25`）。
+- **便携包激活与验收**：最终候选 `pack-b1e7b9d6-6b33-4384-aaea-b1a5e22eae0a` 一次性通过隔离 `exit-processes.electron.js`（`2/2`，`remaining: []`）、`test:integration`（`17/17`，HTML `512,673` B / PDF `106,217` B / PNG `40,243` B / DOCX `9,494` B）、`test:outline-search-nav` 与 `test:chrome-layout`；已 `--activate` 更新正式 `dist/`：`MdDoc-0.3.50-Windows-x64.zip` 为 `146,685,245` B，`MdDoc.exe` `249,836,032` B，`app.asar` `18,683,551` B，`win-unpacked`（不含 `data`）`23` 个文件合计 `342,773,025` B，`locales` `2` 个（`en-US.pak`、`zh-CN.pak`），原有 `data` `75` 个文件完整保留，旧版送入回收站。
+- **已激活正式包回归**：正式 `dist\win-unpacked\MdDoc.exe` 一次性通过隔离 `exit-processes.electron.js`（`2/2`，`remaining: []`）、`test:integration`（`17/17`，HTML `512,673` B / PDF `106,217` B / PNG `40,243` B / DOCX `9,493` B）、`test:outline-search-nav` 与 `test:chrome-layout`；说明：隐藏窗口自动化验收不替代真实系统物理快捷键与 IME 候选交互验收，`dist/` 仅留本机不入库。
+
 ## 0.3.49 验证汇总（2026-12-20，记录日期 UTC+08:00）
 
 - **源码门禁与专项回归**：独立评审（环境无 `coderabbit` CLI，改为深度静态审查 + Node/Lute 复现）发现的 2 项主要问题（`headings()` 漏处理 `text_special`、`onInvalidate` 未同步清 `liveUnits`/`richText`/`cache`）及次要边界全部修复后，`npm run verify` 5/5 全通过（发布一致性 `0.3.49`、`build` `549` 条许可证条目、单元 `602/602`、`test:integration` `17/17`、性能预算 `12/12`）；`MDDOC_TEST_HIDDEN=1` 专项通过 `test:line-status`（`29/29`）与 `test:outline-navigation`（`completed: true`）。

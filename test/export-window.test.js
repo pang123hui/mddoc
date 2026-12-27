@@ -284,3 +284,66 @@ test('export service uses atomicWriteAsync with shouldAbort and deduplicates DOC
   await assert.rejects(() => service.exportDocument('pdf', payload, doc), /导出已取消/);
   assert.equal(sawAbortFn, true);
 });
+
+test('HTML export escapes dynamic title and PDF export applies landscape/page-number options', async () => {
+  const writes = [];
+  const pdfCalls = [];
+  let capturedHtml = '';
+  const s = {
+    webRequest: { onBeforeRequest() {} },
+    protocol: { handle(_scheme, handler) { s.handler = handler; } },
+    setPermissionRequestHandler() {},
+    setPermissionCheckHandler() {},
+  };
+  class BrowserWindow {
+    constructor() {
+      this.webContents = {
+        id: 1,
+        setWindowOpenHandler() {},
+        on() {},
+        executeJavaScript: async () => undefined,
+        printToPDF: async opts => { pdfCalls.push(opts); return Buffer.from('PDF'); },
+      };
+    }
+    async loadURL(url) {
+      const response = s.handler({ url, method: 'GET' });
+      capturedHtml = await response.text();
+    }
+    isDestroyed() { return false; }
+    destroy() {}
+  }
+  let pdfOpts = { landscape: false, pageNumbers: false };
+  const service = createExportService({
+    isRawText: require('../src/document-kind').isRawText,
+    session: { fromPartition: () => s },
+    secureSession: () => {},
+    BrowserWindow,
+    dialog: { showSaveDialog: async () => ({ canceled: false, filePath: 'out.html' }) },
+    nativeImage: {},
+    fs: { promises: { readFile: async () => Buffer.from('') } },
+    getWin: () => ({}),
+    getPdfOptions: () => pdfOpts,
+    path,
+    crypto,
+    atomicWrite: (file, bytes) => writes.push({ file, bytes }),
+    imagePath: (dir, src) => path.join(dir, src),
+  });
+
+  await service.exportDocument('html', { html: '<p>ok</p>', css: '', title: '架构 <设计> & "评审"' }, doc);
+  assert.match(String(writes[0].bytes), /<title>架构 &lt;设计&gt; &amp; &quot;评审&quot;<\/title>/);
+
+  await service.exportDocument('html', { html: '<p>ok</p>', css: '' }, { path: 'C:\\docs\\Spec_V1.md' });
+  assert.match(String(writes[1].bytes), /<title>Spec_V1<\/title>/);
+
+  await service.exportDocument('pdf', payload, doc);
+  assert.equal(pdfCalls[0].landscape, false);
+  assert.equal(pdfCalls[0].displayHeaderFooter, undefined);
+  assert(!capturedHtml.includes('A4 landscape'));
+
+  pdfOpts = { landscape: true, pageNumbers: true };
+  await service.exportDocument('pdf', payload, doc);
+  assert.equal(pdfCalls[1].landscape, true);
+  assert.equal(pdfCalls[1].displayHeaderFooter, true);
+  assert.match(pdfCalls[1].footerTemplate, /pageNumber.*totalPages/);
+  assert(capturedHtml.includes('@page{size:A4 landscape;margin:15mm 15mm 19mm 15mm}'));
+});

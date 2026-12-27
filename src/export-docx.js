@@ -42,11 +42,12 @@ async function markdownToDocx(markdown, options = {}) {
   const numbering = [];
   let listId = 0;
 
-  async function inline(children = [], base = {}) {
+  async function inline(children = [], base = {}, inlineOptions = {}) {
     const output = [];
     const format = { ...base };
     const counts = { bold: 0, italics: 0, strike: 0 };
     let link = null;
+    let checkTaskPrefix = inlineOptions.taskList === true;
     function push(run) { (link ? link.children : output).push(run); }
     function flushLink() {
       if (!link) return;
@@ -56,14 +57,17 @@ async function markdownToDocx(markdown, options = {}) {
     for (const token of children) {
       const mark = { strong: 'bold', em: 'italics', s: 'strike' }[token.type.replace(/_(open|close)$/, '')];
       if (mark && /_(open|close)$/.test(token.type)) {
+        checkTaskPrefix = false;
         counts[mark] += token.nesting;
         format[mark] = Boolean(base[mark] || counts[mark] > 0);
       } else if (token.type === 'link_open') {
+        checkTaskPrefix = false;
         flushLink();
         link = { url: token.attrGet('href') || '', children: [] };
       } else if (token.type === 'link_close') {
         flushLink();
       } else if (token.type === 'image') {
+        checkTaskPrefix = false;
         const src = token.attrGet('src');
         let resolved;
         if (localImage(src) && typeof options.resolveImage === 'function') {
@@ -81,11 +85,23 @@ async function markdownToDocx(markdown, options = {}) {
           push(new TextRun({ ...format, text: `[${token.content || 'Image'}]`, italics: true, color: '777777' }));
         }
       } else if (token.type === 'softbreak' || token.type === 'hardbreak') {
+        checkTaskPrefix = false;
         push(new TextRun({ ...format, text: '', break: 1 }));
       } else if (token.type === 'code_inline') {
+        checkTaskPrefix = false;
         push(new TextRun({ ...format, text: token.content, font: 'Consolas', shading: { fill: 'F1F3F5' } }));
       } else if (token.content) {
-        push(new TextRun({ ...format, text: token.content }));
+        let text = token.content;
+        if (checkTaskPrefix) {
+          checkTaskPrefix = false;
+          const task = /^\[([ xX])\](?:\s+|$)/.exec(text);
+          if (task) {
+            const rest = text.slice(task[0].length);
+            const symbol = task[1].toLowerCase() === 'x' ? '☑' : '☐';
+            text = rest ? `${symbol} ${rest}` : symbol;
+          }
+        }
+        push(new TextRun({ ...format, text }));
       }
     }
     flushLink();
@@ -94,11 +110,16 @@ async function markdownToDocx(markdown, options = {}) {
 
   const lists = [];
   let quoteDepth = 0, calloutDepth = 0;
-  function paragraphOptions() {
+  function isTaskInline(children = []) {
+    const first = children[0];
+    return !!(first && first.type === 'text' && /^\[([ xX])\](?:\s+|$)/.test(first.content || ''));
+  }
+  function paragraphOptions({ suppressBullet = false } = {}) {
     const props = { spacing: { after: 160, line: 300 } };
     const list = lists[lists.length - 1];
     if (list && list.pending) {
-      props.numbering = { reference: list.reference, level: Math.min(lists.length - 1, 8) };
+      if (suppressBullet) props.indent = { left: lists.length * 720, hanging: 300 };
+      else props.numbering = { reference: list.reference, level: Math.min(lists.length - 1, 8) };
       list.pending = false;
     } else if (list) {
       props.indent = { left: lists.length * 720 };
@@ -169,7 +190,7 @@ async function markdownToDocx(markdown, options = {}) {
         start, alignment: AlignmentType.LEFT,
         style: { paragraph: { indent: { left: (level + 1) * 720, hanging: 300 } } },
       })) });
-      lists.push({ reference, pending: false });
+      lists.push({ reference, ordered, pending: false });
     } else if (token.type === 'bullet_list_close' || token.type === 'ordered_list_close') {
       lists.pop();
     } else if (token.type === 'list_item_open') {
@@ -180,9 +201,12 @@ async function markdownToDocx(markdown, options = {}) {
       quoteDepth--;
     } else if (token.type === 'heading_open' || token.type === 'paragraph_open') {
       const next = tokens[i + 1];
-      content.push(new Paragraph({ ...paragraphOptions(),
+      const topList = lists[lists.length - 1];
+      const children = next && next.type === 'inline' ? next.children : [];
+      const isTaskParagraph = token.type === 'paragraph_open' && quoteDepth === 0 && !!topList && !topList.ordered && topList.pending && isTaskInline(children);
+      content.push(new Paragraph({ ...paragraphOptions({ suppressBullet: isTaskParagraph }),
         heading: token.type === 'heading_open' ? HEADINGS[Number(token.tag.slice(1))] : undefined,
-        children: await inline(next && next.type === 'inline' ? next.children : []),
+        children: await inline(children, {}, { taskList: isTaskParagraph }),
       }));
       if (next && next.type === 'inline') i++;
     } else if (token.type === 'fence' || token.type === 'code_block') {
@@ -202,7 +226,7 @@ async function markdownToDocx(markdown, options = {}) {
   const document = new Document({
     title: options.title || 'Markdown document', creator: 'MdDoc',
     description: 'Exported offline from Markdown. Diagrams and formulas are preserved as source.',
-    styles: { default: { document: { run: { font: 'Calibri', size: FONT_HALF_POINTS } } } },
+    styles: { default: { document: { run: { font: { ascii: 'Calibri', hAnsi: 'Calibri', eastAsia: 'Microsoft YaHei', cs: 'Calibri' }, size: FONT_HALF_POINTS } } } },
     numbering: { config: numbering },
     sections: [{ properties: { page: { size: { width:PAGE_WIDTH,height:PAGE_HEIGHT }, margin: { top:PAGE_MARGIN,right:PAGE_MARGIN,bottom:PAGE_MARGIN,left:PAGE_MARGIN } } }, children: content.length ? content : [new Paragraph('')] }],
   });

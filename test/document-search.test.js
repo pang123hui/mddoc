@@ -161,3 +161,38 @@ test('compact index retains exact sized typed storage even for sparse searches',
  const single=make('x','x');assert.equal(single.length,1);assert.equal(allocated.at(-1).byteLength,8);
  allocated=[];const many=make('x'.repeat(1025),'x');assert.equal(many.length,1025);assert.deepEqual(allocated.map(a=>a.byteLength),[8192,8192,8]);
 });
+
+test('regex search handles multiline anchors, zero-width progress, errors and capture-group replacement', () => {
+  const text = 'ID_01: alpha\nID_02: beta\nID_03: gamma';
+  assert.deepEqual(findMatches(text, '^ID_\\d+', { regex: true }), [
+    { start: 0, end: 5 },
+    { start: 13, end: 18 },
+    { start: 25, end: 30 },
+  ]);
+  // Zero-width regex must terminate safely without infinite loops or skipping after unpaired high surrogate
+  const emptyHits = findMatches('a😀b\ud83dx', '^|$|(?=b)|(?=x)', { regex: true });
+  assert(emptyHits.some(m => m.start === 5), 'must still match lookahead after unpaired high surrogate');
+  assert.deepEqual(findMatches('\ud83dx', '(?=.)', { regex: true }), [{ start: 0, end: 0 }, { start: 1, end: 1 }]);
+  // Invalid regex throws pure Chinese error without raw V8 English details
+  assert.throws(() => findMatches('abc', '[unclosed', { regex: true }), /^Error: 正则表达式语法无效/);
+  // Capture groups, $&, $$, named groups in regex mode
+  const replacedAll = replaceAll(text, 'ID_(\\d+):\\s+(?<word>\\w+)', '[$1]=$<word> ($& $$)', { regex: true });
+  assert.equal(replacedAll.count, 3);
+  assert.equal(replacedAll.text, '[01]=alpha (ID_01: alpha $)\n[02]=beta (ID_02: beta $)\n[03]=gamma (ID_03: gamma $)');
+  const replacedOne = replaceOne(text, 'ID_(\\d+)', 'REQ-$1', 1, { regex: true });
+  assert.equal(replacedOne.count, 1);
+  assert.equal(replacedOne.text, 'ID_01: alpha\nREQ-02: beta\nID_03: gamma');
+  assert.equal(replacedOne.selectionStart, 13);
+  assert.equal(replacedOne.selectionEnd, 19);
+  // Literal mode still keeps $1 and $& verbatim
+  assert.equal(replaceAll('a b', 'a', '$1$&', { regex: false }).text, '$1$& b');
+});
+
+test('regex replacement still enforces streaming byte budget before allocating fragments', () => {
+  const vm = require('node:vm'), fs = require('node:fs'), context = { module: { exports: {} } };
+  vm.createContext(context);
+  vm.runInContext(fs.readFileSync(require.resolve('../src/ui/document-search'), 'utf8'), context);
+  vm.runInContext("String.prototype.slice=function(){throw Error('fragment allocated before budget')};Array.prototype.join=function(){throw Error('parts joined before budget')};", context);
+  assert.throws(() => vm.runInContext("module.exports.replaceAll('aa','(a)','$1$1$1',{regex:true,budget:{maxTextBytes:5}})", context), /超过容量限制/);
+  assert.throws(() => vm.runInContext("module.exports.replaceOne('aa','(a)','$1$1$1',0,{regex:true,budget:{maxTextBytes:3}})", context), /超过容量限制/);
+});

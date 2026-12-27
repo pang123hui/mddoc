@@ -1,4 +1,4 @@
-# MdDoc 0.3.49
+# MdDoc 0.3.50
 
 > [简体中文](../../README.md) | **English** | [繁體中文](README.zh-TW.md) | [日本語](README.ja.md) | [한국어](README.ko.md)
 
@@ -13,7 +13,7 @@ Single-pane Instant Rendering, Markdown Source View, and multi-tab editing work 
 
 ### 1. Light Workspace: Single-Pane Instant Rendering & Outline
 - **Write & read in one pane**: Supports headings, task lists, fenced code blocks, blockquotes, compact content-sampled tables, and `:::callout` blocks (double-click to edit raw directive syntax).
-- **Comfortable reading controls**: Persistent outline and recent files sidebar (supports drag-resizing down to 180 px with double-click reset, persisted sidebar visibility, one-click recent list clearing, and auto-removal of missing paths), collapsible header bar for extra reading room, **14–26 px font scaling**, and **Wide / Reading page width** toggle persisted across sessions.
+- **Comfortable reading controls**: Persistent outline (with quick keyword/level filtering and `Ctrl+Shift+O` jump-to-heading) and recent files sidebar (supports drag-resizing down to 180 px with double-click reset, persisted sidebar visibility, one-click recent list clearing, and auto-removal of missing paths), collapsible header bar for extra reading room, **14–26 px font scaling**, and **Wide / Reading page width** toggle persisted across sessions.
 - **Line-by-line change gutter**: A subtle green bar tracks saved baseline alignment, highlighting modified or inserted lines in red until undone or saved.
 
 ### 2. Dark Theme, Engineering Diagrams & Math
@@ -26,13 +26,13 @@ Single-pane Instant Rendering, Markdown Source View, and multi-tab editing work 
 ![MdDoc Source View: Document Find Highlights and Capacity-Safe Replace](../assets/screenshots/source-search.png)
 
 - **Instant mode switching (`Ctrl+/`)**: Shares bounded incremental undo/redo history across Rich and Source modes while preserving `BOM` and `LF`/`CRLF` line endings on unchanged saves.
-- **Large-document protection**: Documents over 400,000 characters default to Source mode to avoid blocking full-tree rendering; Find & Replace (`Ctrl+F` / `Ctrl+Alt+F`) validates UTF-8 encoding, per-file, and total session capacity budgets before modifying text.
+- **Large-document protection**: Documents over 400,000 characters default to Source mode to avoid blocking full-tree rendering; the status bar shows Source/Raw line & column with `Ctrl+G` Go-to-Line; Find & Replace (`Ctrl+F` / `Ctrl+Alt+F`) supports selection seeding, optional regex search & capture-group replace, and validates UTF-8 encoding, per-file, and total session capacity budgets before modifying text.
 
 ### 4. Lossless Raw Text & Code Editing: `.txt` / `.c` / `.h` / `.json`
 ![MdDoc C Raw Text Mode with Read-Only Syntax Highlight Preview](../assets/screenshots/code-preview.png)
 
 - **Byte-faithful raw channel**: Opens `.txt`, `.c`, `.h`, and `.json` as strict UTF-8 without Markdown re-serialization; mixed line endings or standalone CR open safely as read-only.
-- **On-demand syntax preview & JSON check**: `.c` / `.h` / `.json` provide a disposable read-only syntax-highlight preview (rendered strictly as text nodes, never executed); `.json` runs non-blocking syntax checks in a 2-second timeout Worker.
+- **On-demand syntax preview & JSON check**: `.c` / `.h` / `.json` provide a disposable read-only syntax-highlight preview (rendered strictly as text nodes, never executed); `.json` runs non-blocking syntax checks in a 2-second timeout Worker with one-click error location jump.
 
 ---
 
@@ -43,9 +43,9 @@ Single-pane Instant Rendering, Markdown Source View, and multi-tab editing work 
 | **Writing & Layout** | Single-pane Instant Rendering, Source View, `[TOC]`, content-weighted compact tables shared with export, `:::callout` directives, automatic Source default above 400k chars |
 | **Multi-Tab & Recovery** | Up to 20 tabs in a single shared editor (12 MiB per document, 48 MiB open total); middle-click to close tabs, mouse-wheel horizontal tab scrolling, "Close Other Tabs", tab context menu (close / copy path / show in Explorer), drag-and-drop open, Windows second-instance window reuse, async debounced crash draft recovery with close-time flush |
 | **Images & File Watch** | Save-first local image paste/drop archived as PNG in `<doc>.assets` (24 MiB max per image); "Copy Document and Images..." portable bundle; parent-folder watch for clean auto-reload or conflict prompt |
-| **Offline Export** | **HTML** (inlines local images & needed fonts), **PDF**, **PNG** (16,000 px height cap), and editable **Word (`.docx`)**; *Note: Word export keeps math and Mermaid as source text* |
+| **Offline Export** | **HTML** (dynamic escaped `<title>`, inlines local images & needed fonts), **PDF** (optional landscape & page numbers), **PNG** (16,000 px height cap), and editable **Word (`.docx`)** (task-list checkboxes & East Asian default font); *Note: Word export keeps math and Mermaid as source text* |
 | **Privacy & Security** | Sandboxed renderer with context isolation and Node disabled; strict Mermaid mode, DOMPurify sanitization, symlink/traversal rejection on local links & images, confirmation prompt before external HTTP(S) links |
-| **Footprint & Runtime** | Pruned runtime locales (`zh-CN` / `en-US` only, UI currently in Simplified Chinese); `0.3.40`–`0.3.49` hardened startup preload, offscreen export timeouts/crash recovery, modular architecture, disk fingerprint reuse, and async recovery writes (see [PERFORMANCE.md](../../PERFORMANCE.md)) |
+| **Footprint & Runtime** | Pruned runtime locales (`zh-CN` / `en-US` only, UI currently in Simplified Chinese); `0.3.40`–`0.3.50` hardened startup preload, offscreen export timeouts/crash recovery, modular architecture, disk fingerprint reuse, and async recovery writes (see [PERFORMANCE.md](../../PERFORMANCE.md)) |
 
 > Scope Note: MdDoc targets Windows x64 offline portability and data safety; it does not aim for full Typora feature parity.
 
@@ -54,7 +54,7 @@ Single-pane Instant Rendering, Markdown Source View, and multi-tab editing work 
 ## Getting Started
 
 ### Option 1: Run the Portable Release (No Node.js Required)
-1. Extract `MdDoc-0.3.49-Windows-x64.zip` into a writable local directory.
+1. Extract `MdDoc-0.3.50-Windows-x64.zip` into a writable local directory.
 2. Double-click `MdDoc.exe` (keep the entire extracted directory together; never copy `MdDoc.exe` alone).
 3. Settings, recent paths, and unsaved recovery drafts live in the unencrypted sibling `data/` directory—back it up before upgrading. Binaries are unsigned; verify source if Windows SmartScreen prompts.
 
@@ -91,6 +91,7 @@ npm run pack
 | `Ctrl + Tab` / `Shift+Tab` | Next / Previous tab | `Ctrl + Alt + O` | Switch open tab |
 | `Ctrl + W` | Close current tab | `Ctrl + Click` (link) | Open workspace-relative MD/HTML or external URL |
 | `Ctrl + Alt + B` | Show / hide sidebar | `Ctrl + Alt + H` | Collapse / expand header bar |
+| `Ctrl + Shift + O` | Jump to heading | `Ctrl + G` | Go to line (Source / Raw) |
 
 ---
 

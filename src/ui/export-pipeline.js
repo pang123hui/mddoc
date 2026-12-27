@@ -250,9 +250,23 @@
           FORBID_ATTR: ['srcset'],
           ADD_ATTR: ['target'],
         });
+        let headingTitle = '';
+        const firstH1 = stage.querySelectorAll?.('h1')?.[0];
+        if (firstH1) {
+          if (typeof firstH1.cloneNode === 'function') {
+            const clone = firstH1.cloneNode(true);
+            clone.querySelectorAll?.('.katex-mathml,script,style')?.forEach?.(n => n.remove());
+            headingTitle = (clone.textContent || '').trim();
+          } else {
+            headingTitle = (firstH1.textContent || '').trim();
+          }
+        }
+        const docStem = state?.name ? state.name.replace(/\.[^.]+$/, '') : '';
+        const exportTitle = headingTitle || docStem || 'MdDoc export';
         return {
           html,
           css: await invokeCssForExport(stage.querySelectorAll('.katex,.language-math').length > 0),
+          title: exportTitle,
         };
       } finally {
         stage.replaceChildren();

@@ -16,16 +16,108 @@ function tokens(text,kind){
  }
  return {tokens:result,tokenLimited:i<n};
 }
+function offsetToLineColumn(text,at){
+ const clamped=Math.max(0,Math.min(text.length,at));
+ let line=1,column=1;
+ for(let i=0;i<clamped;i++){if(text.charCodeAt(i)===10){line++;column=1;}else column++;}
+ return {line,column,offset:clamped};
+}
+function locateJsonError(text){
+ const n=text.length;let i=0;
+ const ws=()=>{while(i<n){const c=text.charCodeAt(i);if(c===32||c===9||c===10||c===13)i++;else break;}};
+ const fail=at=>{const err=new Error('json');err.at=at;throw err;};
+ function parseString(){
+  i++;
+  while(i<n){
+   const c=text.charCodeAt(i);
+   if(c===34){i++;return;}
+   if(c===92){
+    i++;if(i>=n)fail(i);
+    const esc=text[i];
+    if('"\\/bfnrt'.includes(esc)){i++;continue;}
+    if(esc==='u'){i++;for(let k=0;k<4;k++){if(i>=n||!/[0-9a-fA-F]/.test(text[i]))fail(i);i++;}continue;}
+    fail(i);
+   }
+   if(c<32)fail(i);
+   i++;
+  }
+  fail(n);
+ }
+ function parseNumber(){
+  if(text[i]==='-')i++;
+  if(i>=n)fail(i);
+  if(text[i]==='0')i++;
+  else if(text[i]>='1'&&text[i]<='9'){while(i<n&&text[i]>='0'&&text[i]<='9')i++;}
+  else fail(i);
+  if(text[i]==='.'){i++;if(i>=n||!(text[i]>='0'&&text[i]<='9'))fail(i);while(i<n&&text[i]>='0'&&text[i]<='9')i++;}
+  if(text[i]==='e'||text[i]==='E'){i++;if(text[i]==='+'||text[i]==='-')i++;if(i>=n||!(text[i]>='0'&&text[i]<='9'))fail(i);while(i<n&&text[i]>='0'&&text[i]<='9')i++;}
+ }
+ function parseValue(depth){
+  if(depth>512)fail(i);
+  ws();if(i>=n)fail(i);
+  const c=text[i];
+  if(c==='"'){parseString();return;}
+  if(c==='-'||(c>='0'&&c<='9')){parseNumber();return;}
+  if(c==='{'){
+   i++;ws();if(text[i]==='}'){i++;return;}
+   while(true){
+    ws();if(text[i]!=='"')fail(i);
+    parseString();ws();if(text[i]!==':')fail(i);i++;
+    parseValue(depth+1);ws();
+    if(text[i]===','){i++;continue;}
+    if(text[i]==='}'){i++;return;}
+    fail(i);
+   }
+  }
+  if(c==='['){
+   i++;ws();if(text[i]===']'){i++;return;}
+   while(true){
+    parseValue(depth+1);ws();
+    if(text[i]===','){i++;continue;}
+    if(text[i]===']'){i++;return;}
+    fail(i);
+   }
+  }
+  if(text.startsWith('true',i)){i+=4;return;}
+  if(text.startsWith('false',i)){i+=5;return;}
+  if(text.startsWith('null',i)){i+=4;return;}
+  fail(i);
+ }
+ try{parseValue(0);ws();if(i<n)fail(i);return null;}
+ catch(err){return Number.isInteger(err?.at)?offsetToLineColumn(text,err.at):null;}
+}
 function analyze(text,kind,preview=false){
  if(typeof text!=='string'||!['c','h','json'].includes(kind))throw Error('Invalid analysis request');
- let diagnostic=kind==='json'?'JSON 语法检查中…':'原文编辑；语法着色仅辅助阅读，不执行或编译代码。';
+ let diagnostic=kind==='json'?'JSON 语法检查中…':'原文编辑；语法着色仅辅助阅读，不执行或编译代码。',errorLocation=null;
  if(kind==='json'){
   if(text.length>JSON_LIMIT)diagnostic='JSON 超过 1 Mi 字符，已跳过语法检查；可照常编辑和保存。';
-  else try{JSON.parse(text);diagnostic='JSON 语法有效（不检查字段含义或重复键）。';}catch(e){const message=String(e.message);const position=message.match(/position (\d+)/i);let where='';if(position){const at=Math.min(text.length,Number(position[1]));let line=1,column=1;for(let i=0;i<at;i++){if(text[i]==='\n'){line++;column=1;}else column++;}where=`第 ${line} 行，第 ${column} 列附近`;}else if(/end of JSON/i.test(message))where='文档末尾附近';diagnostic='JSON 语法未通过'+(where?'：'+where:'')+'。可继续编辑并保存，不自动格式化。';}
+  else try{JSON.parse(text);diagnostic='JSON 语法有效（不检查字段含义或重复键）。';}catch(e){
+   const message=String(e.message);
+   let where='';
+   errorLocation=locateJsonError(text);
+   if(errorLocation){
+    where=`第 ${errorLocation.line} 行，第 ${errorLocation.column} 列附近`;
+   }else{
+    const position=message.match(/at position (\d+)(?:\s*\(line \d+ column \d+\))?$/i);
+    const lineCol=message.match(/at line (\d+) column (\d+)$/i);
+    if(position){
+     errorLocation=offsetToLineColumn(text,Number(position[1]));
+     where=`第 ${errorLocation.line} 行，第 ${errorLocation.column} 列附近`;
+    }else if(lineCol){
+     const line=Math.max(1,Number(lineCol[1])),column=Math.max(1,Number(lineCol[2]));
+     errorLocation={line,column};
+     where=`第 ${line} 行，第 ${column} 列附近`;
+    }else if(/end of JSON/i.test(message)){
+     errorLocation=offsetToLineColumn(text,text.length);
+     where='文档末尾附近';
+    }
+   }
+   diagnostic='JSON 语法未通过'+(where?'：'+where:'')+'。可继续编辑并保存，不自动格式化。';
+  }
  }
- if(!preview)return {diagnostic};
- if(text.length>PREVIEW_LIMIT)return {diagnostic,skipped:true,tokens:[]};
- return {diagnostic,...tokens(text,kind)};
+ if(!preview)return {diagnostic,...(errorLocation?{errorLocation}:{})};
+ if(text.length>PREVIEW_LIMIT)return {diagnostic,skipped:true,tokens:[],...(errorLocation?{errorLocation}:{})};
+ return {diagnostic,...(errorLocation?{errorLocation}:{}),...tokens(text,kind)};
 }
 return {analyze,PREVIEW_LIMIT,JSON_LIMIT,TOKEN_LIMIT};
 });

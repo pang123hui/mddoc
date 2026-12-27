@@ -1,6 +1,6 @@
 {
   "name": "mddoc",
-  "version": "0.3.49",
+  "version": "0.3.50",
   "description": "Offline portable Markdown studio for Windows",
   "main": "src/main.js",
   "author": "pang hui",
@@ -43,6 +43,7 @@
     "test:large-image-exports": "node scripts/large-image-export-check.js",
     "test:unified-toolbar": "node scripts/unified-toolbar-check.js",
     "test:outline-navigation": "node scripts/outline-navigation-check.js",
+    "test:outline-search-nav": "node test/outline-search-nav.electron.js",
     "test:document-drop": "node test/document-drop.electron.js",
     "test:document-bar": "node scripts/document-bar-check.js",
     "test:lazy-mermaid": "node scripts/lazy-mermaid-check.js",

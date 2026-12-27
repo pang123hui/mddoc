@@ -9,6 +9,19 @@
 - 本机需 Windows x64、官方 Node.js ≥ 22.12.0（推荐 24 LTS）与 npm ≥ 10，双击根目录 `build-update.bat` 或按顺序运行 `npm ci` → `npm run verify` → `npm run pack` 完成构建与安全替换（已构建好的便携包运行无需 Node.js）。
 - 打包自动保留现有 `data` 与不冲突的额外文件，旧构建送入回收站，检测到运行中的 `MdDoc.exe` 会停止替换；历史 `scripts/portable-manifest.json` 与 `verify-portable.ps1` 仅对应 `0.3.10`，不用于新版验收。
 
+## 2026-12-22 侧边栏空间优化、大纲过滤与标题跳转、源码定位、正则查找替换及导出优化（源码 0.3.50，记录日期 UTC+08:00）
+
+- **改造内容**：
+  - [src/ui/outline-controller.js](src/ui/outline-controller.js)、[src/ui/command-palette.js](src/ui/command-palette.js)、[src/ui/index.html](src/ui/index.html)、[src/ui/style.css](src/ui/style.css)、[src/ui/renderer.js](src/ui/renderer.js) 与 [src/main.js](src/main.js)：拆出独立大纲控制器，新增侧边栏大纲关键词/层级快速过滤与一键清空，并在视图菜单和命令面板新增「跳转到标题（`Ctrl+Shift+O`）」（含 `scrollIntoView` 后刷新手动跳转保护窗口、焦点无回滚聚焦与跨文档状态清理）；收紧侧边栏上方留白并将 `RECENT`（最近打开）改为默认折叠、点击展开、鼠标移开自动折叠以最大化大纲显示空间。
+  - [src/ui/source-navigation.js](src/ui/source-navigation.js)、[src/ui/code-analysis.js](src/ui/code-analysis.js) 与 [src/ui/raw-assist.js](src/ui/raw-assist.js)：源码与原文模式底栏实时显示光标行号、列号与选区字数，新增「跳转到行（`Ctrl+G`）」对话框并定点关闭 Vditor `inline-code` 的 `Ctrl+G` 冲突热键；为 V8/Node 24 短 JSON 报错补充优先线性行列定位器（防止内容片段劫持），并在报错条增加「定位错误」一键跳转按钮。
+  - [src/ui/document-search.js](src/ui/document-search.js) 与 [src/ui/document-search.css](src/ui/document-search.css)：`Ctrl+F` 仅在活动编辑器聚焦时自动带入单行选中文本，新增可选正则表达式查找与 `$1`/`$&`/`$$`/`$<name>` 捕获组替换（保留流式 UTF-8 字节预算、低代理安全零宽推进、140 ms 正则输入防抖、1500 ms 多匹配扫描超时与纯中文语法错误提示）。
+  - [src/ui/export-pipeline.js](src/ui/export-pipeline.js)、[src/export-service.js](src/export-service.js) 与 [src/export-docx.js](src/export-docx.js)：HTML 导出 `<title>` 在清理后自动取首个 `H1`（剥离 `.katex-mathml`）或文档名并转义；导出菜单增加序列号防竞态的持久化偏好 `pdfLandscape` / `pdfPageNumbers`（同步覆盖 `@page` 底边距 `19mm` 与待提交偏好合并）；Word 导出补齐东亚默认字体（微软雅黑）与无序列表 GFM 任务复选框（`☑`/`☐`，抑制重复圆点并排除有序/引用/粗体误判）。
+  - 测试与文档：新增 [test/outline-controller.test.js](test/outline-controller.test.js)、[test/source-navigation.test.js](test/source-navigation.test.js) 与 [test/outline-search-nav.electron.js](test/outline-search-nav.electron.js)（注册 `test:outline-search-nav`），更新 `chrome-layout`、`renderer-composition`、`raw-assist`、`document-search`、`code-analysis`、`export-docx`、`export-window` 与 `scripts/memory-profile-rich.js`，同步升级 `package.json`、`package-lock.json`、`README.md`、4 份 `docs/i18n/README.*.md`、`CHANGELOG.md` 与 `VALIDATION.md` 至 `0.3.50`。
+- **验证与 `dist` 激活结果（已更新正式 `dist`）**：
+  - 源码门禁（独立评审全部 2 P0 / 9 P1 / 5 P2 修复后）：`npm run verify` 5/5 通过（发布一致性 `0.3.50`、`build` `549` 条许可、单元 `614/614`、`test:integration` `17/17`、`test:performance-budget` `12/12`）；专项回归 `test:outline-search-nav`、`test:outline-navigation`、`test:palette`、`test:search`、`search-dense`、`replace-capacity`、`test:code-raw`（复跑 25/25）、`test:layout`、`test:chrome-layout`、`test:composition`（23/23）与 `test:tabs-undo`（25/25）全通过。
+  - 候选包 `pack-b1e7b9d6-6b33-4384-aaea-b1a5e22eae0a` 一次性通过隔离 `exit-processes`（`2/2`）、`test:integration`（`17/17`）、`test:outline-search-nav` 与 `test:chrome-layout`；已 `--activate` 更新正式 `dist/`：ZIP `146,685,245` B，`MdDoc.exe` `249,836,032` B，`app.asar` `18,683,551` B，`win-unpacked`（不含 `data`）`23` 个文件合计 `342,773,025` B，`locales` `2` 个（`en-US.pak`、`zh-CN.pak`），原有 `data` `75` 个文件保留，旧版本送入回收站。
+  - 已激活正式 `dist\win-unpacked\MdDoc.exe` 隔离回归一次性全部通过：`exit-processes.electron.js`（`2/2`，`remaining: []`）、`test:integration`（`17/17`，HTML `512,673` B / PDF `106,217` B / PNG `40,243` B / DOCX `9,493` B）、`test:outline-search-nav` 与 `test:chrome-layout`；`dist/` 产物仅保留于本机不入库。
+
 ## 2026-12-19 缺陷修复、性能优化与正式 dist 构建（源码 0.3.48，记录日期 UTC+08:00）
 
 - **改造内容**：

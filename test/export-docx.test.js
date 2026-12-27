@@ -107,3 +107,20 @@ test('Word moderate two-column text stays below full page width despite a long c
  const total=Number(xml.match(/<w:tblW[^>]*w:w="(\d+)"/)[1]);
  assert(total>6000&&total<9026);assert(xml.includes('previous full-width threshold.'));
 });
+
+test('Word export includes East Asian default font and renders GFM task list checkboxes',async()=>{
+ const {zip,xml}=await unpack('- [x] 已完成任务\n- [ ] 待办任务\n- [X] 大写勾选\n- [ ]\n\n1. [x] 有序项保持原样\n\n- > [x] 引用内不转换\n\n- **[x] 粗体不转换**\n\n[x] 普通段落不应替换');
+ const styles=await zip.file('word/styles.xml').async('string');
+ assert.match(styles,/w:eastAsia="Microsoft YaHei"/);
+ assert.ok(xml.includes('☑ 已完成任务'));
+ assert.ok(xml.includes('☐ 待办任务'));
+ assert.ok(xml.includes('☑ 大写勾选'));
+ assert.ok(xml.includes('>☐</w:t>'));
+ assert.ok(xml.includes('[x] 有序项保持原样'));
+ assert.ok(xml.includes('[x] 引用内不转换'));
+ assert.ok(xml.includes('[x] 粗体不转换'));
+ assert.ok(xml.includes('[x] 普通段落不应替换'));
+ // Task paragraphs suppress bullet numbering so Word does not render double markers ("• ☑").
+ const taskParagraph=xml.match(/<w:p\b[^>]*>(?:(?!<\/w:p>).)*☑ 已完成任务(?:(?!<\/w:p>).)*<\/w:p>/);
+ assert(taskParagraph && !taskParagraph[0].includes('<w:numPr>'));
+});
