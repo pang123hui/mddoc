@@ -4,6 +4,23 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 
+function withCargoPath(baseEnv) {
+  const env = { ...baseEnv };
+  const userProfile = env.USERPROFILE || env.HOME || '';
+  const cargoHome = env.CARGO_HOME || (userProfile ? path.join(userProfile, '.cargo') : '');
+  const cargoBin = cargoHome ? path.join(cargoHome, 'bin') : '';
+  if (cargoBin && fs.existsSync(cargoBin) && !(env.PATH || '').toLowerCase().includes(cargoBin.toLowerCase())) {
+    env.PATH = cargoBin + path.delimiter + (env.PATH || '');
+  }
+  return env;
+}
+function checkRustToolchain(root, env) {
+  if (!fs.existsSync(path.join(root, 'src-tauri', 'Cargo.toml'))) return;
+  const cargo = spawnSync('cargo', ['--version'], { cwd: root, env, encoding: 'utf8', windowsHide: true });
+  if (cargo.error || cargo.status !== 0) {
+    throw new Error('Rust stable MSVC toolchain (cargo) is required for the default 0.5.x single-file build. Install from https://rustup.rs/ (or run `npm run pack:electron` manually for the Electron fallback).');
+  }
+}
 function checkRuntime(platform, arch, nodeVersion, npmVersion) {
   if (platform !== 'win32' || arch !== 'x64') throw new Error('Windows x64 and x64 Node.js are required.');
   const node = /^(\d+)\.(\d+)\.(\d+)$/.exec(nodeVersion);
@@ -56,11 +73,14 @@ function main() {
   assertPlainAncestors(path.join(root, 'test-output'));
   assertPlainAncestors(path.join(root, 'node_modules'));
   assertPlainAncestors(path.join(root, 'src', 'ui', 'vendor'));
+  assertPlainAncestors(path.join(root, 'src-tauri', 'gen'));
   assertNotRunning(path.join(root, 'dist'), root);
   const { acquireBuildLock, releaseBuildLock } = require('./build-lock');
   const lock = acquireBuildLock(root, 'update', env);
   let failure;
   try {
+    env = withCargoPath(env);
+    checkRustToolchain(root, env);
     const { configureProxyEnvironment } = require('./prepare-electron');
     env = configureProxyEnvironment(env, {
       proxy: execute(['config', 'get', 'proxy'], root, env, true),
@@ -79,6 +99,12 @@ function main() {
     if (!fs.existsSync(electron)) throw new Error('Electron runtime is missing. Check network/proxy settings, then rerun this BAT.');
     execute(['run', 'build'], root, env);
     execute(['test'], root, env);
+    if (fs.existsSync(path.join(root, 'src-tauri', 'Cargo.toml'))) {
+      const rustTest = spawnSync('cargo', ['test', '--manifest-path', path.join('src-tauri', 'Cargo.toml'), '--lib', '--locked'],
+        { cwd: root, env, stdio: 'inherit', windowsHide: true });
+      if (rustTest.error) throw rustTest.error;
+      if (rustTest.status !== 0) throw new Error('Rust desktop shell unit tests failed (exit ' + rustTest.status + ').');
+    }
     execute(['run', 'test:integration'], root, env);
     // Share ownership only with the one intended nested pack, not npm ci or tests.
     execute(['run', 'pack'], root, { ...env, MDDOC_BUILD_LOCK_TOKEN: lock.env.MDDOC_BUILD_LOCK_TOKEN });
@@ -91,7 +117,7 @@ function main() {
     releaseBuildLock(lock, failure);
   }
 }
-module.exports = { checkRuntime, checkLock };
+module.exports = { checkRuntime, checkLock, withCargoPath, checkRustToolchain };
 if (require.main === module) {
   try { main(); } catch (error) {
     console.error('ERROR: ' + error.message);

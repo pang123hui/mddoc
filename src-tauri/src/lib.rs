@@ -33,9 +33,9 @@ use serde_json::{json, Value};
 use state::{
     disk_state, file_fingerprint, flush_recovery_now_sync, is_valid_dropped_file,
     normalize_window_position, parse_launch_files, probe_disk_snapshot, theme_bg_rgb,
-    write_recovery_payload_offlock, AppState, DocumentRecord, ExternalReservation, FinishedReload,
-    MonitorProbe, Preferences, SafeDocument, WindowPrefs, SIDEBAR_MAX_WIDTH, SIDEBAR_MIN_WIDTH,
-    WELCOME_MD,
+    write_prefs_if_newer, write_recovery_payload_offlock, AppState, DocumentRecord,
+    ExternalReservation, FinishedReload, MonitorProbe, Preferences, SafeDocument, WindowPrefs,
+    SIDEBAR_MAX_WIDTH, SIDEBAR_MIN_WIDTH, WELCOME_MD,
 };
 use std::fs;
 use std::io::Read;
@@ -51,9 +51,9 @@ use tauri::{
 use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogKind};
 use uuid::Uuid;
 
-// Embed offline help assets at compile time so single portable EXE needs zero sibling vendor files.
-const HELP_CHANGELOG: &str = include_str!("../../src/ui/vendor/changelog.txt");
-const HELP_LICENSES_GZ: &[u8] = include_bytes!("../../src/ui/vendor/help-data.json.gz");
+// Embed slim Rust-specific offline help assets generated into src-tauri/gen/help by scripts/build.js.
+const HELP_CHANGELOG: &str = include_str!("../gen/help/changelog.txt");
+const HELP_LICENSES_GZ: &[u8] = include_bytes!("../gen/help/help-data-rust.json.gz");
 
 // Encode URL path components preserving portable unreserved characters (- _ . ~) matching encodeURIComponent + [!'()*]
 const PORTABLE_PATH_ENCODE_SET: &AsciiSet = &NON_ALPHANUMERIC
@@ -195,19 +195,27 @@ fn document_contains_link_href(markdown: &str, href: &str) -> bool {
 }
 
 fn resolve_data_dir() -> PathBuf {
+    let cwd = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
     if let Ok(test_dir) = std::env::var("MDDOC_TEST_DATA") {
-        if !test_dir.trim().is_empty() {
-            return PathBuf::from(test_dir);
+        let trimmed = test_dir.trim();
+        if !trimmed.is_empty() {
+            let p = Path::new(trimmed);
+            let abs = std::path::absolute(p).unwrap_or_else(|_| {
+                if p.is_absolute() {
+                    p.to_path_buf()
+                } else {
+                    cwd.join(p)
+                }
+            });
+            return strip_verbatim(&abs);
         }
     }
     if let Ok(exe) = std::env::current_exe() {
         if let Some(dir) = exe.parent() {
-            return dir.join("data");
+            return strip_verbatim(&dir.join("data"));
         }
     }
-    std::env::current_dir()
-        .unwrap_or_else(|_| PathBuf::from("."))
-        .join("data")
+    strip_verbatim(&cwd.join("data"))
 }
 
 fn update_window_title(app: &AppHandle, state: &AppState) {
@@ -274,16 +282,27 @@ fn mddoc_bootstrap(
     shared: tauri::State<'_, SharedState>,
 ) -> Result<Value, String> {
     ensure_main_window(&window)?;
-    run_two_phase_monitor(&app, &shared.0);
-    let s = shared.0.lock().map_err(|_| "状态锁异常".to_string())?;
-    let doc = s.active_doc().clone();
-    let safe = s.safe_doc(&doc);
-    Ok(json!({
-        "document": safe,
-        "preferences": s.prefs,
-        "version": app.package_info().version.to_string(),
-        "dataDir": s.data_dir.to_string_lossy(),
-    }))
+    let (payload, has_disk_docs) = {
+        let s = shared.0.lock().map_err(|_| "状态锁异常".to_string())?;
+        let doc = s.active_doc().clone();
+        let safe = s.safe_doc(&doc);
+        let has_paths = s.documents.iter().any(|d| d.path.is_some());
+        (
+            json!({
+                "document": safe,
+                "preferences": s.prefs,
+                "version": app.package_info().version.to_string(),
+                "dataDir": s.data_dir.to_string_lossy(),
+            }),
+            has_paths,
+        )
+    };
+    if has_disk_docs {
+        let app_bg = app.clone();
+        let shared_bg = shared.0.clone();
+        tauri::async_runtime::spawn_blocking(move || run_two_phase_monitor(&app_bg, &shared_bg));
+    }
+    Ok(payload)
 }
 
 #[tauri::command]
@@ -305,8 +324,9 @@ fn mddoc_clear_recent(
 ) -> Result<Preferences, String> {
     ensure_main_window(&window)?;
     let mut s = shared.0.lock().map_err(|_| "状态锁异常".to_string())?;
-    s.prefs.recent.clear();
-    s.save_prefs()?;
+    s.update_prefs_transactional(|prefs| {
+        prefs.recent.clear();
+    })?;
     Ok(s.prefs.clone())
 }
 
@@ -319,43 +339,44 @@ fn mddoc_preferences(
     ensure_main_window(&window)?;
     let mut s = shared.0.lock().map_err(|_| "状态锁异常".to_string())?;
     let mut theme_changed = false;
-    if let Some(obj) = changes.as_object() {
-        if let Some(t) = obj.get("theme").and_then(|v| v.as_str()) {
-            if matches!(t, "light" | "dark") && s.prefs.theme != t {
-                s.prefs.theme = t.to_string();
-                theme_changed = true;
+    s.update_prefs_transactional(|prefs| {
+        if let Some(obj) = changes.as_object() {
+            if let Some(t) = obj.get("theme").and_then(|v| v.as_str()) {
+                if matches!(t, "light" | "dark") && prefs.theme != t {
+                    prefs.theme = t.to_string();
+                    theme_changed = true;
+                }
+            }
+            if let Some(fs) = obj.get("fontSize").and_then(|v| v.as_i64()) {
+                if (14..=26).contains(&fs) {
+                    prefs.font_size = fs as i32;
+                }
+            }
+            if let Some(pw) = obj.get("pageWidth").and_then(|v| v.as_str()) {
+                if matches!(pw, "wide" | "reading") {
+                    prefs.page_width = pw.to_string();
+                }
+            }
+            if let Some(sw) = obj.get("sidebarWidth").and_then(|v| v.as_i64()) {
+                let sw = sw as i32;
+                if (SIDEBAR_MIN_WIDTH..=SIDEBAR_MAX_WIDTH).contains(&sw) {
+                    prefs.sidebar_width = Some(sw);
+                }
+            }
+            if let Some(hc) = obj.get("headerCollapsed").and_then(|v| v.as_bool()) {
+                prefs.header_collapsed = hc;
+            }
+            if let Some(sh) = obj.get("sidebarHidden").and_then(|v| v.as_bool()) {
+                prefs.sidebar_hidden = sh;
+            }
+            if let Some(pl) = obj.get("pdfLandscape").and_then(|v| v.as_bool()) {
+                prefs.pdf_landscape = pl;
+            }
+            if let Some(pn) = obj.get("pdfPageNumbers").and_then(|v| v.as_bool()) {
+                prefs.pdf_page_numbers = pn;
             }
         }
-        if let Some(fs) = obj.get("fontSize").and_then(|v| v.as_i64()) {
-            if (14..=26).contains(&fs) {
-                s.prefs.font_size = fs as i32;
-            }
-        }
-        if let Some(pw) = obj.get("pageWidth").and_then(|v| v.as_str()) {
-            if matches!(pw, "wide" | "reading") {
-                s.prefs.page_width = pw.to_string();
-            }
-        }
-        if let Some(sw) = obj.get("sidebarWidth").and_then(|v| v.as_i64()) {
-            let sw = sw as i32;
-            if (SIDEBAR_MIN_WIDTH..=SIDEBAR_MAX_WIDTH).contains(&sw) {
-                s.prefs.sidebar_width = Some(sw);
-            }
-        }
-        if let Some(hc) = obj.get("headerCollapsed").and_then(|v| v.as_bool()) {
-            s.prefs.header_collapsed = hc;
-        }
-        if let Some(sh) = obj.get("sidebarHidden").and_then(|v| v.as_bool()) {
-            s.prefs.sidebar_hidden = sh;
-        }
-        if let Some(pl) = obj.get("pdfLandscape").and_then(|v| v.as_bool()) {
-            s.prefs.pdf_landscape = pl;
-        }
-        if let Some(pn) = obj.get("pdfPageNumbers").and_then(|v| v.as_bool()) {
-            s.prefs.pdf_page_numbers = pn;
-        }
-    }
-    s.save_prefs()?;
+    })?;
     if theme_changed {
         let (r, g, b) = theme_bg_rgb(&s.prefs.theme);
         let _ = window.set_background_color(Some(tauri::window::Color(r, g, b, 255)));
@@ -496,14 +517,26 @@ fn mddoc_change(
     if s.session_bytes(0, Some(&id), proposed_bytes) > MAX_SESSION {
         return Err("打开文档的文本总量限制为 48 MB。请先撤销本次编辑或缩小当前文本，再保存或关闭其他标签。".to_string());
     }
-    if s.documents[idx].text == proposed && s.documents[idx].dirty == dirty {
+    if s.documents[idx].dirty == dirty && s.documents[idx].text == proposed {
         return Ok(true);
     }
+    let was_active_dirty = s.active_id == id && s.documents[idx].dirty;
     s.documents[idx].text = proposed;
     s.documents[idx].dirty = dirty;
     // Schedule 500ms debounced off-lock recovery write (sub-millisecond flush!)
     s.schedule_recovery();
-    update_window_title(&app, &s);
+    let now_active_dirty = s.active_id == id && dirty;
+    let next_title = if s.active_id == id && was_active_dirty != now_active_dirty {
+        Some(s.window_title())
+    } else {
+        None
+    };
+    drop(s);
+    if let Some(title) = next_title {
+        if let Some(win) = app.get_webview_window("main") {
+            let _ = win.set_title(&title);
+        }
+    }
     Ok(true)
 }
 
@@ -560,8 +593,9 @@ async fn mddoc_open(
             }
             Err(err) => {
                 if is_recent && !Path::new(&file).exists() {
-                    s.prefs.recent.retain(|p| !p.eq_ignore_ascii_case(&file));
-                    let _ = s.save_prefs();
+                    let _ = s.update_prefs_transactional(|prefs| {
+                        prefs.recent.retain(|p| !p.eq_ignore_ascii_case(&file));
+                    });
                     return Ok(json!({
                         "missingRecent": true,
                         "path": file,
@@ -888,6 +922,219 @@ fn save_document_inner(
     Ok(serde_json::to_value(safe).map_err(|e| e.to_string())?)
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum UnsavedCloseChoice {
+    Save,
+    Discard,
+    Cancel,
+}
+
+#[cfg(windows)]
+fn prompt_unsaved_close_native(app: &AppHandle, detail: &str) -> UnsavedCloseChoice {
+    #[repr(C, packed(1))]
+    struct TaskDialogButton {
+        n_button_id: i32,
+        psz_button_text: *const u16,
+    }
+
+    #[repr(C, packed(1))]
+    struct TaskDialogConfig {
+        cb_size: u32,
+        hwnd_parent: isize,
+        h_instance: isize,
+        dw_flags: u32,
+        dw_common_buttons: u32,
+        psz_window_title: *const u16,
+        u1_main_icon: isize,
+        psz_main_instruction: *const u16,
+        psz_content: *const u16,
+        c_buttons: u32,
+        p_buttons: *const TaskDialogButton,
+        n_default_button: i32,
+        c_radio_buttons: u32,
+        p_radio_buttons: *const TaskDialogButton,
+        n_default_radio_button: i32,
+        psz_verification_text: *const u16,
+        psz_expanded_information: *const u16,
+        psz_expanded_control_text: *const u16,
+        psz_collapsed_control_text: *const u16,
+        u2_footer_icon: isize,
+        psz_footer: *const u16,
+        pf_callback: isize,
+        lp_callback_data: isize,
+        cx_width: u32,
+    }
+
+    #[cfg(target_pointer_width = "64")]
+    const _: () = assert!(std::mem::size_of::<TaskDialogButton>() == 12);
+    #[cfg(target_pointer_width = "64")]
+    const _: () = assert!(std::mem::size_of::<TaskDialogConfig>() == 160);
+
+    #[link(name = "kernel32")]
+    extern "system" {
+        fn LoadLibraryW(lp_lib_file_name: *const u16) -> isize;
+        fn FreeLibrary(h_lib_module: isize) -> i32;
+        fn GetProcAddress(h_module: isize, lp_proc_name: *const u8) -> *const ();
+    }
+
+    struct ComctlModule(isize);
+    impl Drop for ComctlModule {
+        fn drop(&mut self) {
+            if self.0 != 0 {
+                unsafe {
+                    let _ = FreeLibrary(self.0);
+                }
+            }
+        }
+    }
+
+    #[link(name = "user32")]
+    extern "system" {
+        fn MessageBoxW(hwnd: isize, lp_text: *const u16, lp_caption: *const u16, u_type: u32) -> i32;
+    }
+
+    const IDCANCEL: i32 = 2;
+    const IDYES: i32 = 6;
+    const IDNO: i32 = 7;
+    const TDF_ALLOW_DIALOG_CANCELLATION: u32 = 0x0008;
+    const TD_WARNING_ICON: isize = 0xFFFF;
+    const MB_YESNOCANCEL: u32 = 0x0000_0003;
+    const MB_ICONWARNING: u32 = 0x0000_0030;
+    const MB_SETFOREGROUND: u32 = 0x0001_0000;
+
+    fn wide_nul(s: &str) -> Vec<u16> {
+        s.encode_utf16().chain(std::iter::once(0)).collect()
+    }
+
+    let hwnd_parent = app
+        .get_webview_window("main")
+        .and_then(|w| w.hwnd().ok())
+        .map(|h| h.0 as isize)
+        .unwrap_or(0);
+
+    let title_w = wide_nul("关闭未保存文档");
+    let instr_w = wide_nul(&format!("是否保存对“{}”的修改？", detail));
+    let content_w = wide_nul("如果不保存，最近的修改将丢失。");
+    let btn_save_w = wide_nul("保存(&S)");
+    let btn_discard_w = wide_nul("不保存(&N)");
+    let btn_cancel_w = wide_nul("取消");
+
+    let buttons = [
+        TaskDialogButton {
+            n_button_id: IDYES,
+            psz_button_text: btn_save_w.as_ptr(),
+        },
+        TaskDialogButton {
+            n_button_id: IDNO,
+            psz_button_text: btn_discard_w.as_ptr(),
+        },
+        TaskDialogButton {
+            n_button_id: IDCANCEL,
+            psz_button_text: btn_cancel_w.as_ptr(),
+        },
+    ];
+
+    unsafe {
+        let comctl = ComctlModule(LoadLibraryW(wide_nul("comctl32.dll").as_ptr()));
+        if comctl.0 != 0 {
+            let proc = GetProcAddress(comctl.0, b"TaskDialogIndirect\0".as_ptr());
+            if !proc.is_null() {
+                type TaskDialogIndirectFn = unsafe extern "system" fn(
+                    *const TaskDialogConfig,
+                    *mut i32,
+                    *mut i32,
+                    *mut i32,
+                ) -> i32;
+                let func: TaskDialogIndirectFn = std::mem::transmute(proc);
+                let cfg = TaskDialogConfig {
+                    cb_size: std::mem::size_of::<TaskDialogConfig>() as u32,
+                    hwnd_parent,
+                    h_instance: 0,
+                    dw_flags: TDF_ALLOW_DIALOG_CANCELLATION,
+                    dw_common_buttons: 0,
+                    psz_window_title: title_w.as_ptr(),
+                    u1_main_icon: TD_WARNING_ICON,
+                    psz_main_instruction: instr_w.as_ptr(),
+                    psz_content: content_w.as_ptr(),
+                    c_buttons: buttons.len() as u32,
+                    p_buttons: buttons.as_ptr(),
+                    n_default_button: IDYES,
+                    c_radio_buttons: 0,
+                    p_radio_buttons: std::ptr::null(),
+                    n_default_radio_button: 0,
+                    psz_verification_text: std::ptr::null(),
+                    psz_expanded_information: std::ptr::null(),
+                    psz_expanded_control_text: std::ptr::null(),
+                    psz_collapsed_control_text: std::ptr::null(),
+                    u2_footer_icon: 0,
+                    psz_footer: std::ptr::null(),
+                    pf_callback: 0,
+                    lp_callback_data: 0,
+                    cx_width: 0,
+                };
+                let mut pressed: i32 = IDCANCEL;
+                if func(&cfg, &mut pressed, std::ptr::null_mut(), std::ptr::null_mut()) == 0 {
+                    return match pressed {
+                        IDYES => UnsavedCloseChoice::Save,
+                        IDNO => UnsavedCloseChoice::Discard,
+                        _ => UnsavedCloseChoice::Cancel,
+                    };
+                }
+            }
+        }
+
+        let fallback_w = wide_nul(&format!(
+            "文档“{}”有未保存修改。\n\n点击「是」保存并关闭；点击「否」不保存直接关闭；点击「取消」返回继续编辑。",
+            detail
+        ));
+        match MessageBoxW(
+            hwnd_parent,
+            fallback_w.as_ptr(),
+            title_w.as_ptr(),
+            MB_YESNOCANCEL | MB_ICONWARNING | MB_SETFOREGROUND,
+        ) {
+            IDYES => UnsavedCloseChoice::Save,
+            IDNO => UnsavedCloseChoice::Discard,
+            _ => UnsavedCloseChoice::Cancel,
+        }
+    }
+}
+
+#[cfg(not(windows))]
+fn prompt_unsaved_close_native(app: &AppHandle, detail: &str) -> UnsavedCloseChoice {
+    let want_save = app
+        .dialog()
+        .message(format!(
+            "文档“{}”有未保存修改。\n点击「保存并关闭」将先保存再关闭；点击「继续选择」可选择不保存或取消。",
+            detail
+        ))
+        .title("关闭未保存文档")
+        .kind(MessageDialogKind::Warning)
+        .buttons(MessageDialogButtons::OkCancelCustom(
+            "保存并关闭".to_string(),
+            "继续选择".to_string(),
+        ))
+        .blocking_show();
+    if want_save {
+        return UnsavedCloseChoice::Save;
+    }
+    let discard = app
+        .dialog()
+        .message(format!("确认放弃“{}”的未保存修改并直接关闭？", detail))
+        .title("放弃未保存修改")
+        .kind(MessageDialogKind::Warning)
+        .buttons(MessageDialogButtons::OkCancelCustom(
+            "不保存并关闭".to_string(),
+            "取消".to_string(),
+        ))
+        .blocking_show();
+    if discard {
+        UnsavedCloseChoice::Discard
+    } else {
+        UnsavedCloseChoice::Cancel
+    }
+}
+
 fn may_leave_doc(app: &AppHandle, shared: &Arc<Mutex<AppState>>, doc_id: &str) -> Result<bool, String> {
     let doc = {
         let mut s = shared.lock().map_err(|_| "状态锁异常".to_string())?;
@@ -906,38 +1153,14 @@ fn may_leave_doc(app: &AppHandle, shared: &Arc<Mutex<AppState>>, doc_id: &str) -
         return Ok(true);
     }
     let detail = doc.path.as_deref().unwrap_or("未命名文档");
-    // Two-step deterministic prompt (avoids bool ambiguity of YesNoCancel in tauri-plugin-dialog):
-    let want_discard_or_save = app
-        .dialog()
-        .message(format!(
-            "文档“{}”有未保存修改。\n点击「保存并关闭」将先保存再关闭；点击「继续选择」可选择不保存或取消。",
-            detail
-        ))
-        .title("关闭未保存文档")
-        .kind(MessageDialogKind::Warning)
-        .buttons(MessageDialogButtons::OkCancelCustom(
-            "保存并关闭".to_string(),
-            "继续选择".to_string(),
-        ))
-        .blocking_show();
-    if want_discard_or_save {
-        let saved = save_document_inner(app, shared, doc_id, false)?;
-        return Ok(!saved.is_null());
+    match prompt_unsaved_close_native(app, detail) {
+        UnsavedCloseChoice::Save => {
+            let saved = save_document_inner(app, shared, doc_id, false)?;
+            Ok(!saved.is_null())
+        }
+        UnsavedCloseChoice::Discard => Ok(true),
+        UnsavedCloseChoice::Cancel => Ok(false),
     }
-    let discard = app
-        .dialog()
-        .message(format!(
-            "确认放弃“{}”的未保存修改并直接关闭？",
-            detail
-        ))
-        .title("放弃未保存修改")
-        .kind(MessageDialogKind::Warning)
-        .buttons(MessageDialogButtons::OkCancelCustom(
-            "不保存并关闭".to_string(),
-            "取消".to_string(),
-        ))
-        .blocking_show();
-    Ok(discard)
 }
 
 #[tauri::command]
@@ -1098,6 +1321,7 @@ async fn mddoc_close_ready(
     let res = tokio::task::spawn_blocking(move || -> Result<Value, String> {
         for id in dirty_ids {
             if !may_leave_doc(&app_clone, &shared_arc, &id)? {
+                let _io_guard = rec_io_lock.lock().map_err(|_| "恢复写盘锁异常".to_string())?;
                 let mut s = shared_arc.lock().map_err(|_| "状态锁异常".to_string())?;
                 s.close_requested = false;
                 s.busy = false;
@@ -2034,7 +2258,7 @@ async fn mddoc_export(
     if !matches!(kind.as_str(), "pdf" | "html" | "png" | "docx") {
         return Err("不支持的导出格式。".to_string());
     }
-    let (doc, pdf_landscape, pdf_page_numbers) = {
+    let (doc, pdf_landscape, pdf_page_numbers, webview_dir) = {
         let mut s = shared.0.lock().map_err(|_| "状态锁异常".to_string())?;
         if s.busy || !s.reservations.is_empty() {
             return Ok(json!({ "busy": true }));
@@ -2048,7 +2272,12 @@ async fn mddoc_export(
             return Err("TXT / C / H / JSON 文档不支持 Markdown 导出。".to_string());
         }
         s.busy = true;
-        (d, s.prefs.pdf_landscape, s.prefs.pdf_page_numbers)
+        (
+            d,
+            s.prefs.pdf_landscape,
+            s.prefs.pdf_page_numbers,
+            s.webview_data_dir(),
+        )
     };
 
     let res = async {
@@ -2117,6 +2346,7 @@ async fn mddoc_export(
                     &payload,
                     pdf_landscape,
                     pdf_page_numbers,
+                    Some(webview_dir),
                 )
                 .await?
             }
@@ -2285,9 +2515,13 @@ pub fn run() {
     let shared_for_menu = shared.clone();
     let rec_io_for_setup = recovery_io_lock.clone();
 
-    tauri::Builder::default()
-        .plugin(tauri_plugin_dialog::init())
-        .plugin(tauri_plugin_single_instance::init(move |app, argv, cwd_str| {
+    let is_isolated_test = std::env::var("MDDOC_TEST_DATA")
+        .map(|v| !v.trim().is_empty())
+        .unwrap_or(false);
+
+    let mut builder = tauri::Builder::default().plugin(tauri_plugin_dialog::init());
+    if !is_isolated_test {
+        builder = builder.plugin(tauri_plugin_single_instance::init(move |app, argv, cwd_str| {
             let files = parse_launch_files(&argv, Path::new(&cwd_str));
             if !files.is_empty() {
                 if let Ok(mut s) = shared_for_single.lock() {
@@ -2303,7 +2537,10 @@ pub fn run() {
                 let _ = win.unminimize();
                 let _ = win.set_focus();
             }
-        }))
+        }));
+    }
+
+    builder
         .manage(SharedState(shared.clone(), recovery_io_lock.clone()))
         .manage(ExportPageStore::default())
         // Strict per-document local image protocol: GET http://mddoc-doc.localhost/<doc-id>/<rel>
@@ -2495,7 +2732,7 @@ pub fn run() {
                 }
             }
 
-            let (win_w, win_h, saved_win, bg, title_str, start_max) = {
+            let (win_w, win_h, saved_win, bg, title_str, start_max, webview_dir) = {
                 let s = shared_for_setup.lock().unwrap();
                 let wp = s.prefs.window.clone();
                 let (w, h, m) = wp
@@ -2503,7 +2740,15 @@ pub fn run() {
                     .map(|p| (p.width.max(840) as f64, p.height.max(580) as f64, p.maximized))
                     .unwrap_or((1280.0, 820.0, false));
                 let (r, g, b) = theme_bg_rgb(&s.prefs.theme);
-                (w, h, wp, tauri::window::Color(r, g, b, 255), s.window_title(), m)
+                (
+                    w,
+                    h,
+                    wp,
+                    tauri::window::Color(r, g, b, 255),
+                    s.window_title(),
+                    m,
+                    s.webview_data_dir(),
+                )
             };
 
             let hidden = std::env::var("MDDOC_TEST_HIDDEN").as_deref() == Ok("1");
@@ -2512,6 +2757,7 @@ pub fn run() {
                 "main",
                 WebviewUrl::App(PathBuf::from("index.html")),
             )
+            .data_directory(webview_dir)
             .title(&title_str)
             .inner_size(win_w, win_h)
             .min_inner_size(840.0, 580.0)
@@ -2587,6 +2833,7 @@ pub fn run() {
 
             // Window events: close-flush coordination, focus check, window bounds persistence, OS drag-drop token
             let shared_win = shared_for_setup.clone();
+            let rec_io_win = rec_io_for_setup.clone();
             let handle_win = handle.clone();
             let win_for_bounds = main_win.clone();
             main_win.on_window_event(move |event| match event {
@@ -2637,6 +2884,7 @@ pub fn run() {
                 WindowEvent::CloseRequested { api, .. } => {
                     enum CloseAction {
                         Allow,
+                        AllowEarlyShutdown,
                         PreventOnly,
                         PromptFlush,
                     }
@@ -2650,12 +2898,21 @@ pub fn run() {
                             s.close_requested = true;
                             CloseAction::PromptFlush
                         } else {
-                            let _ = flush_recovery_now_sync(&mut s);
-                            CloseAction::Allow
+                            CloseAction::AllowEarlyShutdown
                         }
                     };
                     match action {
                         CloseAction::Allow => {}
+                        CloseAction::AllowEarlyShutdown => {
+                            let _io_guard = rec_io_win.lock();
+                            if let Ok(mut s) = shared_win.lock() {
+                                let _ = flush_recovery_now_sync(&mut s);
+                                s.closing = true;
+                                if s.window_prefs_due.is_some() {
+                                    let _ = s.save_prefs();
+                                }
+                            }
+                        }
                         CloseAction::PreventOnly => {
                             api.prevent_close();
                         }
@@ -2737,8 +2994,25 @@ pub fn run() {
                         }
                         s.take_due_window_prefs_json()
                     };
-                    if let Some((prefs_path, prefs_json)) = maybe_win_prefs {
-                        let _ = file_utils::atomic_write_opts(&prefs_path, prefs_json.as_bytes(), false, false);
+                    if let Some((epoch, io_lock, prefs_path, prefs_json)) = maybe_win_prefs {
+                        if write_prefs_if_newer(
+                            &io_lock,
+                            epoch,
+                            &prefs_path,
+                            prefs_json.as_bytes(),
+                        )
+                        .is_err()
+                        {
+                            if let Ok(mut s) = shared_bg.lock() {
+                                if !s.closing
+                                    && s.prefs_epoch == epoch
+                                    && s.window_prefs_due.is_none()
+                                {
+                                    s.window_prefs_due =
+                                        Some(Instant::now() + Duration::from_millis(500));
+                                }
+                            }
+                        }
                     }
                     if tick % 8 == 0 {
                         run_two_phase_monitor(&handle_bg, &shared_bg);
@@ -2797,5 +3071,30 @@ mod lib_tests {
         assert!(!document_contains_link_href(md, "code_fake.md"));
         assert!(!document_contains_link_href(md, "../secret.md"));
         assert!(!document_contains_link_href(md, ""));
+    }
+
+    #[test]
+    fn embedded_rust_help_bundle_contains_rust_crates_without_chromium_bloat() {
+        let mut dec = GzDecoder::new(HELP_LICENSES_GZ);
+        let mut raw = String::new();
+        dec.read_to_string(&mut raw).expect("decompress embedded rust help");
+        let parsed: Value = serde_json::from_str(&raw).expect("valid help json");
+        let items = parsed
+            .get("licenses")
+            .and_then(|v| v.as_array())
+            .expect("licenses array");
+        assert!(items.len() >= 50, "expected frontend + Rust crate notices");
+        let names: Vec<&str> = items
+            .iter()
+            .filter_map(|x| x.get("name").and_then(|n| n.as_str()))
+            .collect();
+        assert!(
+            names.iter().any(|n| n.starts_with("Rust crate: tauri ")),
+            "must include Tauri crate license notice"
+        );
+        assert!(
+            !names.iter().any(|n| n.starts_with("Chromium / ")),
+            "must not embed 500+ unused Electron/Chromium entries in Rust binary"
+        );
     }
 }

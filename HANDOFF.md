@@ -4,10 +4,27 @@
 
 ## 跨电脑接手与构建标准步骤
 
-- 关闭正在运行的 MdDoc，**在 `git pull` 之前**将现有 `dist\win-unpacked\data`（及恢复草稿）备份到仓库之外；`dist/`、`data/`、`test-output/`、`node_modules/` 均不提交、不跨机自动同步。
+- 关闭正在运行的 MdDoc，**在 `git pull` 之前**将现有 `dist\win-unpacked\data`（含 `preferences.json`、`recovery.json`、`webview2/`）备份到仓库之外；`dist/`、`data/`、`test-output/`、`node_modules/`、`src-tauri/target/`、`src-tauri/gen/` 均不提交、不跨机自动同步。
 - 核对当前分支、远端和工作区状态后执行 `git pull --ff-only`；如遇本地冲突或分叉先停止核对，不使用强制 reset/clean 覆盖。
-- 本机需 Windows x64、官方 Node.js ≥ 22.12.0（推荐 24 LTS）与 npm ≥ 10，双击根目录 `build-update.bat` 或按顺序运行 `npm ci` → `npm run verify` → `npm run pack` 完成构建与安全替换（已构建好的便携包运行无需 Node.js）。
-- 打包自动保留现有 `data` 与不冲突的额外文件，旧构建送入回收站，检测到运行中的 `MdDoc.exe` 会停止替换；历史 `scripts/portable-manifest.json` 与 `verify-portable.ps1` 仅对应 `0.3.10`，不用于新版验收。
+- 本机需 Windows x64、官方 Node.js ≥ 22.12.0（推荐 24 LTS）、npm ≥ 10 以及官方 **Rust stable MSVC 工具链**（`https://rustup.rs/`），双击根目录 `build-update.bat` 或按顺序运行 `npm ci` → `npm run verify` → `npm run pack` 完成单文件便携版构建与安全替换（已构建好的便携包运行无需 Node.js 或 Rust，仅需 Windows 系统自带 Edge WebView2 Runtime；无 WebView2 环境可通过 `npm run pack:electron` 构建兼容回退包）。
+- 打包自动保留现有 `data`（自动跳过旧版 Electron 遗留 `data/session/` 死缓存与孤儿 `.tmp`）及不冲突的额外文件，旧构建送入回收站，检测到运行中的 `MdDoc.exe` 会停止替换；历史 `test-output/` 暂存目录可通过 `npm run clean:test-output`（支持 `--dry-run`）安全清理。
+
+## 2026-12-29 便携数据目录闭环、偏好纪元互斥锁、单文件冗余资产剥离与跨壳门禁补齐（源码 0.5.1，记录日期 UTC+08:00）
+
+- **改造内容**：
+  - [src-tauri/src/lib.rs](src-tauri/src/lib.rs)、[src-tauri/src/state.rs](src-tauri/src/state.rs) 与 [src-tauri/src/export_service.rs](src-tauri/src/export_service.rs)：主窗口与离屏导出窗口 `WebviewWindowBuilder` 统一绑定 `.data_directory(data_dir.join("webview2"))`；`resolve_data_dir()` 对 `MDDOC_TEST_DATA` 规范化绝对路径并在隔离测试模式下跳过全局单实例互斥锁；为 `preferences.json` 增设 `prefs_epoch` + `Mutex<u64>` 单调落盘锁、事务性写盘失败内存回滚与启动孤儿 `.tmp` 清理；所有 `flush_recovery_now_sync` 纳入 `recovery_io_lock`；`mddoc_bootstrap` 首屏返回后异步触发文件监控，`mddoc_change` 仅在 `dirty` 翻转时锁外更新窗口标题；`may_leave_doc` 改用 Windows 原生单次三按钮确认框（`TaskDialogIndirect` + `FreeLibrary` RAII 守卫与 `MessageBoxW` 回退）。
+  - [scripts/build.js](scripts/build.js)、[scripts/pack-rust.js](scripts/pack-rust.js)、[src-tauri/tauri.conf.json](src-tauri/tauri.conf.json)、[src-tauri/build.rs](src-tauri/build.rs) 与 [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt)：将 Tauri `frontendDist` 切换至纯净 `src-tauri/gen/frontend-dist`（剥离 `cm6/` 未打包源码与后端 `help-data*`/`changelog.txt` 三重重复嵌入），生成精确包含前端与 `Cargo.lock` Rust crate 许可的 `src-tauri/gen/help/help-data-rust.json.gz`（支持 `--rust-help-only` 在 `cargo test --locked` 解压缓存后二次刷新）；`copyPortableRustData` 自动跳过旧版 Electron `data/session/` 死缓存与孤儿 `.tmp`。
+  - [scripts/release-consistency-check.js](scripts/release-consistency-check.js)、[scripts/verify.js](scripts/verify.js)、[scripts/update-windows.js](scripts/update-windows.js)、[scripts/clean-test-output.js](scripts/clean-test-output.js)、[scripts/build-lock.js](scripts/build-lock.js) 与 [.github/workflows/ci.yml](.github/workflows/ci.yml)：`test:release` 同步核验 `Cargo.toml`、`Cargo.lock`、`tauri.conf.json` 与 `package-lock.json` 版本；`verify`（6/6）、GitHub CI 与 `build-update.bat` 全面接入 `cargo test --lib --locked` 与 Rust 工具链前置检查；新增受 `build.lock` 与保留备份保护的 `npm run clean:test-output` 工具及对应单元测试。
+- **评审、验证与 `dist` 更新结果**：
+  - 独立代码评审（0 P0 / 4 P1 / 6 P2）全量修复后，复跑 `npm run verify` 6/6 全通过（`test:release` `0.5.1`、`build`、Node 单元 `510/510`、Rust 单元 `19/19`、`test:integration` `17/17`、`test:performance-budget` `12/12`）。
+  - `npm run pack` 更新正式 `dist/`：单文件 `MdDoc.exe` 由 `8.19 MiB` 降至 **`6.78 MiB`**，便携 `MdDoc-0.5.1-Windows-x64.zip` 由 `5.07 MiB` 降至 **`3.66 MiB`**；二进制扫描确认零冗余 `help-data.json`/`cm6/index.js` 嵌入，隔离实机启动确认 `data/webview2` 自动创建且退出无残留进程。
+  - 双远端同步：内网 `origin/main` 直接推送，公网 `github/main` 经 `node scripts/sync-github.js --push` 树审计与隐私扫描通过后匿名同步。
+
+## 2026-12-27 编辑器内核换代 CodeMirror 6 与桌面壳切换 Rust + Tauri 2（源码 0.4.0 – 0.5.0，记录日期 UTC+08:00）
+
+- **改造脉络**：
+  - `0.4.0`（提交 `57e80eb`、`e8a8b0d`）：以 `src/ui/cm6/` CodeMirror 6 视口虚拟化引擎全面替换 Vditor 4 + GopherJS Lute，统一即时渲染、Markdown 源码与 `.txt`/`.c`/`.h`/`.json` 原文模式，独立 `src/ui/export-pipeline.js` 安全导出管线；`1MiB.md` 直接即时渲染，编辑同步提速 661×。
+  - `0.5.0`（提交 `bdeccba`–`f4627c3`）：新增 `src-tauri/` 纯 Rust + Tauri 2 原生单文件便携壳与 `src/ui/tauri-bridge.js` 适配层，实现 29 个来源校验命令、`mddoc-doc` 每文档 UUID 隔离协议、无锁防抖恢复、两阶段文件监控、原生 `.docx` 导出与 WebView2 离屏无脚本 PDF/PNG 导出，便携包由 `~138 MiB` 降至单文件 `~8.2 MiB` EXE（详见 `CHANGELOG.md` 与 `PERFORMANCE.md`）。
 
 ## 2026-12-22 侧边栏空间优化、大纲过滤与标题跳转、源码定位、正则查找替换及导出优化（源码 0.3.50，记录日期 UTC+08:00）
 

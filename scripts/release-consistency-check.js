@@ -76,6 +76,68 @@ function checkReadmeDoc(root, relPath, version, problems) {
   checkReadmeLinks(root, relPath, content, problems);
 }
 
+function checkTauriVersionFiles(root, version, problems) {
+  const tauriDir = path.join(root, 'src-tauri');
+  const cargoTomlPath = path.join(tauriDir, 'Cargo.toml');
+  const tauriConfPath = path.join(tauriDir, 'tauri.conf.json');
+  const hasTauri = fs.existsSync(tauriDir) || fs.existsSync(cargoTomlPath) || fs.existsSync(tauriConfPath);
+  if (!hasTauri) return;
+
+  const cargoToml = read(root, path.posix.join('src-tauri', 'Cargo.toml'));
+  if (cargoToml === null) {
+    problems.push('缺少 src-tauri/Cargo.toml。');
+  } else {
+    const pkgSection = cargoToml.match(/\[package\]([\s\S]*?)(?:\r?\n\[|$)/)?.[1] || '';
+    const cargoVer = pkgSection.match(/^\s*version\s*=\s*"([^"]+)"/m)?.[1] || '';
+    if (cargoVer !== version) {
+      problems.push(`src-tauri/Cargo.toml 版本应为 "${version}"，实际为 "${cargoVer || '(未找到)'}"。`);
+    }
+  }
+
+  const tauriConfRaw = read(root, path.posix.join('src-tauri', 'tauri.conf.json'));
+  if (tauriConfRaw === null) {
+    problems.push('缺少 src-tauri/tauri.conf.json。');
+  } else {
+    try {
+      const conf = JSON.parse(tauriConfRaw);
+      if (String(conf.version || '') !== version) {
+        problems.push(`src-tauri/tauri.conf.json 版本应为 "${version}"，实际为 "${conf.version || '(空)'}"。`);
+      }
+    } catch (err) {
+      problems.push('无法解析 src-tauri/tauri.conf.json：' + err.message);
+    }
+  }
+
+  const cargoLock = read(root, path.posix.join('src-tauri', 'Cargo.lock'));
+  if (cargoLock !== null) {
+    const mddocBlock = cargoLock
+      .split(/\r?\n\[\[package\]\]\r?\n/)
+      .slice(1)
+      .find(b => /^name\s*=\s*"mddoc"\s*$/m.test(b));
+    const lockVer = mddocBlock?.match(/^version\s*=\s*"([^"]+)"/m)?.[1] || '';
+    if (lockVer !== version) {
+      problems.push(`src-tauri/Cargo.lock 中 mddoc 版本应为 "${version}"，实际为 "${lockVer || '(未找到)'}"。`);
+    }
+  }
+}
+
+function checkPackageLockVersion(root, version, problems) {
+  const lockRaw = read(root, 'package-lock.json');
+  if (lockRaw === null) return;
+  try {
+    const lock = JSON.parse(lockRaw);
+    if (String(lock.version || '') !== version) {
+      problems.push(`package-lock.json 顶层版本应为 "${version}"，实际为 "${lock.version || '(空)'}"。`);
+    }
+    const rootPkgVer = lock.packages && lock.packages[''] ? String(lock.packages[''].version || '') : '';
+    if (rootPkgVer !== version) {
+      problems.push(`package-lock.json packages[""] 版本应为 "${version}"，实际为 "${rootPkgVer || '(空)'}"。`);
+    }
+  } catch (err) {
+    problems.push('无法解析 package-lock.json：' + err.message);
+  }
+}
+
 function checkReleaseDocs(root = ROOT) {
   const problems = [];
   let pkg;
@@ -89,6 +151,8 @@ function checkReleaseDocs(root = ROOT) {
     problems.push('package.json 的 version 不是有效版本号：' + (version || '(空)'));
   }
   if (version) {
+    checkPackageLockVersion(root, version, problems);
+    checkTauriVersionFiles(root, version, problems);
     checkReadmeDoc(root, 'README.md', version, problems);
     const i18nDir = path.join(root, 'docs', 'i18n');
     if (fs.existsSync(i18nDir)) {

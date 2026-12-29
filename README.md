@@ -1,13 +1,13 @@
-# MdDoc 0.5.0
+# MdDoc 0.5.1
 
 > **简体中文** | [English](docs/i18n/README.en.md) | [繁體中文](docs/i18n/README.zh-TW.md) | [日本語](docs/i18n/README.ja.md) | [한국어](docs/i18n/README.ko.md)
 
 **安静、离线、免安装的 Windows x64 单文件便携式 Markdown 与工程文档工作台**（**Rust + Tauri 2** 原生桌面壳 + **CodeMirror 6** 视口虚拟化引擎）。
-单个 `8.2 MiB` 可执行程序（便携 ZIP 仅 **`5.07 MiB`**，零外部 DLL），融合单栏即时渲染、Markdown 源码视图、原文无损编辑与离线多格式导出；所有文档与图片留在本地，不依赖云端、图床或远程 CDN。
+单个 `6.8 MiB` 可执行程序（便携 ZIP 仅 **`3.66 MiB`**，零外部 DLL），融合单栏即时渲染、Markdown 源码视图、原文无损编辑与离线多格式导出；所有文档、图片与 WebView2 会话均留在本地便携目录，不依赖云端、图床或远程 CDN。
 
-| 演进维度 | `0.3.50`（Electron + Vditor） | `0.4.0`（Electron + CM6） | **`0.5.0`（Rust / Tauri 2 + CM6）** |
+| 演进维度 | `0.3.50`（Electron + Vditor） | `0.4.0`（Electron + CM6） | **`0.5.1`（Rust / Tauri 2 + CM6）** |
 | :--- | ---: | ---: | ---: |
-| **便携分发体量** | ZIP ~146 MiB / 解压 ~350 MiB | ZIP 137.88 MiB | **ZIP 5.07 MiB / 单文件 EXE 8.20 MiB（缩减 27×–43×）** |
+| **便携分发体量** | ZIP ~146 MiB / 解压 ~350 MiB | ZIP 137.88 MiB | **ZIP 3.66 MiB / 单文件 EXE 6.78 MiB（缩减 40×–51×）** |
 | **`100 KiB` 编辑 + 同步** | 396.3 ms | 2.7 ms | **4.1 ms（96.7×）** |
 | **`1 MiB` 长文档编辑 + 同步** | 3,836.1 ms（需退回源码） | 5.8 ms | **11.8 ms（325×，直接即时渲染）** |
 | **`1 MiB` 编辑区 DOM 节点** | 188,184 | 979 | **247（−99.87%）** |
@@ -54,7 +54,7 @@
 | **本地图片与外部监控** | 先保存文档再粘贴或拖入图片（统一归档至 `文档名.assets` PNG，单图上限 24 MiB）；“复制文档和图片…”生成独立可迁移副本；外部改动自动刷新干净标签、脏标签提示保留/重载/另存 |
 | **多格式离线导出** | 支持 **HTML**（自动设置标题并尽力内嵌本地图片与所需字体）、**PDF**（支持可选横向页面与页码）、**PNG**（高度上限 16,000 px）及可编辑 **Word (`.docx`)**（支持任务列表复选框与中文字体）；*注：Word 导出保留段落/表格/本地图片，公式与 Mermaid 保留源码* |
 | **隐私与安全边界** | 禁止文档脚本执行，Mermaid 严格模式，启用渲染沙箱、上下文隔离并禁用 Node 集成；本地图片与工作区链接严格拦截越界与符号链接，外链弹窗确认后才交系统浏览器 |
-| **本地性能与工程** | `0.5.0` 桌面壳切换为 **Rust + Tauri 2 单文件便携 EXE（~8.2 MiB，0 外部 DLL）**，较 `0.4.0` Electron 便携 ZIP 缩减 17×（解压目录缩减 43×），完整复用 CodeMirror 6 视口虚拟化内核，1 MiB 编辑响应保持毫秒级；*注：依赖 Windows 系统预装的 Edge WebView2 Runtime，完整进程树私有提交内存受 WebView2 多进程下限影响与 Electron 同量级（实测数据见 [PERFORMANCE.md](PERFORMANCE.md)）* |
+| **本地性能与工程** | `0.5.x` 桌面壳切换为 **Rust + Tauri 2 单文件便携 EXE（~6.8 MiB，便携 ZIP ~3.66 MiB，0 外部 DLL）**，WebView2 数据绑定至本地 `data/webview2`，完整复用 CodeMirror 6 视口虚拟化内核，1 MiB 编辑响应保持毫秒级；*注：依赖 Windows 系统预装的 Edge WebView2 Runtime，完整进程树私有提交内存受 WebView2 多进程下限影响与 Electron 同量级（实测数据见 [PERFORMANCE.md](PERFORMANCE.md)）* |
 
 > 定位说明：MdDoc 专注于 Windows x64 离线便携与工程文档可靠性，不承诺完整复刻 Typora 的全部外观或云端能力。
 
@@ -63,9 +63,9 @@
 ## 快速开始
 
 ### 方式一：直接运行便携版（无需 Node.js，需系统自带 Edge WebView2）
-1. 下载或构建便携压缩包 `MdDoc-0.5.0-Windows-x64.zip`（约 **5.07 MiB**）并解压至有写入权限的本地目录。
-2. 双击 `MdDoc.exe`（约 **8.20 MiB** 单文件，或仓库根目录 `启动 MdDoc.cmd`）即可使用。
-3. **重要**：`MdDoc.exe` 为单文件可执行程序，无需额外 DLL；用户偏好、会话与未保存草稿保存在同目录 `data` 中（未加密），升级或移动前请提前备份。程序目前未做代码签名，若出现 Windows SmartScreen 提示请核实来源后放行；如极旧系统未预装 Edge WebView2 Runtime，请先安装微软官方 WebView2 或通过 `npm run pack:electron` 构建自带运行时的 Electron 便携包。
+1. 下载或构建便携压缩包 `MdDoc-0.5.1-Windows-x64.zip` 并解压至有写入权限的本地目录。
+2. 双击 `MdDoc.exe`（或仓库根目录 `启动 MdDoc.cmd`）即可使用。
+3. **重要**：`MdDoc.exe` 为单文件可执行程序，无需额外 DLL；用户偏好、WebView2 会话（`data/webview2`）与未保存草稿全部保存在同目录 `data` 中（未加密），升级或移动前请提前备份。程序目前未做代码签名，若出现 Windows SmartScreen 提示请核实来源后放行；如极旧系统未预装 Edge WebView2 Runtime，请先安装微软官方 WebView2 或通过 `npm run pack:electron` 构建自带运行时的 Electron 便携包。
 
 ### 方式二：从源码拉取并本地编译
 仓库仅托管源码、锁文件与构建脚本（不包含 `dist/` 二进制产物），支持 Windows x64 环境本地编译（需 [Node.js 24 LTS x64](https://nodejs.org/) ≥ 22.12.0、npm ≥ 10，以及官方 [Rust stable MSVC 工具链](https://rustup.rs/)）：
@@ -83,8 +83,8 @@ cd mddoc
 
 ```powershell
 npm ci --registry=https://registry.npmjs.org   # 按锁文件安装官方依赖
-npm run verify                                 # 发布检查 + 构建 + 单元测试 + 集成与性能预算
-npm run pack                                   # 安全打包 Rust 单文件便携版至 dist\win-unpacked 与 MdDoc-0.5.0-Windows-x64.zip
+npm run verify                                 # 发布检查 + 构建 + Node/Rust 单元测试 + 集成与性能预算
+npm run pack                                   # 安全打包 Rust 单文件便携版至 dist\win-unpacked 与 MdDoc-0.5.1-Windows-x64.zip
 ```
 
 > 跨机更新提醒：再次 `git pull --ff-only` 或执行 `build-update.bat` 前，请先关闭当前 MdDoc 并把既有 `dist\win-unpacked\data` 备份至仓库之外；打包工具会自动保留原有 `data` 并把旧版运行时送入回收站。切勿对工作区运行 `git clean -fdx`。
@@ -109,7 +109,7 @@ npm run pack                                   # 安全打包 Rust 单文件便�
 
 ## 相关文档与历史版本
 
-- 完整版本变更记录：[CHANGELOG.md](CHANGELOG.md)（含 `0.3.15`–`0.5.0` 逐版详情）
+- 完整版本变更记录：[CHANGELOG.md](CHANGELOG.md)（含 `0.3.15`–`0.5.1` 逐版详情）
 - 跨电脑拉取与交付接续：[HANDOFF.md](HANDOFF.md)（早期记录归档于 [docs/archive/HANDOFF_HISTORY.md](docs/archive/HANDOFF_HISTORY.md)）
 - 性能实测与方法边界：[PERFORMANCE.md](PERFORMANCE.md)（早期诊断归档于 [docs/archive/PERFORMANCE_HISTORY.md](docs/archive/PERFORMANCE_HISTORY.md)）
 - 自动化验证与限制说明：[VALIDATION.md](VALIDATION.md)（早期验证归档于 [docs/archive/VALIDATION_HISTORY.md](docs/archive/VALIDATION_HISTORY.md)）

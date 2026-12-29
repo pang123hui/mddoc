@@ -10,6 +10,7 @@ use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, VecDeque};
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant, UNIX_EPOCH};
 use uuid::Uuid;
 
@@ -397,6 +398,8 @@ pub struct AppState {
     pub recovery_due: Option<Instant>,
     pub recovery_epoch: u64,
     pub window_prefs_due: Option<Instant>,
+    pub prefs_epoch: u64,
+    pub prefs_io_lock: Arc<Mutex<u64>>,
 }
 
 /// Validates saved window (x, y) against available monitor work areas (logical px).
@@ -433,6 +436,7 @@ pub fn normalize_window_position(
 impl AppState {
     pub fn new(data_dir: PathBuf, initial_files: Vec<String>) -> Self {
         let _ = fs::create_dir_all(&data_dir);
+        cleanup_orphan_temp_files(&data_dir);
         let prefs = load_prefs(&data_dir);
         let mut initial = DocumentRecord::empty();
         initial.text = WELCOME_MD.to_string();
@@ -462,21 +466,40 @@ impl AppState {
             recovery_due: None,
             recovery_epoch: 0,
             window_prefs_due: None,
+            prefs_epoch: 0,
+            prefs_io_lock: Arc::new(Mutex::new(0)),
         }
     }
 
+    pub fn webview_data_dir(&self) -> PathBuf {
+        self.data_dir.join("webview2")
+    }
+
     pub fn schedule_window_prefs_save(&mut self) {
+        if self.closing {
+            return;
+        }
         self.window_prefs_due = Some(Instant::now() + Duration::from_millis(500));
     }
 
-    pub fn take_due_window_prefs_json(&mut self) -> Option<(PathBuf, String)> {
+    pub fn take_due_window_prefs_json(&mut self) -> Option<(u64, Arc<Mutex<u64>>, PathBuf, String)> {
+        if self.closing {
+            self.window_prefs_due = None;
+            return None;
+        }
         let due = self.window_prefs_due?;
         if Instant::now() < due {
             return None;
         }
         self.window_prefs_due = None;
         let json = serde_json::to_string_pretty(&self.prefs).ok()?;
-        Some((self.prefs_file(), json))
+        self.prefs_epoch += 1;
+        Some((
+            self.prefs_epoch,
+            self.prefs_io_lock.clone(),
+            self.prefs_file(),
+            json,
+        ))
     }
 
     pub fn recovery_file(&self) -> PathBuf {
@@ -488,16 +511,47 @@ impl AppState {
     }
 
     pub fn save_prefs(&mut self) -> Result<(), String> {
-        self.window_prefs_due = None;
-        let json = serde_json::to_string_pretty(&self.prefs).map_err(|e| e.to_string())?;
-        atomic_write_opts(&self.prefs_file(), json.as_bytes(), false, false)
+        let prev_due = self.window_prefs_due.take();
+        let json = match serde_json::to_string_pretty(&self.prefs) {
+            Ok(j) => j,
+            Err(e) => {
+                self.window_prefs_due = prev_due;
+                return Err(e.to_string());
+            }
+        };
+        self.prefs_epoch += 1;
+        let epoch = self.prefs_epoch;
+        let path = self.prefs_file();
+        if let Err(err) = write_prefs_if_newer(&self.prefs_io_lock, epoch, &path, json.as_bytes()) {
+            if self.window_prefs_due.is_none() {
+                self.window_prefs_due = prev_due;
+            }
+            return Err(err);
+        }
+        Ok(())
+    }
+
+    pub fn update_prefs_transactional<F>(&mut self, mutator: F) -> Result<(), String>
+    where
+        F: FnOnce(&mut Preferences),
+    {
+        let backup_prefs = self.prefs.clone();
+        let backup_due = self.window_prefs_due;
+        mutator(&mut self.prefs);
+        if let Err(err) = self.save_prefs() {
+            self.prefs = backup_prefs;
+            self.window_prefs_due = backup_due;
+            return Err(err);
+        }
+        Ok(())
     }
 
     pub fn remember_recent(&mut self, file: &str) -> Result<(), String> {
-        self.prefs.recent.retain(|p| !p.eq_ignore_ascii_case(file));
-        self.prefs.recent.insert(0, file.to_string());
-        self.prefs.recent.truncate(10);
-        self.save_prefs()
+        self.update_prefs_transactional(|prefs| {
+            prefs.recent.retain(|p| !p.eq_ignore_ascii_case(file));
+            prefs.recent.insert(0, file.to_string());
+            prefs.recent.truncate(10);
+        })
     }
 
     pub fn session_bytes(&self, extra: usize, override_id: Option<&str>, override_bytes: usize) -> usize {
@@ -918,6 +972,53 @@ impl AppState {
     }
 }
 
+pub fn write_prefs_if_newer(
+    io_lock: &Mutex<u64>,
+    epoch: u64,
+    path: &Path,
+    bytes: &[u8],
+) -> Result<(), String> {
+    let mut last_written = io_lock.lock().map_err(|_| "偏好写盘锁异常".to_string())?;
+    if epoch <= *last_written {
+        return Ok(());
+    }
+    atomic_write_opts(path, bytes, false, false)?;
+    *last_written = epoch;
+    Ok(())
+}
+
+pub fn is_orphan_json_temp_name(name: &str) -> bool {
+    for prefix in ["preferences.json.", "recovery.json."] {
+        if let Some(rest) = name.strip_prefix(prefix) {
+            if let Some(hex_part) = rest.strip_suffix(".tmp") {
+                if hex_part.len() == 12 && hex_part.bytes().all(|b| b.is_ascii_hexdigit()) {
+                    return true;
+                }
+            }
+        }
+    }
+    false
+}
+
+fn cleanup_orphan_temp_files(data_dir: &Path) {
+    let Ok(entries) = fs::read_dir(data_dir) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        let Ok(ft) = entry.file_type() else {
+            continue;
+        };
+        if !ft.is_file() {
+            continue;
+        }
+        if let Some(name) = entry.file_name().to_str() {
+            if is_orphan_json_temp_name(name) {
+                let _ = fs::remove_file(entry.path());
+            }
+        }
+    }
+}
+
 pub fn write_recovery_payload_offlock(path: &Path, bytes: Option<&[u8]>) -> Result<(), String> {
     match bytes {
         Some(data) => atomic_write_opts(path, data, false, false),
@@ -1060,6 +1161,57 @@ mod tests {
         // UNC launch args must be rejected
         let args = vec!["mddoc.exe".into(), r"\\server\share\a.md".into()];
         assert!(parse_launch_files(&args, &base).is_empty());
+
+        let _ = fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn cleans_orphan_temps_and_prevents_stale_window_prefs_overwrite() {
+        let base = std::env::temp_dir().join(format!("mddoc_prefs_{}", Uuid::new_v4()));
+        let data = base.join("data");
+        fs::create_dir_all(&data).unwrap();
+        let orphan = data.join("preferences.json.31806593cb5a.tmp");
+        let keep = data.join("user-note.tmp");
+        fs::write(&orphan, b"stale").unwrap();
+        fs::write(&keep, b"keep").unwrap();
+
+        let mut st = AppState::new(data.clone(), vec![]);
+        assert!(!orphan.exists(), "orphan atomic temp file must be cleaned on startup");
+        assert!(keep.exists(), "unrelated .tmp files must never be deleted");
+        assert_eq!(st.webview_data_dir(), data.join("webview2"));
+
+        // Simulate background window resize snapshot captured at epoch 1...
+        st.window_prefs_due = Some(Instant::now() - Duration::from_millis(10));
+        let (stale_epoch, io_lock, prefs_path, stale_json) =
+            st.take_due_window_prefs_json().expect("due snapshot");
+        assert_eq!(stale_epoch, 1);
+
+        // ...before background thread flushes epoch 1, main command writes dark theme at epoch 2
+        st.prefs.theme = "dark".to_string();
+        st.save_prefs().unwrap();
+        assert_eq!(st.prefs_epoch, 2);
+
+        // Late background flush of epoch 1 must be dropped without overwriting dark theme
+        write_prefs_if_newer(&io_lock, stale_epoch, &prefs_path, stale_json.as_bytes()).unwrap();
+        let on_disk: Preferences =
+            serde_json::from_str(&fs::read_to_string(&prefs_path).unwrap()).unwrap();
+        assert_eq!(on_disk.theme, "dark");
+
+        // Transactional update must roll back in-memory preferences if disk write fails
+        // (simulate write failure by pointing data_dir to a regular file instead of directory)
+        let blocked_parent = base.join("file_not_dir");
+        fs::write(&blocked_parent, b"blocker").unwrap();
+        st.data_dir = blocked_parent;
+        let pending_due = Some(Instant::now() + Duration::from_secs(5));
+        st.window_prefs_due = pending_due;
+        let err = st.update_prefs_transactional(|p| {
+            p.theme = "light".to_string();
+            p.font_size = 24;
+        });
+        assert!(err.is_err());
+        assert_eq!(st.prefs.theme, "dark", "failed write must roll back in-memory theme");
+        assert_eq!(st.prefs.font_size, 18, "failed write must roll back in-memory font_size");
+        assert_eq!(st.window_prefs_due, pending_due, "failed write must retain pending window_prefs_due");
 
         let _ = fs::remove_dir_all(&base);
     }

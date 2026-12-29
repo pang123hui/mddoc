@@ -19,7 +19,7 @@ function blocked(file) {
   return new Error('Another update or pack may be running. Lock retained: ' + file + '. Confirm the owning build and all its child processes have stopped before manually moving the lock aside; never remove it during a build.');
 }
 function acquireBuildLock(root, operation, env = process.env) {
-  if (!['update', 'pack'].includes(operation)) throw new Error('Unknown build operation.');
+  if (!['update', 'pack', 'clean'].includes(operation)) throw new Error('Unknown build operation.');
   const directory = path.join(root, 'test-output');
   // Callers validate plain ancestors before creating this directory.
   fs.mkdirSync(directory, { recursive: true });

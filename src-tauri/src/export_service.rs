@@ -132,6 +132,7 @@ pub async fn export_rendered_file(
     payload: &ExportPayload,
     landscape: bool,
     page_numbers: bool,
+    webview_data_dir: Option<std::path::PathBuf>,
 ) -> Result<(), String> {
     validate_export_payload(payload)?;
     let token = Uuid::new_v4().simple().to_string();
@@ -150,12 +151,16 @@ pub async fn export_rendered_file(
 
     // P1-1 fix: Start on about:blank so WebView2 settings (disable JS / WebMessage / DevTools)
     // and handlers are installed BEFORE ExportPageStore is populated and navigated.
-    let win = WebviewWindowBuilder::new(app, &label, WebviewUrl::External(blank_url))
+    let mut win_builder = WebviewWindowBuilder::new(app, &label, WebviewUrl::External(blank_url))
         .title("MdDoc Export")
         .inner_size(980.0, 800.0)
         .visible(false)
         .skip_taskbar(true)
-        .on_navigation(move |u| u == &nav_url || u == &nav_blank)
+        .on_navigation(move |u| u == &nav_url || u == &nav_blank);
+    if let Some(dir) = webview_data_dir {
+        win_builder = win_builder.data_directory(dir);
+    }
+    let win = win_builder
         .build()
         .map_err(|e| format!("无法创建离屏导出窗口：{}", e))?;
 
@@ -190,6 +195,7 @@ pub async fn export_rendered_file(
     _payload: &ExportPayload,
     _landscape: bool,
     _page_numbers: bool,
+    _webview_data_dir: Option<std::path::PathBuf>,
 ) -> Result<(), String> {
     Err("PDF/PNG 离屏导出仅支持 Windows WebView2。".to_string())
 }

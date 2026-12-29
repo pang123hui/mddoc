@@ -1,8 +1,8 @@
-# MdDoc 0.5.0
+# MdDoc 0.5.1
 
 > [简体中文](../../README.md) | [English](README.en.md) | [繁體中文](README.zh-TW.md) | **日本語** | [한국어](README.ko.md)
 
-**Windows x64 向けの静かでオフライン・インストール不要な単一ファイルポータブル Markdown＆技術ドキュメントスタジオ**（**Rust / Tauri 2 + CodeMirror 6** ベース、単一 EXE 約 `8.2 MiB`・ZIP 約 `5.07 MiB`・外部 DLL 不要）。
+**Windows x64 向けの静かでオフライン・インストール不要な単一ファイルポータブル Markdown＆技術ドキュメントスタジオ**（**Rust / Tauri 2 + CodeMirror 6** ベース、単一 EXE 約 `6.8 MiB`・ZIP 約 `3.66 MiB`・外部 DLL 不要）。
 シングルペインのライブプレビュー、ソースモード、マルチタブ編集を統合し、すべてのデータをローカルに保持します（クラウド同期・CDN 一切なし）。
 
 ![MdDoc ライトテーマ：ライブプレビュー、アウトライン、Callout ブロックとコンパクトテーブル](../assets/screenshots/editor-light.png)
@@ -45,19 +45,19 @@
 | **ローカル画像・監視** | 保存後に画像を貼付/ドロップすると `<文書名>.assets` に PNG として自動整理（1 枚 24 MiB 上限）；外部変更の自動リロードまたは保持/再読込/別名保存プロンプト |
 | **オフライン書き出し** | **HTML**（タイトル自動設定・画像・フォント埋め込み）、**PDF**（横向き・ページ番号オプション対応）、**PNG**（高さ上限 16,000 px）、編集可能な **Word (`.docx`)**（タスクリストチェックボックス・日本語/中国語フォント対応）；*注：Word では数式・Mermaid はソーステキストのまま保持* |
 | **プライバシー・安全** | サンドボックス化・コンテキスト分離・Node 無効化；Mermaid strict モード、シンボリックリンク／ディレクトリトラバーサル拒否、外部リンクは確認後に規定ブラウザで起動 |
-| **軽量化** | `0.5.0` でデスクトップシェルを **Rust + Tauri 2 単一ファイル EXE（約 8.2 MiB、Edge WebView2 利用）** へ移行し、CodeMirror 6 のミリ秒級 1 MiB 編集性能を維持（詳細は [PERFORMANCE.md](../../PERFORMANCE.md)） |
+| **軽量化** | `0.5.x` は **Rust + Tauri 2 単一ファイル EXE（約 6.8 MiB、ZIP 約 3.66 MiB、ポータブル `data/webview2` で Edge WebView2 利用）** により、CodeMirror 6 のミリ秒級 1 MiB 編集性能を維持（詳細は [PERFORMANCE.md](../../PERFORMANCE.md)） |
 
 ---
 
 ## クイックスタート
 
 ### ポータブル版をそのまま使う（Node.js 不要）
-1. `MdDoc-0.5.0-Windows-x64.zip` を書き込み可能なローカルフォルダへ展開し、`MdDoc.exe` を実行します（Windows Edge WebView2 Runtime が必要）。
+1. `MdDoc-0.5.1-Windows-x64.zip` を書き込み可能なローカルフォルダへ展開し、`MdDoc.exe` を実行します（Windows Edge WebView2 Runtime が必要）。
 2. `MdDoc.exe`（またはルートディレクトリの `启动 MdDoc.cmd`）をダブルクリックして起動します。
-3. 設定や復元ドラフトは同階層の `data/`（非暗号化）に保存されるため、更新前にバックアップを推奨します。未署名バイナリのため SmartScreen が表示された場合は配布元を確認してください。
+3. 設定・WebView2 プロファイル（`data/webview2`）・復元ドラフトは同階層の `data/`（非暗号化）に保存されるため、更新前にバックアップを推奨します。未署名バイナリのため SmartScreen が表示された場合は配布元を確認してください。
 
 ### ソースからビルドする（Windows x64）
-[Node.js 24 LTS x64](https://nodejs.org/)（最低 ≥ 22.12.0、npm ≥ 10）および Git が必要です：
+[Node.js 24 LTS x64](https://nodejs.org/)（最低 ≥ 22.12.0、npm ≥ 10）、公式 [Rust stable MSVC ツールチェーン](https://rustup.rs/) および Git が必要です：
 
 ```powershell
 git clone --depth 1 https://github.com/pang123hui/mddoc.git

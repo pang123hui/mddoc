@@ -3,8 +3,12 @@ MdDoc third-party software notices
 MdDoc is an independent application. It is not affiliated with Typora and does not contain Typora source code, branding, or assets.
 
 Runtime and renderer:
+- Tauri 2 / Wry / Tao & Rust crates (MIT OR Apache-2.0), https://tauri.app/
+  Powers the default single-file Windows x64 native desktop shell (0.5.0+).
+- Microsoft Edge WebView2 (`webview2-com` MIT), https://developer.microsoft.com/microsoft-edge/webview2/
+  Reuses the host Windows Edge WebView2 Runtime for sandboxed UI rendering and scriptless PDF/PNG export.
 - Electron (MIT), https://github.com/electron/electron
-  The distribution contains LICENSE.electron.txt and LICENSES.chromium.html.
+  Used by automated test suites and the optional fallback build (`npm run pack:electron`, which ships LICENSE.electron.txt and LICENSES.chromium.html).
 - CodeMirror 6 (@codemirror/*, @lezer/*) (MIT), https://codemirror.net/
   Powers the unified virtualized Live Preview, Markdown source, and raw text editor.
 - KaTeX (MIT), https://katex.org/
@@ -18,7 +22,7 @@ Runtime and renderer:
 - markdown-it (MIT), https://github.com/markdown-it/markdown-it
 - htmlparser2 (MIT), https://github.com/fb55/htmlparser2
 
-Dependency versions and transitive dependencies are recorded in package-lock.json in the source project. License texts shipped by npm packages are retained with their packages and collected into the offline Help -> Open Source Licenses viewer during build.
+Dependency versions and transitive dependencies are recorded in src-tauri/Cargo.lock (Rust desktop shell) and package-lock.json (frontend and Electron fallback) in the source project. License texts shipped by npm packages and Rust crates are collected into the offline Help -> Open Source Licenses viewer during build.
 
 
 ===== dompurify =====

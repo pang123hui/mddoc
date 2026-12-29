@@ -1,6 +1,6 @@
 [package]
 name = "mddoc"
-version = "0.5.0"
+version = "0.5.1"
 description = "Offline portable Markdown studio for Windows"
 authors = ["pang hui"]
 license = "MIT"

@@ -86,3 +86,24 @@ test('CRLF fenced blocks and inline code links are ignored, titled links resolve
   fs.writeFileSync(path.join(rootOutside, 'README.md'), '# MdDoc 1.2.3\n\n安装包 `MdDoc-1.2.3-Windows-x64.zip`。\n\n[Outside](../outside.md)\n');
   assert.match(checkReleaseDocs(rootOutside).join('\n'), /README\.md 存在越界资源链接：\.\.\/outside\.md/);
 });
+
+test('stale Cargo.toml, Cargo.lock, tauri.conf.json, or package-lock.json version is rejected', t => {
+  const root = fixture(t, '1.2.3');
+  fs.mkdirSync(path.join(root, 'src-tauri'), { recursive: true });
+  fs.writeFileSync(path.join(root, 'src-tauri', 'Cargo.toml'), '[package]\nname = "mddoc"\nversion = "1.2.2"\n');
+  fs.writeFileSync(path.join(root, 'src-tauri', 'Cargo.lock'), 'version = 3\n\n[[package]]\nname = "mddoc"\nversion = "1.2.2"\n');
+  fs.writeFileSync(path.join(root, 'src-tauri', 'tauri.conf.json'), JSON.stringify({ version: '1.2.2' }));
+  fs.writeFileSync(path.join(root, 'package-lock.json'), JSON.stringify({ version: '1.2.3' }));
+
+  const errs = checkReleaseDocs(root).join('\n');
+  assert.match(errs, /src-tauri\/Cargo\.toml 版本应为 "1\.2\.3"/);
+  assert.match(errs, /src-tauri\/Cargo\.lock 中 mddoc 版本应为 "1\.2\.3"/);
+  assert.match(errs, /src-tauri\/tauri\.conf\.json 版本应为 "1\.2\.3"/);
+  assert.match(errs, /package-lock\.json packages\[""\] 版本应为 "1\.2\.3"/);
+
+  fs.writeFileSync(path.join(root, 'src-tauri', 'Cargo.toml'), '[package]\nname = "mddoc"\nversion = "1.2.3"\n\n[dependencies]\ntauri = { version = "2" }\n');
+  fs.writeFileSync(path.join(root, 'src-tauri', 'Cargo.lock'), 'version = 3\n\n[[package]]\nname = "mddoc"\nversion = "1.2.3"\n');
+  fs.writeFileSync(path.join(root, 'src-tauri', 'tauri.conf.json'), JSON.stringify({ version: '1.2.3' }));
+  fs.writeFileSync(path.join(root, 'package-lock.json'), JSON.stringify({ version: '1.2.3', packages: { '': { version: '1.2.3' } } }));
+  assert.deepEqual(checkReleaseDocs(root), []);
+});

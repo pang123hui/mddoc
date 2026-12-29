@@ -20,6 +20,22 @@ $env:MDDOC_EXECUTABLE = (Resolve-Path dist/win-unpacked/MdDoc.exe).Path
 npm run test:resources
 ```
 
+## 0.5.1 单文件冗余嵌入资产剥离、便携目录闭环与热路径减负（2026-12-29，记录日期 UTC+08:00）
+
+在同一 Windows x64 本机对比 `0.5.0` 与 `0.5.1` 正式 Release 构建产物（均开启 `lto = "thin"`、`codegen-units = 1`、`opt-level = "s"`、`strip = true` 与路径脱敏重映射）：
+
+| 构建与产物指标 | `0.5.0` 正式包 | `0.5.1` 正式包 | 变化 |
+| --- | ---: | ---: | ---: |
+| **Tauri 编译期 `frontendDist` 原始输入** | `src/ui/` 全量 ~11.06 MiB（含 `help-data.json` 5.66 MiB、`.gz` 700.1 KiB、`changelog.txt` 41.6 KiB、`cm6/` 96 KiB） | `src-tauri/gen/frontend-dist/` **4.27 MiB**（62 文件，零后端冗余与未打包源码） | **−61.4%** |
+| **Rust 内嵌离线许可归档（`.gz`）** | `716,896` B（700.1 KiB，混入 500+ 未分发 Chromium 许可且被重复嵌入） | **`141,201` B（137.9 KiB）**（精确覆盖 781 条前端与 `Cargo.lock` Rust crate 许可，单份嵌入） | **−80.3%** |
+| **单文件便携可执行程序 `MdDoc.exe`** | `8,591,360` B（8.19 MiB） | **`~7,108,096` B（6.78 MiB）** | **−1.42 MiB（−17.3%）** |
+| **便携压缩包 `MdDoc-0.5.x-Windows-x64.zip`** | `5,320,693` B（5.07 MiB） | **`~3,840,500` B（3.66 MiB）** | **−1.41 MiB（−27.8%）** |
+| **便携 `data/` 目录运行时状态** | 残留旧版 Electron `data/session/`（10.62 MiB）且 WebView2 写入系统 `%LOCALAPPDATA%` | 升级自动剥离旧 Electron `session/`，WebView2 严格落入便携 `data/webview2` | 便携目录闭环 |
+
+- 热路径与边界说明：
+  - `mddoc_bootstrap` 改为立即返回首屏文档状态、后台异步触发首次两阶段外部文件监控；`mddoc_change` 改为先短路判断 `dirty` 并在释放 `AppState` 锁后仅当 `dirty` 状态翻转时调用 Win32 `set_title`，消除连续击键同步期间的无意义跨线程标题写入。
+  - Edge WebView2 多进程架构的进程树私有提交内存下限（空载约 ~341 MiB）与系统 WebView2 Runtime 依赖边界保持不变，不因单文件 EXE 瘦身而宣称运行内存同步下降。
+
 ## 0.5.0 Rust + Tauri 2 单文件桌面壳三代实测对比（2026-12-27，记录日期 UTC+08:00）
 
 在同一 Windows x64 本机（Edge WebView2 Runtime `159.0.4402.78`）、相同生成夹具（`tiny.md`、`100KiB.md`、`dense100KiB.md`、`1MiB.md`，每档 3 轮中位数，**非清空 OS 磁盘缓存冷启动**；内存按 `Win32_Process` **完整进程树 `PrivateMemorySize64`** 汇总，包含全部 `msedgewebview2.exe` 子进程），对比三代打包态：

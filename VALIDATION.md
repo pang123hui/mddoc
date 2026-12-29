@@ -2,6 +2,16 @@
 
 本文件按时间记录近期版本验证；标题不再跟随当前版本，历史章节保留当时的版本号和限制。`0.3.35` 及更早（含 `0.1.1`）的早期验证记录已归档至 [docs/archive/VALIDATION_HISTORY.md](docs/archive/VALIDATION_HISTORY.md)。
 
+## 0.5.1 验证汇总（2026-12-29，记录日期 UTC+08:00）
+
+- **独立代码评审与全量修复**：经独立深度审查（核对 `tauri-2.13.1`、`wry-0.58.2`、`tauri-plugin-single-instance-2.5.5` 与 Win32 `RT_MANIFEST`），`P0 = 0`，发现的 `4` 项 `P1`（冷缓存首次构建 `--rust-help-only` 二次刷新、`clean-test-output` 构建锁与 `previous-release` 保留保护、偏好写盘失败内存与 `window_prefs_due` 事务回滚、`MDDOC_TEST_DATA` 绝对路径规范化与测试单实例隔离）及 `6` 项 `P2`（`flush_recovery_now_sync` 统一持 `recovery_io_lock`、`ComctlModule` `FreeLibrary` RAII 释放、`pack-rust` 前置 `assertNoLinks` 与 `src-tauri/gen` 祖先校验、扩展用户文档类型保护、`Cargo.lock` 版本核验与 `--locked` 构建、`CHANGELOG.md` 条目拆分）全部修复并增补单元测试。
+- **源码与跨壳门禁**：`npm run verify` 6/6 全通过——发布文档与跨壳锁文件一致性（`0.5.1`）、离线资源构建（Electron 帮助 `607` 条、Tauri/Rust 精简帮助 `781` 条 / `137.9 KiB`、Tauri `frontendDist` `62` 文件 / `4.27 MiB`）、Node 单元测试 `510/510`、Rust 桌面壳单元测试 `19/19`（`--locked`）、Electron 集成测试 `17/17`、确定性性能预算 `12/12`。
+- **便携单文件实包替换与隔离验收**：`npm run pack` 正式更新 `dist/`，`MdDoc.exe` 缩减至 `6.78 MiB`（较 `0.5.0` 的 `8.19 MiB` 减少 `17.3%`），`MdDoc-0.5.1-Windows-x64.zip` 缩减至 `3.66 MiB`（较 `0.5.0` 的 `5.07 MiB` 减少 `27.8%`），旧版 Electron 遗留 `data/session/` 与孤儿 `.tmp` 自动剥离（旧构建送入回收站，`preferences.json` 原样保留）。对 `dist\win-unpacked\MdDoc.exe` 字节扫描确认 `/vendor/help-data.json`、`/vendor/help-data.json.gz`、`/vendor/changelog.txt`、`/cm6/index.js` 均不再重复嵌入；在隔离 `MDDOC_TEST_DATA` 与 `MDDOC_TEST_HIDDEN=1` 下实机启动 `MdDoc.exe`，确认自动在便携 `data\webview2` 下建立 WebView2 运行数据且关闭后零残留进程。说明：隐藏窗口测试不替代真实系统物理键鼠、原生三按钮弹窗点击与系统输入法候选验收。
+
+## 0.4.0 – 0.5.0 验证摘要（2026-12-27，记录日期 UTC+08:00）
+
+- `0.4.0`（CodeMirror 6 内核换代）与 `0.5.0`（Rust + Tauri 2 单文件便携桌面壳迁移）均通过源码构建、Node/Electron 自动化回归、Rust 单元测试及同机三代打包态性能实测对比（详见 [PERFORMANCE.md](PERFORMANCE.md) 与 [CHANGELOG.md](CHANGELOG.md)）。
+
 ## 0.3.50 验证汇总（2026-12-22，记录日期 UTC+08:00）
 
 - **独立代码评审与源码门禁**：独立评审发现的 2 项 P0（`Ctrl+G` 与 Vditor `inline-code` 冲突、`test:composition` 因 `RECENT` 默认折叠适配）、9 项 P1（含 `scrollIntoView` 同步布局耗尽保护窗口、PDF 偏好并发回滚、V8 JSON 报错内容劫持、源码选区焦点归属、正则防抖/低代理推进、大纲/源码导航释放引用、`RECENT` 失焦与触控边界）及 5 项 P2 全部修复并补齐测试后，`npm run verify` 5/5 全通过（发布一致性 `0.3.50`、`build` `549` 条许可证条目、单元 `614/614`、`test:integration` `17/17`、性能预算 `12/12`）；`MDDOC_TEST_HIDDEN=1` 顺序通过 `test:outline-search-nav`、`test:outline-navigation`（`completed: true`）、`test:palette`、`test:search`、`search-dense.electron.js`、`replace-capacity.electron.js`、`test:code-raw`（首跑 C 预览偶发 Worker 2s 超时，复跑 `25/25`）、`test:layout`、`test:chrome-layout`、`test:composition`（`23/23`）与 `test:tabs-undo`（`25/25`）。
