@@ -2,7 +2,7 @@
 
 > [简体中文](../../README.md) | [English](README.en.md) | **繁體中文** | [日本語](README.ja.md) | [한국어](README.ko.md)
 
-**安靜、離線、免安裝的 Windows x64 單檔可攜式 Markdown 與工程文件工作台**（基於 **Rust / Tauri 2** 與 **CodeMirror 6**，單檔 EXE 約 `6.8 MiB`、壓縮包約 `3.7 MiB`、零外部 DLL）。
+**安靜、離線、免安裝的 Windows x64 單檔可攜式 Markdown 與工程文件工作台**（基於 **Rust / Tauri 2** 與 **CodeMirror 6**，單檔 EXE `6.85 MiB`、壓縮包僅 `3.70 MiB`、零外部 DLL）。
 單欄即時渲染、Markdown 原始碼模式、原文無損編輯與離線多格式匯出一體整合；所有內容與 WebView2 資料均留在本地可攜目錄，不依賴雲端、圖床或遠端 CDN。
 
 ![MdDoc 淺色主介面：單欄即時渲染、左側大綱、Callout 提示框與緊湊表格](../assets/screenshots/editor-light.png)
@@ -29,7 +29,7 @@
 - **大文件原生虛擬化**：基於 CodeMirror 6 視埠虛擬化核心，1 MiB 級長文件可直接以即時渲染開啟並維持毫秒級輸入回應；底欄即時顯示原始碼／原文游標行列號並支援 `Ctrl+G` 跳行；尋找與取代（`Ctrl+F` / `Ctrl+Alt+F`）支援選取帶入、正規表示式與擷取群組取代，並在寫入前檢查編碼與工作階段容量預算。
 
 ### 4. 原文無損編輯：`.txt` / `.c` / `.h` / `.json`
-![MdDoc C 語言原文模式與唯讀語法著色預覽](../assets/screenshots/code-preview.png)
+![MdDoc C 語言原文模式：編輯區視埠級離線語法著色與唯讀預覽](../assets/screenshots/code-preview.png)
 
 - **原位元組通道與視埠即時著色**：原生開啟 `.txt`、`.c`、`.h`、`.json`，以有效 UTF-8 解碼並保留原有換行；`.c` / `.h` / `.json` 編輯區內建視埠級輕量語法著色，混合換行或獨立 CR 自動唯讀保護。
 - **按需著色預覽與背景檢查**：`.c` / `.h` / `.json` 亦提供唯讀「語法著色預覽」；`.json` 背景 Worker 提供 2 秒逾時上限的非阻斷語法檢查與一鍵「定位錯誤」跳轉。
@@ -45,14 +45,14 @@
 | **本地圖片與監控** | 存檔後可貼上或拖入圖片（統一轉存 `檔名.assets` PNG，單圖上限 24 MiB）；「複製文件與圖片…」產生獨立可攜副本；外部修改自動重載或提示選擇 |
 | **多格式離線匯出** | **HTML**（自動設定標題並盡力內嵌本地圖片與所需字型）、**PDF**（支援可選橫向頁面與頁碼）、**PNG**（高度上限 16,000 px）與可編輯 **Word (`.docx`)**（支援 `:::callout` 提示框、依內容比例欄寬、工作清單核取方塊、安全外部連結與中文字型）；*註：Word 匯出保留公式與 Mermaid 原文* |
 | **隱私與安全** | 渲染端沙箱、環境隔離並停用 Node 整合；Mermaid 嚴格模式與 DOMPurify 清理；拒絕路徑越界與符號連結，外網連結須確認後才交系統瀏覽器 |
-| **可攜效能** | `0.5.x` 桌面殼全面採用 **Rust + Tauri 2 單檔可攜 EXE（約 6.8 MiB、ZIP 約 3.7 MiB，零外部 DLL，可攜 `data/webview2` 複用系統 Edge WebView2；WebView2 完整行程樹私有記憶體與 Electron 同量級，詳見 [PERFORMANCE.md](../../PERFORMANCE.md)）** |
+| **可攜效能** | `0.5.x` 桌面殼全面採用 **Rust + Tauri 2 單檔可攜 EXE（6.85 MiB、ZIP 3.70 MiB，零外部 DLL，可攜 `data/webview2` 複用系統 Edge WebView2；WebView2 完整行程樹私有記憶體與 Electron 同量級，詳見 [PERFORMANCE.md](../../PERFORMANCE.md)）** |
 
 ---
 
 ## 快速開始
 
 ### 直接執行可攜版（無需 Node.js）
-1. 解壓 `MdDoc-0.5.2-Windows-x64.zip` 至具寫入權限的本地資料夾即可直接執行單檔 `MdDoc.exe`（需 Windows 系統內建 Edge WebView2 Runtime；無 WebView2 環境可用 `npm run pack:electron` 建置相容包）。
+1. 從 [GitHub Releases](https://github.com/pang123hui/mddoc/releases/latest) 下載並解壓 `MdDoc-0.5.2-Windows-x64.zip` 至具寫入權限的本地資料夾即可直接執行單檔 `MdDoc.exe`（需 Windows 系統內建 Edge WebView2 Runtime；無 WebView2 環境可用 `npm run pack:electron` 建置相容包）。
 2. 雙擊 `MdDoc.exe`（或專案根目錄 `启动 MdDoc.cmd`）啟動。
 3. 使用者設定、WebView2 資料（`data/webview2`）與未儲存草稿皆存於同層 `data/` 目錄（未加密），更新或搬移前請先備份；程式未經程式碼簽章，遇 SmartScreen 請核實來源。
 

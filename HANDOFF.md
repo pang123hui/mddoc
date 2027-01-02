@@ -18,7 +18,7 @@
   - [scripts/build.js](scripts/build.js)、[scripts/tauri-smoke.js](scripts/tauri-smoke.js)、[scripts/pack-rust.js](scripts/pack-rust.js)、[src-tauri/Cargo.toml](src-tauri/Cargo.toml) 与回归脚本/多语言文档：`build.js` 支持直接从 Cargo `.crate`（USTAR/PAX）缓存包离线提取上游许可证并以 `writeFileIfChanged` 保护增量编译缓存；`Cargo.toml` 移除移动端冗余 `staticlib`/`cdylib` 目标；新增 `npm run test:tauri-smoke` 并在 `pack-rust` 替换 `dist/` 前强制执行；将 `resource-check`、`unified-toolbar-check` 与 `search-close-viewport` 迁移至 CM6 选择器，同步升级 5 语种 README、`CHANGELOG.md`、`PERFORMANCE.md` 与 `AGENTS.md` 至 `0.5.2`。
 - **评审、验证与 `dist` 更新结果**：
   - 独立安全与架构代码评审（`2 P0 / 6 P1 / 5 P2`）全量修复后，`npm run verify` `6/6` 全通过（`test:release` `0.5.2`、`build` `784` 条 Rust/前端许可、Node 单元 `512/512`、Rust 单元 `24/24`、`test:integration` `17/17`、`test:performance-budget` 通过），`13` 项专项 Electron 回归全部通过。
-  - `npm run pack` 构建并通过双轮 `test:tauri-smoke` 实机冒烟后更新正式 `dist/`（保留原有 `data/`，旧版送入回收站）：`dist\win-unpacked\MdDoc.exe` 为 **`7,184,384` B（`6.85 MiB`）**（SHA-256 `9E4C79EDCF0C1291D563A0441D3F071922EE85BE09C78677B99A93BAFFB619FF`），`dist\MdDoc-0.5.2-Windows-x64.zip` 为 **`3,874,950` B（`3.70 MiB`）**（SHA-256 `9E8CB8E1B955431AAA56B0F55FE67DA44F884D16009AFF4D4D496FBF0A022F7A`）。
+  - `npm run pack` 构建并通过双轮 `test:tauri-smoke` 实机冒烟后更新正式 `dist/`（保留原有 `data/`，旧版送入回收站；同步重制 `docs/assets/screenshots/*.png` 4 张 `1400×900` `0.5.2` 实机截图并校准 5 语种 README）：`dist\win-unpacked\MdDoc.exe` 为 **`7,184,384` B（`6.85 MiB`）**（SHA-256 `9E4C79EDCF0C1291D563A0441D3F071922EE85BE09C78677B99A93BAFFB619FF`），`dist\MdDoc-0.5.2-Windows-x64.zip` 为 **`3,874,995` B（`3.70 MiB`）**（SHA-256 `46BB8553A6E7F4D55600BCDA6B6FAA0ECEB28E0BAE8D9F9A24558A5EF68C2507`）。
 
 ## 2026-12-29 便携数据目录闭环、偏好纪元互斥锁、单文件冗余资产剥离与跨壳门禁补齐（源码 0.5.1，记录日期 UTC+08:00）
 

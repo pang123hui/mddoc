@@ -2,12 +2,12 @@
 
 > [简体中文](../../README.md) | **English** | [繁體中文](README.zh-TW.md) | [日本語](README.ja.md) | [한국어](README.ko.md)
 
-**A calm, offline, zero-install single-file portable Markdown & engineering document studio for Windows x64** (powered by **Rust / Tauri 2** and **CodeMirror 6** — `~6.8 MiB` single EXE, `~3.7 MiB` portable ZIP, zero external DLLs).
+**A calm, offline, zero-install single-file portable Markdown & engineering document studio for Windows x64** (powered by **Rust / Tauri 2** and **CodeMirror 6** — `6.85 MiB` single EXE, `3.70 MiB` portable ZIP, zero external DLLs).
 Single-pane Instant Rendering, Markdown Source View, lossless raw code editing, and offline multi-format export work seamlessly together—all documents, images, and WebView2 profile data stay local with zero telemetry, cloud storage, or remote CDNs.
 
 | Milestone | `0.3.50` (Electron + Vditor) | `0.4.0` (Electron + CM6) | **`0.5.2` (Rust / Tauri 2 + CM6)** |
 | :--- | ---: | ---: | ---: |
-| **Portable Distribution** | ZIP ~146 MiB / Unpacked ~350 MiB | ZIP 137.88 MiB | **ZIP ~3.7 MiB / Single EXE ~6.8 MiB (40×–51× smaller)** |
+| **Portable Distribution** | ZIP ~146 MiB / Unpacked ~350 MiB | ZIP 137.88 MiB | **ZIP 3.70 MiB / Single EXE 6.85 MiB (39×–51× smaller)** |
 | **`100 KiB` Edit + Flush** | 396.3 ms | 2.7 ms | **4.1 ms (96.7× faster)** |
 | **`1 MiB` Edit + Flush** | 3,836.1 ms (fallback to Source) | 5.8 ms | **11.8 ms (325× faster, direct Live Preview)** |
 | **`1 MiB` Editor DOM Nodes** | 188,184 | 979 | **247 (−99.87%)** |
@@ -36,7 +36,7 @@ Single-pane Instant Rendering, Markdown Source View, lossless raw code editing, 
 - **Large-document viewport virtualization**: Powered by CodeMirror 6 viewport virtualization, 1 MiB+ documents open directly in Instant Rendering with millisecond editing latency; the status bar shows Source/Raw line & column with `Ctrl+G` Go-to-Line; Find & Replace (`Ctrl+F` / `Ctrl+Alt+F`) supports selection seeding, optional regex search & capture-group replace, and validates UTF-8 encoding, per-file, and total session capacity budgets before modifying text.
 
 ### 4. Lossless Raw Text & Code Editing: `.txt` / `.c` / `.h` / `.json`
-![MdDoc C Raw Text Mode with Read-Only Syntax Highlight Preview](../assets/screenshots/code-preview.png)
+![MdDoc C Raw Text Mode: In-Editor Viewport Syntax Highlighting and Read-Only Preview](../assets/screenshots/code-preview.png)
 
 - **Byte-faithful raw channel & viewport syntax colors**: Opens `.txt`, `.c`, `.h`, and `.json` as strict UTF-8 without Markdown re-serialization, with lightweight viewport-only syntax highlighting for `.c` / `.h` / `.json`; mixed line endings or standalone CR open safely as read-only.
 - **On-demand syntax preview & JSON check**: `.c` / `.h` / `.json` provide a disposable read-only syntax-highlight preview (rendered strictly as text nodes, never executed); `.json` runs non-blocking syntax checks in a 2-second timeout Worker with one-click error location jump.
@@ -52,7 +52,7 @@ Single-pane Instant Rendering, Markdown Source View, lossless raw code editing, 
 | **Images & File Watch** | Save-first local image paste/drop archived as PNG in `<doc>.assets` (24 MiB max per image); "Copy Document and Images..." portable bundle; parent-folder watch for clean auto-reload or conflict prompt |
 | **Offline Export** | **HTML** (dynamic escaped `<title>`, inlines local images & needed fonts), **PDF** (optional landscape & page numbers), **PNG** (16,000 px height cap), and editable **Word (`.docx`)** (`:::callout` blocks, proportional table columns, task checkboxes, safe external links & East Asian default font); *Note: Word export keeps math and Mermaid as source text* |
 | **Privacy & Security** | Sandboxed renderer with context isolation and Node disabled; strict Mermaid mode, DOMPurify sanitization, symlink/traversal rejection on local links & images, confirmation prompt before external HTTP(S) links |
-| **Footprint & Runtime** | `0.5.x` runs on a single-file **Rust + Tauri 2** portable EXE (~6.8 MiB, ZIP ~3.7 MiB, zero sibling DLLs, portable `data/webview2` profile using Windows Edge WebView2 Runtime; total WebView2 process-tree private memory remains in the ~341 MiB multi-process class—see [PERFORMANCE.md](../../PERFORMANCE.md)) |
+| **Footprint & Runtime** | `0.5.x` runs on a single-file **Rust + Tauri 2** portable EXE (6.85 MiB, ZIP 3.70 MiB, zero sibling DLLs, portable `data/webview2` profile using Windows Edge WebView2 Runtime; total WebView2 process-tree private memory remains in the ~341 MiB multi-process class—see [PERFORMANCE.md](../../PERFORMANCE.md)) |
 
 > Scope Note: MdDoc targets Windows x64 offline portability and data safety; it does not aim for full Typora feature parity.
 
@@ -61,7 +61,7 @@ Single-pane Instant Rendering, Markdown Source View, lossless raw code editing, 
 ## Getting Started
 
 ### Option 1: Run the Portable Release (No Node.js Required)
-1. Extract `MdDoc-0.5.2-Windows-x64.zip` into a writable local directory (requires Windows Edge WebView2 Runtime; for environments without WebView2, build the self-contained fallback via `npm run pack:electron`).
+1. Download `MdDoc-0.5.2-Windows-x64.zip` from [GitHub Releases](https://github.com/pang123hui/mddoc/releases/latest) and extract it into a writable local directory (requires Windows Edge WebView2 Runtime; for environments without WebView2, build the self-contained fallback via `npm run pack:electron`).
 2. Double-click `MdDoc.exe` (`MdDoc.exe` is a standalone single-file executable with zero external DLLs).
 3. Settings, WebView2 profile (`data/webview2`), recent paths, and unsaved recovery drafts live in the unencrypted sibling `data/` directory—back it up before upgrading. Binaries are unsigned; verify source if Windows SmartScreen prompts.
 

@@ -3,11 +3,11 @@
 > **简体中文** | [English](docs/i18n/README.en.md) | [繁體中文](docs/i18n/README.zh-TW.md) | [日本語](docs/i18n/README.ja.md) | [한국어](docs/i18n/README.ko.md)
 
 **安静、离线、免安装的 Windows x64 单文件便携式 Markdown 与工程文档工作台**（**Rust + Tauri 2** 原生桌面壳 + **CodeMirror 6** 视口虚拟化引擎）。
-单个 `~6.8 MiB` 可执行程序（便携 ZIP 仅 **`~3.7 MiB`**，零外部 DLL），融合单栏即时渲染、Markdown 源码视图、原文无损编辑与离线多格式导出；所有文档、图片与 WebView2 会话均留在本地便携目录，不依赖云端、图床或远程 CDN。
+单个 `6.85 MiB` 可执行程序（便携 ZIP 仅 **`3.70 MiB`**，零外部 DLL），融合单栏即时渲染、Markdown 源码视图、原文无损编辑与离线多格式导出；所有文档、图片与 WebView2 会话均留在本地便携目录，不依赖云端、图床或远程 CDN。
 
 | 演进维度 | `0.3.50`（Electron + Vditor） | `0.4.0`（Electron + CM6） | **`0.5.2`（Rust / Tauri 2 + CM6）** |
 | :--- | ---: | ---: | ---: |
-| **便携分发体量** | ZIP ~146 MiB / 解压 ~350 MiB | ZIP 137.88 MiB | **ZIP ~3.7 MiB / 单文件 EXE ~6.8 MiB（缩减 40×–51×）** |
+| **便携分发体量** | ZIP ~146 MiB / 解压 ~350 MiB | ZIP 137.88 MiB | **ZIP 3.70 MiB / 单文件 EXE 6.85 MiB（缩减 39×–51×）** |
 | **`100 KiB` 编辑 + 同步** | 396.3 ms | 2.7 ms | **4.1 ms（96.7×）** |
 | **`1 MiB` 长文档编辑 + 同步** | 3,836.1 ms（需退回源码） | 5.8 ms | **11.8 ms（325×，直接即时渲染）** |
 | **`1 MiB` 编辑区 DOM 节点** | 188,184 | 979 | **247（−99.87%）** |
@@ -38,7 +38,7 @@
 - **大文档原生虚拟化**：基于 CodeMirror 6 视口虚拟化内核，1 MiB 级长文档可直接以即时渲染打开并保持毫秒级响应；底栏实时显示源码/原文光标行列号并支持 `Ctrl+G` 跳转行；查找替换（`Ctrl+F` / `Ctrl+Alt+F`）支持选中即搜、可选正则查找与捕获组替换，在修改正文前先校验编码、单文档及会话容量预算，超限安全取消并中文提示。
 
 ### 4. 原文安全编辑：`.txt` / `.c` / `.h` / `.json`
-![MdDoc C 语言原文模式与只读语法着色预览](docs/assets/screenshots/code-preview.png)
+![MdDoc C 语言原文模式：编辑区视口级离线语法着色与按需只读预览](docs/assets/screenshots/code-preview.png)
 
 - **无损原文通道与视口即时着色**：原生打开 `.txt`、`.c`、`.h`、`.json`，严格以有效 UTF-8 解码并保留原有换行；`.c` / `.h` / `.json` 在编辑区内置视口级轻量语法着色，混合换行或独立 CR 自动只读防损坏。
 - **按需辅助预览与后台校验**：`.c` / `.h` / `.json` 同时提供可随时销毁的只读「语法着色预览」（仅文本节点着色，不执行代码）；`.json` 后台 Worker 提供 2 秒超时限的非阻断语法检查，报错时支持一键「定位错误」跳转到出错行列。
@@ -54,7 +54,7 @@
 | **本地图片与外部监控** | 先保存文档再粘贴或拖入图片（统一归档至 `文档名.assets` PNG，单图上限 24 MiB）；“复制文档和图片…”生成独立可迁移副本；外部改动自动刷新干净标签、脏标签提示保留/重载/另存 |
 | **多格式离线导出** | 支持 **HTML**（自动设置标题并尽力内嵌本地图片与所需字体）、**PDF**（支持可选横向页面与页码）、**PNG**（高度上限 16,000 px）及可编辑 **Word (`.docx`)**（支持 `:::callout` 提示框、按内容比例列宽、任务列表复选框、外链与中文字体）；*注：Word 导出保留段落/表格/本地图片，公式与 Mermaid 保留源码* |
 | **隐私与安全边界** | 禁止文档脚本执行，Mermaid 严格模式，启用渲染沙箱、上下文隔离并禁用 Node 集成；本地图片与工作区链接严格拦截越界与符号链接，外链弹窗确认后才交系统浏览器 |
-| **本地性能与工程** | `0.5.x` 桌面壳切换为 **Rust + Tauri 2 单文件便携 EXE（~6.8 MiB，便携 ZIP ~3.7 MiB，0 外部 DLL）**，WebView2 数据绑定至本地 `data/webview2`，完整复用 CodeMirror 6 视口虚拟化内核，1 MiB 编辑响应保持毫秒级；*注：依赖 Windows 系统预装的 Edge WebView2 Runtime，完整进程树私有提交内存受 WebView2 多进程下限影响与 Electron 同量级（实测数据见 [PERFORMANCE.md](PERFORMANCE.md)）* |
+| **本地性能与工程** | `0.5.x` 桌面壳切换为 **Rust + Tauri 2 单文件便携 EXE（6.85 MiB，便携 ZIP 3.70 MiB，0 外部 DLL）**，WebView2 数据绑定至本地 `data/webview2`，完整复用 CodeMirror 6 视口虚拟化内核，1 MiB 编辑响应保持毫秒级；*注：依赖 Windows 系统预装的 Edge WebView2 Runtime，完整进程树私有提交内存受 WebView2 多进程下限影响与 Electron 同量级（实测数据见 [PERFORMANCE.md](PERFORMANCE.md)）* |
 
 > 定位说明：MdDoc 专注于 Windows x64 离线便携与工程文档可靠性，不承诺完整复刻 Typora 的全部外观或云端能力。
 
@@ -63,7 +63,7 @@
 ## 快速开始
 
 ### 方式一：直接运行便携版（无需 Node.js，需系统自带 Edge WebView2）
-1. 下载或构建便携压缩包 `MdDoc-0.5.2-Windows-x64.zip` 并解压至有写入权限的本地目录。
+1. 从 [GitHub Releases](https://github.com/pang123hui/mddoc/releases/latest) 下载（或本地构建）便携压缩包 `MdDoc-0.5.2-Windows-x64.zip`，解压至有写入权限的本地目录。
 2. 双击 `MdDoc.exe`（或仓库根目录 `启动 MdDoc.cmd`）即可使用。
 3. **重要**：`MdDoc.exe` 为单文件可执行程序，无需额外 DLL；用户偏好、WebView2 会话（`data/webview2`）与未保存草稿全部保存在同目录 `data` 中（未加密），升级或移动前请提前备份。程序目前未做代码签名，若出现 Windows SmartScreen 提示请核实来源后放行；如极旧系统未预装 Edge WebView2 Runtime，请先安装微软官方 WebView2 或通过 `npm run pack:electron` 构建自带运行时的 Electron 便携包。
 

@@ -2,7 +2,7 @@
 
 > [简体中文](../../README.md) | [English](README.en.md) | [繁體中文](README.zh-TW.md) | **日本語** | [한국어](README.ko.md)
 
-**Windows x64 向けの静かでオフライン・インストール不要な単一ファイルポータブル Markdown＆技術ドキュメントスタジオ**（**Rust / Tauri 2 + CodeMirror 6** ベース、単一 EXE 約 `6.8 MiB`・ZIP 約 `3.7 MiB`・外部 DLL 不要）。
+**Windows x64 向けの静かでオフライン・インストール不要な単一ファイルポータブル Markdown＆技術ドキュメントスタジオ**（**Rust / Tauri 2 + CodeMirror 6** ベース、単一 EXE `6.85 MiB`・ZIP `3.70 MiB`・外部 DLL 不要）。
 シングルペインのライブプレビュー、ソースモード、生コード編集、オフライン多形式書き出しを統合し、すべてのデータと WebView2 プロファイルをローカルに保持します（クラウド同期・CDN 一切なし）。
 
 ![MdDoc ライトテーマ：ライブプレビュー、アウトライン、Callout ブロックとコンパクトテーブル](../assets/screenshots/editor-light.png)
@@ -29,7 +29,7 @@
 - **大容量ドキュメント仮想化**：CodeMirror 6 のビューポート仮想化により、1 MiB 級の長文でもライブプレビューのままミリ秒応答で編集可能。ステータスバーに行・列番号表示と `Ctrl+G` 行ジャンプを備え、検索・置換（`Ctrl+F` / `Ctrl+Alt+F`）は選択文字列の自動入力、正規表現およびキャプチャグループ置換と UTF-8 容量事前検証に対応します。
 
 ### 4. ロスレス生テキスト編集：`.txt` / `.c` / `.h` / `.json`
-![MdDoc C 言語生テキストモードと読み取り専用シンタックスハイライトプレビュー](../assets/screenshots/code-preview.png)
+![MdDoc C 言語生テキストモード：エディタ内ビューポート構文色付けと読み取り専用プレビュー](../assets/screenshots/code-preview.png)
 
 - **バイト忠実な生テキスト＆ビューポート構文色付け**：`.txt` / `.c` / `.h` / `.json` を有効な UTF-8 として開き、`.c` / `.h` / `.json` ではエディタ内の可視範囲に軽量シンタックスハイライトを適用します。混在改行や単独 CR ファイルは自動で読み取り専用になります。
 - **構文プレビューと JSON エラー移動**：読み取り専用プレビューダイアログに加え、`.json` は 2 秒タイムアウト付き Worker で非ブロッキング構文チェックとエラー行へのワンクリックジャンプを提供します。
@@ -45,14 +45,14 @@
 | **ローカル画像・監視** | 保存後に画像を貼付/ドロップすると `<文書名>.assets` に PNG として自動整理（1 枚 24 MiB 上限）；「文書と画像をコピー…」で独立したポータブル控えを作成；外部変更の自動リロードまたは保持/再読込/別名保存プロンプト |
 | **オフライン書き出し** | **HTML**（タイトル自動設定・画像・フォント埋め込み）、**PDF**（横向き・ページ番号オプション対応）、**PNG**（高さ上限 16,000 px）、編集可能な **Word (`.docx`)**（`:::callout`・内容比率テーブル列幅・タスクリスト・外部リンク対応）；*注：Word では数式・Mermaid はソーステキストのまま保持* |
 | **プライバシー・安全** | サンドボックス化・コンテキスト分離・Node 無効化；Mermaid strict モード、シンボリックリンク／ディレクトリトラバーサル拒否、外部リンクは確認後に規定ブラウザで起動 |
-| **軽量化** | `0.5.x` は **Rust + Tauri 2 単一ファイル EXE（約 6.8 MiB、ZIP 約 3.7 MiB、ポータブル `data/webview2` で Edge WebView2 利用；WebView2 プロセスツリー全体のプライベートメモリはマルチプロセス構成のため Electron と同等クラス、詳細は [PERFORMANCE.md](../../PERFORMANCE.md)）** |
+| **軽量化** | `0.5.x` は **Rust + Tauri 2 単一ファイル EXE（6.85 MiB、ZIP 3.70 MiB、ポータブル `data/webview2` で Edge WebView2 利用；WebView2 プロセスツリー全体のプライベートメモリはマルチプロセス構成のため Electron と同等クラス、詳細は [PERFORMANCE.md](../../PERFORMANCE.md)）** |
 
 ---
 
 ## クイックスタート
 
 ### ポータブル版をそのまま使う（Node.js 不要）
-1. `MdDoc-0.5.2-Windows-x64.zip` を書き込み可能なローカルフォルダへ展開し、`MdDoc.exe` を実行します（Windows Edge WebView2 Runtime が必要；WebView2 非搭載環境では `npm run pack:electron` で互換パッケージを構築可能）。
+1. [GitHub Releases](https://github.com/pang123hui/mddoc/releases/latest) から `MdDoc-0.5.2-Windows-x64.zip` をダウンロードし、書き込み可能なローカルフォルダへ展開して `MdDoc.exe` を実行します（Windows Edge WebView2 Runtime が必要；WebView2 非搭載環境では `npm run pack:electron` で互換パッケージを構築可能）。
 2. `MdDoc.exe`（またはルートディレクトリの `启动 MdDoc.cmd`）をダブルクリックして起動します。
 3. 設定・WebView2 プロファイル（`data/webview2`）・復元ドラフトは同階層の `data/`（非暗号化）に保存されるため、更新前にバックアップを推奨します。未署名バイナリのため SmartScreen が表示された場合は配布元を確認してください。
 
