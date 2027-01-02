@@ -770,20 +770,58 @@ class CodeFenceHeaderWidget extends WidgetType {
 // Block Descriptor Scanner (runs ONLY on docChanged, cached in StateField)
 // =========================================================================
 
-function extractCalloutReferences(text) {
+let cachedRefLinesSig = null;
+let cachedRefOut = '';
+
+function extractCalloutReferences(text, lines) {
   if (!text.includes(']:') || typeof window === 'undefined' || !window.markdownit) return '';
+  if (Array.isArray(lines)) {
+    const refParts = [];
+    let fenceChar = '';
+    let fenceLen = 0;
+    for (let i = 0; i < lines.length; i++) {
+      const ln = lines[i];
+      if (fenceChar) {
+        const cm = ln.match(/^ {0,3}(`{3,}|~{3,})[ \t]*$/);
+        if (cm && cm[1][0] === fenceChar && cm[1].length >= fenceLen) {
+          fenceChar = '';
+          fenceLen = 0;
+        }
+        continue;
+      }
+      if (ln.includes('`') || ln.includes('~')) {
+        const fm = ln.match(/^ {0,3}(`{3,}|~{3,})([^\r\n]*)$/);
+        if (fm && !(fm[1][0] === '`' && fm[2].includes('`'))) {
+          fenceChar = fm[1][0];
+          fenceLen = fm[1].length;
+          continue;
+        }
+      }
+      if (ln.includes(']:')) {
+        // Include line index and up to 2 continuation lines (multi-line destination & title)
+        refParts.push(`${i}:${ln}\n${lines[i + 1] || ''}\n${lines[i + 2] || ''}`);
+      }
+    }
+    if (!refParts.length) return '';
+    const sig = refParts.join('\0');
+    if (sig === cachedRefLinesSig) return cachedRefOut;
+    cachedRefLinesSig = sig;
+  }
   try {
     const env = {};
     const md = window.markdownit({ html: false, linkify: false });
     md.block.parse(text.replace(/\r\n?/g, '\n').replace(/\u0000/g, '\ufffd').replace(/^\ufeff/, ''), md, env, []);
-    return Object.entries(env.references || {})
+    const built = Object.entries(env.references || {})
       .map(([label, ref]) =>
         '[' + label.replace(/[\\[\]]/g, c => '\\' + c) + ']: <' +
         ref.href.replace(/[<>\r\n]/g, c => encodeURIComponent(c)) + '>' +
         (ref.title ? ' ' + JSON.stringify(ref.title.replace(/[\r\n]+/g, ' ')) : '')
       )
       .join('\n');
+    if (Array.isArray(lines)) cachedRefOut = built;
+    return built;
   } catch {
+    if (Array.isArray(lines)) cachedRefOut = '';
     return '';
   }
 }
@@ -810,7 +848,7 @@ function scanSpecialBlocks(doc) {
   }
   if (hasCallout && window.MdDocCalloutSyntax) {
     const fullText = doc.toString();
-    const refsSuffix = extractCalloutReferences(fullText);
+    const refsSuffix = extractCalloutReferences(fullText, lines);
     const scanned = window.MdDocCalloutSyntax.scan(fullText);
     for (const c of scanned) {
       const from = c.start;

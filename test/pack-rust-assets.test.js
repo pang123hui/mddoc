@@ -38,14 +38,73 @@ test('Rust offline help archive includes real Rust crate licenses without unused
   const tauriEntries = data.licenses.filter(x => typeof x.name === 'string' && x.name.startsWith('Rust crate: tauri '));
   assert(tauriEntries.length > 0, 'must include tauri crate entry');
   const home = process.env.USERPROFILE || process.env.HOME || '';
-  const cargoSrc = path.join(process.env.CARGO_HOME || (home ? path.join(home, '.cargo') : ''), 'registry', 'src');
-  if (cargoSrc && fs.existsSync(cargoSrc)) {
+  const cargoBase = process.env.CARGO_HOME || (home ? path.join(home, '.cargo') : '');
+  const hasCargoRegistry =
+    (cargoBase && fs.existsSync(path.join(cargoBase, 'registry', 'src'))) ||
+    (cargoBase && fs.existsSync(path.join(cargoBase, 'registry', 'cache')));
+  if (hasCargoRegistry) {
     assert(
       tauriEntries.some(x => !x.name.endsWith('Cargo.lock metadata') && /MIT|Apache/i.test(x.text)),
-      'populated Cargo cache must embed real upstream tauri license text rather than placeholder metadata'
+      'populated Cargo src or cache must embed real upstream tauri license text rather than placeholder metadata'
     );
   }
   assert(!data.licenses.some(x => typeof x.name === 'string' && x.name.startsWith('Chromium / ')));
+});
+
+test('extractLicensesFromCrateArchive reads root LICENSE and Cargo.toml directly from .crate tar.gz', t => {
+  const { extractLicensesFromCrateArchive } = require('../scripts/build');
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'mddoc-crate-tar-'));
+  t.after(() => fs.rmSync(tmp, { recursive: true, force: true }));
+
+  const makeTarEntry = (entryName, content, typeChar = '0', isUstar = true) => {
+    const body = Buffer.from(content, 'utf8');
+    const header = Buffer.alloc(512, 0);
+    header.write(entryName, 0, Math.min(100, Buffer.byteLength(entryName)), 'utf8');
+    header.write('0000644\0', 100, 8, 'ascii');
+    header.write('0000000\0', 108, 8, 'ascii');
+    header.write('0000000\0', 116, 8, 'ascii');
+    header.write(body.length.toString(8).padStart(11, '0') + '\0', 124, 12, 'ascii');
+    header.write('00000000000\0', 136, 12, 'ascii');
+    header.write('        ', 148, 8, 'ascii');
+    header[156] = typeChar.charCodeAt(0);
+    if (isUstar) header.write('ustar\0', 257, 6, 'ascii');
+    let sum = 0;
+    for (let i = 0; i < 512; i++) sum += header[i];
+    header.write(sum.toString(8).padStart(6, '0') + '\0 ', 148, 8, 'ascii');
+    const pad = Buffer.alloc((512 - (body.length % 512)) % 512, 0);
+    return Buffer.concat([header, body, pad]);
+  };
+
+  const paxRecord = (() => {
+    const kv = 'path=demo-1.2.3/LICENSE-APACHE\n';
+    let len = kv.length + 3;
+    let rec = `${len} ${kv}`;
+    if (Buffer.byteLength(rec) !== len) {
+      len = Buffer.byteLength(rec);
+      rec = `${len} ${kv}`;
+    }
+    return rec;
+  })();
+
+  const tar = Buffer.concat([
+    makeTarEntry('demo-1.2.3/Cargo.toml', '[package]\nname = "demo"\nlicense = "MIT OR Apache-2.0"\n'),
+    makeTarEntry('demo-1.2.3/LICENSE-MIT', 'Permission is hereby granted, free of charge (MIT)...'),
+    makeTarEntry('PaxHeader/LICENSE-APACHE', paxRecord, 'x'),
+    makeTarEntry('truncated_name', 'Apache License, Version 2.0...'),
+    makeTarEntry('demo-1.2.3/src/LICENSE-IGNORED', 'Nested file must be ignored'),
+    Buffer.alloc(1024, 0),
+  ]);
+  const cratePath = path.join(tmp, 'demo-1.2.3.crate');
+  fs.writeFileSync(cratePath, zlib.gzipSync(tar));
+
+  const parsed = extractLicensesFromCrateArchive(cratePath, 'demo', '1.2.3');
+  assert(parsed);
+  assert.equal(parsed.licenseFiles.length, 2);
+  assert.equal(parsed.licenseFiles[0].file, 'LICENSE-APACHE');
+  assert.match(parsed.licenseFiles[0].text, /Apache License/);
+  assert.equal(parsed.licenseFiles[1].file, 'LICENSE-MIT');
+  assert.match(parsed.licenseFiles[1].text, /MIT/);
+  assert.match(parsed.cargoTomlText, /MIT OR Apache-2.0/);
 });
 
 test('copyPortableRustData strips legacy Electron session cache and orphan atomic temps while preserving user data', t => {

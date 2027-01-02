@@ -164,6 +164,7 @@
     chooseImages: id => call('mddoc_choose_images', { id }),
     exportFile: (kind, payload, id) => call('mddoc_export', { kind, payload: payload || {}, id }),
     help: kind => call('mddoc_help', { kind }),
+    toggleFullscreen: () => call('mddoc_toggle_fullscreen'),
     openLink: url => call('mddoc_open_link', { url }),
     preferences: changes => call('mddoc_preferences', { changes: changes || {} }),
     onRenderedLink: callback => {
@@ -193,7 +194,7 @@
   let lastCmd = '';
   let lastCmdSource = '';
   let lastCmdAt = 0;
-  const NO_DEDUP_COMMANDS = new Set(['close-flush', 'open-launch', 'recovery-error']);
+  const NO_DEDUP_COMMANDS = new Set(['close-flush', 'open-launch', 'recovery-error', 'drop-unsupported']);
   function dispatchCommand(cmd, source) {
     if (!commandListener || typeof cmd !== 'string') return;
     const now = performance.now();
@@ -223,6 +224,8 @@
       let cmd = null;
       if (!ctrl && !alt && !shift && event.key === 'F8') {
         cmd = 'focus';
+      } else if (!ctrl && !alt && !shift && event.key === 'F11') {
+        cmd = 'fullscreen';
       } else if (ctrl && !alt && !shift) {
         if (key === 'n') cmd = 'new';
         else if (key === 'o') cmd = 'open';

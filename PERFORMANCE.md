@@ -4,19 +4,20 @@
 
 ## 长期目标与方法
 
-低资源占用、轻量、打开快是持续产品目标，适用于新增功能和现有实现。不能为了数字移除能力、削弱安全或牺牲文档完整性。当前 Electron 固定开销仍明显，本轮是减少额外开销，不代表已成为极低占用的原生编辑器。
+低资源占用、轻量、打开快是持续产品目标，适用于新增功能和现有实现。不能为了数字移除能力、削弱安全或牺牲文档完整性。自 `0.5.0` 起默认发行壳已切换为 **Rust + Tauri 2** 单文件便携架构（复用系统 Edge WebView2 Runtime），安装包与磁盘体量缩减 40×–51×；但 Edge WebView2 仍采用 Chromium 多进程架构（主进程 + 渲染/GPU/网络子进程），完整进程树私有提交内存与 Electron 45 同量级，不宣称成为几十 MiB 内存占用的纯原生自绘编辑器。
 
-测试在同一 Windows 本机、Electron 45.2.3、锁定依赖下运行。只用生成文档、独立隐藏实例和新数据目录，不读取个人文档。资源前后对比期间没有并行运行其他 MdDoc 回归，但一般桌面后台活动和操作系统文件缓存不受控。
+基准测量在同一 Windows x64 本机、锁定依赖下运行（同时保留 Electron 45 兼容壳用于确定性自动化回归与跨代对比）。只用生成文档、独立隐藏实例和新数据目录（`MDDOC_TEST_DATA`），不读取个人文档。资源前后对比期间不并行运行其他 MdDoc 回归，但一般桌面后台活动和操作系统文件缓存不受控。
 
-- 每档 3 个新进程、新 profile，启动计时为进程启动至 appReady 的墙钟时间，取中位数。**不是清空操作系统缓存后的冷启动**。
-- 启动后静置 1.5 秒，再采样全部 Electron 进程，并追加 1 秒空闲 CPU 采样。
-- 工作集跨进程相加会重复计算共享页。private committed 是私有提交内存，不等于物理驻留内存。CPU 是 Electron 各进程百分比相加，不是整机归一化百分比。
+- 每档 3 个新进程、新 profile，启动计时为进程启动至 `appReady` 的墙钟时间，取中位数。**不是清空操作系统缓存后的冷启动**。
+- 启动后静置 1.5 秒，再采样完整进程树（Tauri 下包含 `MdDoc.exe` 及关联 `msedgewebview2.exe` 子进程；Electron 下采样全部 `app.getAppMetrics()` 进程），并追加 1 秒空闲 CPU 采样。
+- 工作集跨进程相加会重复计算共享页。`private committed` 是私有提交内存，不等于物理驻留内存。CPU 是各进程百分比相加，不是整机归一化百分比。
 - 不强制垃圾回收。关闭面板后解除引用不等于操作系统立即收回内存。
 
-复现：
+自动化性能预算、Tauri 二进制冒烟与 Electron 资源基准复现：
 
-```
-$env:MDDOC_EXECUTABLE = (Resolve-Path dist/win-unpacked/MdDoc.exe).Path
+```powershell
+npm run test:performance-budget
+npm run test:tauri-smoke
 npm run test:resources
 ```
 

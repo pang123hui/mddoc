@@ -182,10 +182,10 @@ function historyIcons() {
   });
 }
 
-function captureEdit(value, group = false) {
+function captureEdit(value, group = false, delta = null) {
   if (!session || loading || composition || documentState?.readOnly) return;
   const text = typeof value === 'string' ? value : current();
-  session.history.record(text, captureSelection(), group);
+  session.history.record(text, captureSelection(), group, delta);
   documentState.dirty = cleanText === null || session.history.text !== cleanText;
   historyIcons();
 }
@@ -499,7 +499,7 @@ function status(text = current()) {
   sourceNav?.updateCursor();
 }
 
-function onInput(value) {
+function onInput(value, delta = null) {
   if (loading || composition) return;
   if (documentState?.readOnly) {
     editor.setValue(session.history.text);
@@ -507,7 +507,7 @@ function onInput(value) {
   }
   editRevision++;
   const text = typeof value === 'string' ? value : current();
-  captureEdit(text, true);
+  captureEdit(text, true, delta);
   status(text);
   search?.refresh();
   clearTimeout(changedTimer);
@@ -557,7 +557,13 @@ function captureSearchCloseState() {
 
 function focusAfterSearch(state, previous) {
   if (previous?.isConnected && previous !== document.body && !previous.closest('#editor-area')) return;
-  if (!loading && !operation && !composition && state?.id === documentState.id) {
+  if (
+    !loading &&
+    !operation &&
+    !composition &&
+    state?.id === documentState.id &&
+    (typeof editor?.isSelectionVisible !== 'function' || editor.isSelectionVisible())
+  ) {
     editor?.focus(true);
     return false;
   }
@@ -931,7 +937,8 @@ async function imageFiles(files) {
   }
   if (!items.length) return;
   const results = await desktop.importImages(items, documentState.id);
-  if (results.length) {
+  if (results?.busy) throw Error('正在处理文档，请稍后重试。');
+  if (Array.isArray(results) && results.length) {
     await insert(results.map(r => '\n' + r.markdown + '\n').join(''), true);
     toast('图片已归档到文档旁的 .assets 文件夹');
   }
@@ -1088,6 +1095,14 @@ async function command(id) {
     return;
   }
   if (id === 'recovery-error') { toast('草稿写入失败。请立即保存文档并检查磁盘空间。', true); return; }
+  if (id === 'drop-unsupported') {
+    toast('仅支持拖入本地 Markdown / TXT / C / H / JSON 文档或常用栅格图片。', true);
+    return;
+  }
+  if (id === 'fullscreen') {
+    await desktop.toggleFullscreen?.();
+    return;
+  }
   if (id === 'undo' || id === 'redo') {
     if (document.activeElement?.closest('dialog,#document-search')) { document.execCommand(id); return; }
     await historyStep(id);
@@ -1325,6 +1340,7 @@ let syncPdfPrefInputs = () => {};
       ['replace', '查找替换', 'Ctrl+Alt+F'],
       ['source', '切换源码 / 即时渲染', 'Ctrl+/'],
       ['focus', '切换专注模式', 'F8'],
+      ['fullscreen', '切换全屏', 'F11'],
       ['toggle-sidebar', '显示 / 隐藏侧边栏', 'Ctrl+Alt+B'],
       ['toggle-header', '折叠 / 展开顶部栏', 'Ctrl+Alt+H'],
       ['theme', '切换浅色 / 深色主题', ''],
@@ -1397,7 +1413,8 @@ let syncPdfPrefInputs = () => {};
       if (operation || loading || !session) { toast('正在处理文档，请稍后重新拖入。', true); return; }
       run(async () => {
         const results = await desktop.importDroppedImages(token, documentState.id);
-        if (results?.length) {
+        if (results?.busy) throw Error('正在处理文档，请稍后重新拖入。');
+        if (Array.isArray(results) && results.length) {
           await insert(results.map(r => '\n' + r.markdown + '\n').join(''), true);
           toast(`已插入 ${results.length} 张图片`);
         }
@@ -1472,7 +1489,10 @@ let syncPdfPrefInputs = () => {};
     run(async () => {
       if (isRaw(documentState)) throw Error('原文文档不支持插入图片。');
       const images = await desktop.chooseImages(documentState.id);
-      if (images.length) await insert(images.map(img => '\n' + img.markdown + '\n').join(''), true);
+      if (images?.busy) throw Error('正在处理文档，请稍后重试。');
+      if (Array.isArray(images) && images.length) {
+        await insert(images.map(img => '\n' + img.markdown + '\n').join(''), true);
+      }
     });
   $('#insert-diagram').onclick = insertDiagram;
   $('#insert-math').onclick = () => insert('\n$$\nx_{k+1} = A x_k + B u_k\n$$\n');
@@ -1482,11 +1502,16 @@ let syncPdfPrefInputs = () => {};
     const a = e.target.closest('a');
     if (a) {
       e.preventDefault();
-      if (a.getAttribute('href')?.startsWith('#')) {
-        document.getElementById(a.getAttribute('href').slice(1))?.scrollIntoView();
+      const rawHref = a.getAttribute('href') || '';
+      if (rawHref.startsWith('#')) {
+        if (rawHref.length > 1) document.getElementById(rawHref.slice(1))?.scrollIntoView();
         return;
       }
-      desktop.openLink(a.href).catch(err => toast(err.message, true));
+      // Only forward explicit http(s) literal hrefs to openLink so relative links inside widgets
+      // are never resolved against internal pseudo-hosts (e.g. http://tauri.localhost/...).
+      if (/^https?:\/\//i.test(rawHref)) {
+        desktop.openLink(a.href).catch(err => toast(err.message, true));
+      }
     }
     if (!e.target.closest('.export-wrap')) $('#export-menu').hidden = true;
   });

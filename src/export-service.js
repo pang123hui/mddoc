@@ -22,6 +22,7 @@ function createExportService(deps) {
     secureSession,
     getWin,
     getPdfOptions = () => ({}),
+    isOpenDocumentPath = null,
     markdownToDocx = () => require('./export-docx').markdownToDocx,
     timeoutMs = DEFAULT_EXPORT_TIMEOUT_MS,
     setTimeout: setTimer = setTimeout,
@@ -97,13 +98,40 @@ function createExportService(deps) {
       properties: ['showOverwriteConfirmation', 'createDirectory'],
     });
     if (r.canceled) return null;
+    let targetFile = r.filePath;
+    if (!path.extname(targetFile)) targetFile += '.' + kind;
+    if (typeof fs?.lstatSync === 'function') {
+      try {
+        if (fs.lstatSync(targetFile).isSymbolicLink()) {
+          throw Error('导出目标路径不能是符号链接。');
+        }
+      } catch (err) {
+        if (err && err.code !== 'ENOENT') throw err;
+      }
+    }
+    let resolvedTarget = path.resolve(targetFile);
+    if (typeof fs?.realpathSync === 'function') {
+      try {
+        resolvedTarget = fs.existsSync?.(targetFile)
+          ? fs.realpathSync(targetFile)
+          : path.join(fs.realpathSync(path.dirname(targetFile)), path.basename(targetFile));
+      } catch {
+        // Keep path.resolve fallback when mock/dir not pre-created
+      }
+    }
+    const collidesWithDoc =
+      (doc?.path && path.resolve(doc.path).toLowerCase() === resolvedTarget.toLowerCase()) ||
+      (typeof isOpenDocumentPath === 'function' && isOpenDocumentPath(resolvedTarget));
+    if (collidesWithDoc) {
+      throw Error('导出目标文件已在标签页中打开，请选择其他文件名。');
+    }
 
     if (kind === 'docx') {
       const toDocx = markdownToDocx();
       const imageCache = new Map();
       let cachedBytes = 0;
       const bytes = await toDocx(doc.text, {
-        title: path.basename(r.filePath),
+        title: path.basename(targetFile),
         resolveImage: async src => {
           try {
             const file = imagePath(path.dirname(doc.path), src);
@@ -123,8 +151,8 @@ function createExportService(deps) {
           }
         },
       });
-      await writeOutput(r.filePath, bytes);
-      return r.filePath;
+      await writeOutput(targetFile, bytes);
+      return targetFile;
     }
 
     if (typeof payload?.html !== 'string' || payload.html.length > 80 * 1024 * 1024) {
@@ -143,8 +171,8 @@ function createExportService(deps) {
     const csp = "default-src 'none'; img-src data: mddoc:; style-src 'unsafe-inline' mddoc:; font-src data: mddoc:; script-src 'none'; base-uri 'none'; form-action 'none'";
     const html = `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${csp}"><meta name="viewport" content="width=device-width"><title>${titleText}</title><style>${(payload.css || '') + extraCss}</style></head><body><article class="vditor-reset">${payload.html}</article></body></html>`;
     if (kind === 'html') {
-      await writeOutput(r.filePath, html);
-      return r.filePath;
+      await writeOutput(targetFile, html);
+      return targetFile;
     }
 
     const render = new BrowserWindow({
@@ -211,7 +239,7 @@ function createExportService(deps) {
             }
             const bytes = await render.webContents.printToPDF(pdfSettings);
             assertActive();
-            await writeOutput(r.filePath, bytes, () => settled);
+            await writeOutput(targetFile, bytes, () => settled);
           } else {
             const height = await render.webContents.executeJavaScript('Math.ceil(document.documentElement.scrollHeight)');
             assertActive();
@@ -226,9 +254,9 @@ function createExportService(deps) {
               height: Math.max(200, height),
             });
             assertActive();
-            await writeOutput(r.filePath, img.toPNG(), () => settled);
+            await writeOutput(targetFile, img.toPNG(), () => settled);
           }
-          return r.filePath;
+          return targetFile;
         })(),
         aborted,
       ]);

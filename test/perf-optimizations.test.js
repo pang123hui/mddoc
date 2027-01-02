@@ -253,6 +253,9 @@ test('openWebLink rejects invalid or credential-bearing URLs and prompts only fo
   assert.equal(await context.openWebLink('https://user:pass@example.com/a'), false);
   assert.equal(await context.openWebLink('http://['), false);
   assert.equal(await context.openWebLink('file:///C:/a.html'), false);
+  assert.equal(await context.openWebLink('http://tauri.localhost/guide.md'), false);
+  assert.equal(await context.openWebLink('http://mddoc-doc.localhost/1/a.png'), false);
+  assert.equal(await context.openWebLink('http://mddoc-export.localhost/x.html'), false);
   assert.equal(dialogs.length, 0);
   assert.equal(await context.openWebLink('https://example.com/doc'), true);
   assert.deepEqual(opened, ['https://example.com/doc']);
@@ -292,4 +295,48 @@ test('same-path save hashes the disk file once via precheckedDisk', async () => 
   await context.save(false, d);
   assert.equal(writes, 1);
   assert.equal(diskReads, 1);
+
+  // Markdown CRLF + BOM expansion beyond MAX_DOCUMENT is blocked before atomicWrite
+  const nearCapDoc = {
+    id: '2',
+    path: path.resolve('near-cap.md'),
+    text: 'a\n'.repeat((12 * 1024 * 1024) / 2),
+    original: '',
+    dirty: true,
+    bom: true,
+    eol: '\r\n',
+    kind: 'markdown',
+    diskHash: 'hash-old',
+    generation: 0,
+  };
+  context.documents.set(nearCapDoc.id, nearCapDoc);
+  await assert.rejects(() => context.save(false, nearCapDoc), /编码后的文档超过 12 MB/);
+  assert.equal(writes, 1);
+});
+
+test('MdDocHistory.record accepts verified single-change delta and falls back safely on mismatch', () => {
+  const MdDocHistory = require('../src/ui/document-history');
+  const h = MdDocHistory.create('hello world');
+  assert.equal(
+    h.record('hello brave world', { start: 12, end: 12 }, false, { start: 6, removed: '', inserted: 'brave ' }),
+    true
+  );
+  assert.equal(h.text, 'hello brave world');
+  // Mismatched delta hint falls back to exact change() without corruption
+  assert.equal(
+    h.record('hi brave world', { start: 2, end: 2 }, false, { start: 99, removed: 'bad', inserted: 'wrong' }),
+    true
+  );
+  assert.equal(h.text, 'hi brave world');
+  assert.equal(h.undo().text, 'hello brave world');
+  assert.equal(h.undo().text, 'hello world');
+
+  // Same-length, matching-first-char prefix drift MUST fall back to exact change() without corrupting undo!
+  const h2 = MdDocHistory.create('A111Z');
+  assert.equal(
+    h2.record('A222X', { start: 5, end: 5 }, false, { start: 4, removed: 'Z', inserted: 'X' }),
+    true
+  );
+  assert.equal(h2.text, 'A222X');
+  assert.equal(h2.undo().text, 'A111Z');
 });

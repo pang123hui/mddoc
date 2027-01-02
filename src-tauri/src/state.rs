@@ -18,7 +18,7 @@ pub const WELCOME_MD: &str = include_str!("../../src/welcome.md");
 pub const SIDEBAR_MIN_WIDTH: i32 = 180;
 pub const SIDEBAR_MAX_WIDTH: i32 = 480;
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct WindowPrefs {
     pub width: u32,
@@ -295,8 +295,9 @@ pub enum MonitorProbe {
 }
 
 pub fn probe_disk_snapshot(snap: &MonitorSnapshot) -> MonitorProbe {
+    use std::io::Read;
     let path = Path::new(&snap.path);
-    let meta = match fs::metadata(path) {
+    let sym_meta = match fs::symlink_metadata(path) {
         Ok(m) => m,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
             if snap.prev_candidate_status.as_deref() == Some("missing") {
@@ -311,17 +312,9 @@ pub fn probe_disk_snapshot(snap: &MonitorSnapshot) -> MonitorProbe {
         Err(_) => return MonitorProbe::NoChange,
     };
 
-    if !meta.is_file() {
-        return MonitorProbe::NoChange;
-    }
-    let fp = file_fingerprint(&meta);
-    if Some(&fp) == snap.disk_fingerprint.as_ref() && !snap.preserve_missing {
-        return MonitorProbe::NoChange;
-    }
-    if meta.len() as usize > MAX_DOCUMENT {
-        let msg = "外部文件已超过 12 MB 上限，无法自动重新加载。".to_string();
+    if sym_meta.file_type().is_symlink() {
         if snap.prev_candidate_status.as_deref() == Some("error")
-            && snap.prev_candidate_hash.as_deref() == Some("oversize")
+            && snap.prev_candidate_hash.as_deref() == Some("retargeted")
         {
             return MonitorProbe::NoChange;
         }
@@ -329,15 +322,108 @@ pub fn probe_disk_snapshot(snap: &MonitorSnapshot) -> MonitorProbe {
             id: snap.id.clone(),
             generation: snap.generation,
             doc_kind: snap.doc_kind.clone(),
-            hash: Some("oversize".to_string()),
-            fp: Some(fp),
-            message: msg,
+            hash: Some("retargeted".to_string()),
+            fp: None,
+            message: "文件的实际路径已改变，已保留当前内容。".to_string(),
         };
     }
 
-    let Ok(bytes) = fs::read(path) else {
+    let real = match fs::canonicalize(path) {
+        Ok(r) => strip_verbatim(&r),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+            if snap.prev_candidate_status.as_deref() == Some("missing") {
+                return MonitorProbe::NoChange;
+            }
+            return MonitorProbe::Missing {
+                id: snap.id.clone(),
+                generation: snap.generation,
+                doc_kind: snap.doc_kind.clone(),
+            };
+        }
+        Err(_) => return MonitorProbe::NoChange,
+    };
+
+    if !path_eq_ci(&real, path) {
+        if snap.prev_candidate_status.as_deref() == Some("error")
+            && snap.prev_candidate_hash.as_deref() == Some("retargeted")
+        {
+            return MonitorProbe::NoChange;
+        }
+        return MonitorProbe::Error {
+            id: snap.id.clone(),
+            generation: snap.generation,
+            doc_kind: snap.doc_kind.clone(),
+            hash: Some("retargeted".to_string()),
+            fp: None,
+            message: "文件的实际路径已改变，已保留当前内容。".to_string(),
+        };
+    }
+
+    // Bounded stabilized read (up to 3 attempts) to avoid torn reads during non-atomic external writes.
+    let mut stable_sample: Option<(Vec<u8>, FileFingerprint)> = None;
+    for attempt in 0..3 {
+        let Ok(before_meta) = fs::metadata(&real) else {
+            return MonitorProbe::NoChange;
+        };
+        if !before_meta.is_file() {
+            return MonitorProbe::NoChange;
+        }
+        let before_fp = file_fingerprint(&before_meta);
+        if Some(&before_fp) == snap.disk_fingerprint.as_ref() && !snap.preserve_missing {
+            return MonitorProbe::NoChange;
+        }
+        if before_meta.len() as usize > MAX_DOCUMENT {
+            let msg = "外部文件已超过 12 MB 上限，无法自动重新加载。".to_string();
+            if snap.prev_candidate_status.as_deref() == Some("error")
+                && snap.prev_candidate_hash.as_deref() == Some("oversize")
+            {
+                return MonitorProbe::NoChange;
+            }
+            return MonitorProbe::Error {
+                id: snap.id.clone(),
+                generation: snap.generation,
+                doc_kind: snap.doc_kind.clone(),
+                hash: Some("oversize".to_string()),
+                fp: Some(before_fp),
+                message: msg,
+            };
+        }
+
+        let expected_len = before_meta.len() as usize;
+        let Ok(mut file) = fs::File::open(&real) else {
+            return MonitorProbe::NoChange;
+        };
+        let mut buf = Vec::with_capacity(expected_len);
+        if std::io::Read::by_ref(&mut file)
+            .take((MAX_DOCUMENT as u64) + 1)
+            .read_to_end(&mut buf)
+            .is_err()
+        {
+            return MonitorProbe::NoChange;
+        }
+        drop(file);
+
+        let Ok(after_meta) = fs::metadata(&real) else {
+            return MonitorProbe::NoChange;
+        };
+        if !after_meta.is_file() {
+            return MonitorProbe::NoChange;
+        }
+        let after_fp = file_fingerprint(&after_meta);
+        if buf.len() == expected_len && before_fp == after_fp && buf.len() <= MAX_DOCUMENT {
+            stable_sample = Some((buf, after_fp));
+            break;
+        }
+        if attempt < 2 {
+            std::thread::sleep(Duration::from_millis(15));
+        }
+    }
+
+    let Some((bytes, fp)) = stable_sample else {
+        // External writer is still actively mutating the file; wait for next quiet poll cycle.
         return MonitorProbe::NoChange;
     };
+
     let new_hash = sha256_hex(&bytes);
     if Some(new_hash.as_str()) == snap.disk_hash.as_deref() {
         return MonitorProbe::Unchanged {
@@ -386,6 +472,7 @@ pub struct AppState {
     pub busy: bool,
     pub closing: bool,
     pub close_requested: bool,
+    pub close_seq: u64,
     pub renderer_ready: bool,
     pub launch_queue: VecDeque<String>,
     pub launch_notice: Option<String>,
@@ -398,6 +485,7 @@ pub struct AppState {
     pub recovery_due: Option<Instant>,
     pub recovery_epoch: u64,
     pub window_prefs_due: Option<Instant>,
+    pub window_tracking_ready_at: Option<Instant>,
     pub prefs_epoch: u64,
     pub prefs_io_lock: Arc<Mutex<u64>>,
 }
@@ -454,6 +542,7 @@ impl AppState {
             busy: false,
             closing: false,
             close_requested: false,
+            close_seq: 0,
             renderer_ready: false,
             launch_queue: queue,
             launch_notice: None,
@@ -466,6 +555,7 @@ impl AppState {
             recovery_due: None,
             recovery_epoch: 0,
             window_prefs_due: None,
+            window_tracking_ready_at: None,
             prefs_epoch: 0,
             prefs_io_lock: Arc::new(Mutex::new(0)),
         }
@@ -473,6 +563,29 @@ impl AppState {
 
     pub fn webview_data_dir(&self) -> PathBuf {
         self.data_dir.join("webview2")
+    }
+
+    pub fn arm_window_tracking(&mut self, delay: Duration) {
+        self.window_tracking_ready_at = Some(Instant::now() + delay);
+    }
+
+    pub fn update_window_prefs(&mut self, next: WindowPrefs) -> bool {
+        if self.closing {
+            return false;
+        }
+        let ready = self
+            .window_tracking_ready_at
+            .map(|at| Instant::now() >= at)
+            .unwrap_or(false);
+        if !ready {
+            return false;
+        }
+        if self.prefs.window.as_ref() == Some(&next) {
+            return false;
+        }
+        self.prefs.window = Some(next);
+        self.schedule_window_prefs_save();
+        true
     }
 
     pub fn schedule_window_prefs_save(&mut self) {
@@ -649,29 +762,14 @@ impl AppState {
         self.recovery_due = Some(Instant::now() + Duration::from_millis(500));
     }
 
-    /// Build recovery JSON payload snapshot if due; returns `(epoch, file_path, Option<json_bytes>)`.
-    pub fn take_due_recovery_snapshot(&mut self, force: bool) -> Option<(u64, PathBuf, Option<Vec<u8>>)> {
-        if self.closing || !self.recovery_dirty {
-            return None;
-        }
-        if !force {
-            if let Some(due) = self.recovery_due {
-                if Instant::now() < due {
-                    return None;
-                }
-            }
-        }
-        self.recovery_dirty = false;
-        self.recovery_due = None;
-        let epoch = self.recovery_epoch;
+    pub fn build_recovery_bytes(&self) -> Option<Vec<u8>> {
         let dirty_docs: Vec<&DocumentRecord> = self
             .documents
             .iter()
             .filter(|d| d.dirty || d.preserve_missing)
             .collect();
-        let path = self.recovery_file();
         if dirty_docs.is_empty() {
-            return Some((epoch, path, None));
+            return None;
         }
         let active_idx = dirty_docs
             .iter()
@@ -696,7 +794,37 @@ impl AppState {
             documents: drafts,
             time: Utc::now().to_rfc3339(),
         };
-        let bytes = serde_json::to_vec(&payload).ok()?;
+        serde_json::to_vec(&payload).ok()
+    }
+
+    pub fn requeue_failed_recovery(&mut self, failed_epoch: u64) {
+        if !self.closing && self.recovery_epoch == failed_epoch && !self.recovery_dirty {
+            self.recovery_dirty = true;
+            self.recovery_due = Some(Instant::now() + Duration::from_millis(1000));
+        }
+    }
+
+    /// Build recovery JSON payload snapshot if due; returns `(epoch, file_path, Option<json_bytes>)`.
+    pub fn take_due_recovery_snapshot(&mut self, force: bool) -> Option<(u64, PathBuf, Option<Vec<u8>>)> {
+        if self.closing || !self.recovery_dirty {
+            return None;
+        }
+        if !force {
+            if let Some(due) = self.recovery_due {
+                if Instant::now() < due {
+                    return None;
+                }
+            }
+        }
+        self.recovery_dirty = false;
+        self.recovery_due = None;
+        let epoch = self.recovery_epoch;
+        let path = self.recovery_file();
+        let has_dirty = self.documents.iter().any(|d| d.dirty || d.preserve_missing);
+        if !has_dirty {
+            return Some((epoch, path, None));
+        }
+        let bytes = self.build_recovery_bytes()?;
         Some((epoch, path, Some(bytes)))
     }
 
@@ -1042,8 +1170,13 @@ fn load_prefs(data_dir: &Path) -> Preferences {
 }
 
 pub fn disk_state(file: &Path) -> Result<Option<String>, String> {
-    if !file.exists() {
-        return Ok(None);
+    let sym = match fs::symlink_metadata(file) {
+        Ok(m) => m,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+        Err(_) => return Err("无法读取目标文件信息。".to_string()),
+    };
+    if sym.file_type().is_symlink() {
+        return Err("目标实际路径已改变，停止保存。".to_string());
     }
     let real = fs::canonicalize(file).map_err(|_| "目标实际路径已改变，停止保存。".to_string())?;
     if !path_eq_ci(&real, file) {
@@ -1104,15 +1237,16 @@ pub fn is_valid_dropped_file(file: &str) -> bool {
 }
 
 pub fn flush_recovery_now_sync(state: &mut AppState) -> Result<(), String> {
-    if let Some((_, path, payload)) = state.take_due_recovery_snapshot(true) {
-        match payload {
-            Some(bytes) => atomic_write(&path, &bytes, false)?,
-            None => {
-                if let Err(e) = fs::remove_file(&path) {
-                    if e.kind() != std::io::ErrorKind::NotFound {
-                        return Err(format!("删除恢复草稿失败：{}", e));
-                    }
-                }
+    state.recovery_dirty = false;
+    state.recovery_due = None;
+    state.recovery_epoch = state.recovery_epoch.wrapping_add(1);
+    let path = state.recovery_file();
+    if let Some(bytes) = state.build_recovery_bytes() {
+        atomic_write(&path, &bytes, false)?;
+    } else if path.exists() {
+        if let Err(e) = fs::remove_file(&path) {
+            if e.kind() != std::io::ErrorKind::NotFound {
+                return Err(format!("删除恢复草稿失败：{}", e));
             }
         }
     }
@@ -1212,6 +1346,61 @@ mod tests {
         assert_eq!(st.prefs.theme, "dark", "failed write must roll back in-memory theme");
         assert_eq!(st.prefs.font_size, 18, "failed write must roll back in-memory font_size");
         assert_eq!(st.window_prefs_due, pending_due, "failed write must retain pending window_prefs_due");
+
+        let _ = fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn window_prefs_ignores_unarmed_and_duplicate_bounds() {
+        let base = std::env::temp_dir().join(format!("mddoc_win_arm_{}", Uuid::new_v4()));
+        let mut st = AppState::new(base.join("data"), vec![]);
+        let bounds = WindowPrefs {
+            width: 1280,
+            height: 820,
+            x: Some(120),
+            y: Some(100),
+            maximized: false,
+        };
+        // Unarmed startup layout events must not schedule preferences.json writes
+        assert!(!st.update_window_prefs(bounds.clone()));
+        assert!(st.window_prefs_due.is_none());
+
+        st.arm_window_tracking(Duration::ZERO);
+        assert!(st.update_window_prefs(bounds.clone()));
+        assert!(st.window_prefs_due.is_some());
+
+        st.window_prefs_due = None;
+        // Identical bounds must be deduplicated without dirtying disk state
+        assert!(!st.update_window_prefs(bounds));
+        assert!(st.window_prefs_due.is_none());
+
+        let _ = fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn failed_background_recovery_requeues_and_sync_flush_always_persists_dirty_docs() {
+        let base = std::env::temp_dir().join(format!("mddoc_rec_retry_{}", Uuid::new_v4()));
+        let mut st = AppState::new(base.join("data"), vec![]);
+        st.documents[0].text = "unsaved crash text".to_string();
+        st.documents[0].dirty = true;
+        st.schedule_recovery();
+
+        let (epoch, _path, payload) = st
+            .take_due_recovery_snapshot(true)
+            .expect("due recovery snapshot");
+        assert!(payload.is_some());
+        assert!(!st.recovery_dirty, "snapshot clears flag while in-flight");
+
+        // Simulate transient background write failure -> must requeue dirty flag
+        st.requeue_failed_recovery(epoch);
+        assert!(st.recovery_dirty);
+        assert!(st.recovery_due.is_some());
+
+        // Even if recovery_dirty were cleared, emergency sync flush must still write dirty docs
+        st.recovery_dirty = false;
+        flush_recovery_now_sync(&mut st).expect("emergency sync flush");
+        let saved = fs::read_to_string(st.recovery_file()).expect("recovery.json written");
+        assert!(saved.contains("unsaved crash text"));
 
         let _ = fs::remove_dir_all(&base);
     }

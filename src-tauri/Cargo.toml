@@ -1,6 +1,6 @@
 [package]
 name = "mddoc"
-version = "0.5.1"
+version = "0.5.2"
 description = "Offline portable Markdown studio for Windows"
 authors = ["pang hui"]
 license = "MIT"
@@ -8,7 +8,7 @@ edition = "2021"
 
 [lib]
 name = "mddoc_lib"
-crate-type = ["staticlib", "cdylib", "rlib"]
+crate-type = ["rlib"]
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }

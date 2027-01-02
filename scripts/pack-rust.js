@@ -226,7 +226,12 @@ async function packRust(root, pkg, deps = {}) {
     }
   }
 
-  // 4. Create clean portable ZIP (runtime only, zero user data)
+  // 4. Smoke-test staged single-file MdDoc.exe in an isolated hidden session before creating ZIP or touching dist/
+  if (process.env.MDDOC_SKIP_TAURI_SMOKE !== '1' && !deps.skipSmoke) {
+    runChecked(process.execPath, [path.join(root, 'scripts', 'tauri-smoke.js'), '--exe', stagedExe], root, env);
+  }
+
+  // 5. Create clean portable ZIP (runtime only, zero user data)
   const stagedZip = path.join(staging, zipName);
   createPortableZip(newRuntime, stagedZip, root);
   verifyZipContainsExe(stagedZip, root);

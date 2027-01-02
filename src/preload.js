@@ -45,7 +45,7 @@ contextBridge.exposeInMainWorld('desktop', Object.freeze({
   hasPendingLaunch:()=>ipcRenderer.invoke('mddoc:has-pending-launch'),
   openLaunch:()=>ipcRenderer.invoke('mddoc:open-launch'),
   copyDocument:invoke('copy-document'), importImages:invoke('import-images'), chooseImages:invoke('choose-images'), exportFile:invoke('export'),
-  help:invoke('help'), openLink:invoke('open-link'), preferences:invoke('preferences'),
+  help:invoke('help'), toggleFullscreen:invoke('toggle-fullscreen'), openLink:invoke('open-link'), preferences:invoke('preferences'),
   onRenderedLink:callback=>{renderedLinkListener=callback;return()=>{if(renderedLinkListener===callback)renderedLinkListener=undefined;};},
   openRenderedLink:(token,id,generation)=>{
    if(pendingLink?.token!==token)return Promise.reject(Error('链接操作已失效，请重新点击。'));

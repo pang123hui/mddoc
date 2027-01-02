@@ -12,6 +12,7 @@ import { execFormatCommand } from './commands';
 import { clearMermaidCache, ensureMermaidLoaded, renderMermaidSvg, strictMermaidConfig } from './mermaid-policy';
 import { ensureKatexLoaded, renderKatexHtml } from './katex-loader';
 import { ensureHljsLoaded, syncHljsTheme } from './hljs-loader';
+import { mapKindToHljsLang, rawHighlightExtension, setRawHighlightConfigEffect } from './raw-highlight';
 
 // Single-engine CodeMirror 6 wrapper powering Live Preview, Markdown Source, and Raw TXT/C/H/JSON.
 function create(container, options = {}) {
@@ -40,6 +41,7 @@ function create(container, options = {}) {
   let currentDark = !!dark;
   let currentSourceMode = !!sourceMode;
   let currentRawMode = false;
+  let currentRawKind = 'markdown';
   let currentReadOnly = !!readOnly;
   let currentImageBase = String(imageBase || '');
   let suppressInput = false;
@@ -93,11 +95,31 @@ function create(container, options = {}) {
   ]);
 
   // Filter Mod-/ from defaultKeymap so app-level source toggle never triggers toggleComment.
+  // Guard Tab / Shift-Tab in read-only mode so keyboard focus is never trapped (WCAG 2.1.2).
   const filteredDefaultKeymap = defaultKeymap.filter(binding => binding.key !== 'Mod-/');
+  const guardedIndentWithTab = {
+    key: 'Tab',
+    run: view => (currentReadOnly ? false : indentWithTab.run(view)),
+    shift: view => (currentReadOnly ? false : indentWithTab.shift(view)),
+  };
 
   const updateListener = EditorView.updateListener.of(update => {
     if (update.docChanged && !suppressInput) {
-      onInput(update.state.doc.toString());
+      let count = 0;
+      let singleDelta = null;
+      update.changes.iterChanges((fromA, toA, _fromB, _toB, inserted) => {
+        count++;
+        if (count === 1) {
+          singleDelta = {
+            start: fromA,
+            removed: toA > fromA ? update.startState.doc.sliceString(fromA, toA) : '',
+            inserted: inserted.length ? inserted.toString() : '',
+          };
+        } else {
+          singleDelta = null;
+        }
+      });
+      onInput(update.state.doc.toString(), count === 1 ? singleDelta : null);
     }
     if (update.selectionSet || update.docChanged) {
       const sel = update.state.selection.main;
@@ -124,12 +146,13 @@ function create(container, options = {}) {
       dropCursor(),
       placeholderExt(placeholderText),
       customKeymap,
-      keymap.of([...filteredDefaultKeymap, indentWithTab]),
+      keymap.of([...filteredDefaultKeymap, guardedIndentWithTab]),
       languageCompartment.of(markdownExt),
       modeCompartment.of(modeClassExt(currentSourceMode)),
       readOnlyCompartment.of(EditorState.readOnly.of(currentReadOnly)),
       editableCompartment.of(EditorView.editable.of(!currentReadOnly)),
       livePreviewExtension,
+      rawHighlightExtension,
       searchHighlightExtension,
       createLineStatusExtension(onLineStatusSummary),
       updateListener,
@@ -216,17 +239,25 @@ function create(container, options = {}) {
     },
     setRawMode(isRaw, kind = 'markdown') {
       const nextRaw = !!isRaw;
+      const nextKind = String(kind || 'markdown');
+      const rawLang = nextRaw ? mapKindToHljsLang(nextKind) : '';
       const nextSource = nextRaw ? true : currentSourceMode;
       currentRawMode = nextRaw;
+      currentRawKind = nextKind;
       currentSourceMode = nextSource;
       view.dispatch({
         effects: [
           languageCompartment.reconfigure(nextRaw ? [] : markdownExt),
           modeCompartment.reconfigure(modeClassExt(currentSourceMode)),
           liveConfigEffect.of({ enabled: !currentSourceMode && !currentRawMode }),
+          setRawHighlightConfigEffect.of({
+            enabled: nextRaw && !!rawLang,
+            lang: rawLang,
+            dark: currentDark,
+          }),
         ],
       });
-      view.dom.dataset.docKind = String(kind || 'markdown');
+      view.dom.dataset.docKind = nextKind;
     },
     setReadOnly(locked) {
       const next = !!locked;
@@ -244,8 +275,16 @@ function create(container, options = {}) {
       if (next === currentDark) return;
       currentDark = next;
       syncHljsTheme(currentDark);
+      const rawLang = currentRawMode ? mapKindToHljsLang(currentRawKind) : '';
       view.dispatch({
-        effects: liveConfigEffect.of({ dark: currentDark }),
+        effects: [
+          liveConfigEffect.of({ dark: currentDark }),
+          setRawHighlightConfigEffect.of({
+            enabled: currentRawMode && !!rawLang,
+            lang: rawLang,
+            dark: currentDark,
+          }),
+        ],
       });
     },
     setImageBase(url) {
@@ -335,8 +374,28 @@ function create(container, options = {}) {
       return execFormatCommand(view, name, arg);
     },
     focus(preventScroll = false) {
-      if (preventScroll) view.contentDOM.focus({ preventScroll: true });
-      else view.focus();
+      if (preventScroll) {
+        const top = view.scrollDOM.scrollTop;
+        const left = view.scrollDOM.scrollLeft;
+        view.contentDOM.focus({ preventScroll: true });
+        view.scrollDOM.scrollTop = top;
+        view.scrollDOM.scrollLeft = left;
+      } else {
+        view.focus();
+      }
+    },
+    isSelectionVisible() {
+      try {
+        const pos = view.state.selection.main.head;
+        const inRange = view.visibleRanges.some(r => pos >= r.from && pos <= r.to);
+        if (!inRange) return false;
+        const coords = view.coordsAtPos(pos);
+        if (!coords) return false;
+        const rect = view.scrollDOM.getBoundingClientRect();
+        return coords.bottom > rect.top + 4 && coords.top < rect.bottom - 4;
+      } catch {
+        return false;
+      }
     },
     hasFocus() {
       return view.hasFocus;

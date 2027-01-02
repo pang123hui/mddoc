@@ -8,7 +8,7 @@ import { EditorView, gutter, GutterMarker, ViewPlugin } from '@codemirror/view';
 // Large documents (> 64 KiB, <= 400 KiB) compute Myers diff asynchronously after
 // an idle debounce so keystrokes stay sub-millisecond.
 export const MAX_LINE_STATUS_CHARS = 400000;
-const ASYNC_DIFF_THRESHOLD = 65536;
+const ASYNC_DIFF_THRESHOLD = 49152;
 
 export const setLineStatusSavedEffect = StateEffect.define();
 const setLineStatusResultEffect = StateEffect.define();
@@ -164,7 +164,7 @@ export function createLineStatusExtension(onSummary) {
           if (!latest.pending) return;
           const computed = computeLineStatus(view.state.doc, latest.savedText, latest.savedLines);
           view.dispatch({ effects: setLineStatusResultEffect.of(computed) });
-        }, 160);
+        }, 60);
       }
       destroy() {
         if (this.timer) { clearTimeout(this.timer); this.timer = null; }

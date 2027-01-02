@@ -11,6 +11,7 @@ use uuid::Uuid;
 
 pub const MAX_PNG_HEIGHT: f64 = 16_000.0;
 pub const MAX_EXPORT_PAYLOAD_BYTES: usize = 80 * 1024 * 1024;
+pub const EXPORT_VIEWPORT_WIDTH: f64 = 1040.0;
 
 #[derive(Debug, Default, Clone, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -61,6 +62,68 @@ pub fn resolve_export_title(payload_title: Option<&str>, doc_path: Option<&str>)
     "MdDoc export".to_string()
 }
 
+fn contains_forbidden_html_tag(html: &str) -> bool {
+    let bytes = html.as_bytes();
+    let n = bytes.len();
+    let mut i = 0usize;
+    while i < n {
+        if bytes[i] != b'<' {
+            i += 1;
+            continue;
+        }
+        // Skip HTML comments <!-- ... -->
+        if i + 4 <= n && &bytes[i..i + 4] == b"<!--" {
+            if let Some(end) = html[i + 4..].find("-->") {
+                i += 4 + end + 3;
+                continue;
+            }
+            break;
+        }
+        let mut j = i + 1;
+        if j < n && bytes[j] == b'/' {
+            j += 1;
+        }
+        let name_start = j;
+        while j < n && (bytes[j].is_ascii_alphanumeric() || bytes[j] == b'-') {
+            j += 1;
+        }
+        if j > name_start {
+            let tag = &html[name_start..j];
+            if tag.eq_ignore_ascii_case("script")
+                || tag.eq_ignore_ascii_case("meta")
+                || tag.eq_ignore_ascii_case("iframe")
+                || tag.eq_ignore_ascii_case("object")
+                || tag.eq_ignore_ascii_case("embed")
+                || tag.eq_ignore_ascii_case("base")
+                || tag.eq_ignore_ascii_case("applet")
+            {
+                return true;
+            }
+            // Advance past tag attributes while respecting single/double quotes so `<script>` inside
+            // quoted `alt`/`title` attribute values never triggers a false positive.
+            let mut quote: u8 = 0;
+            while j < n {
+                let c = bytes[j];
+                if quote != 0 {
+                    if c == quote {
+                        quote = 0;
+                    }
+                } else if c == b'"' || c == b'\'' {
+                    quote = c;
+                } else if c == b'>' {
+                    j += 1;
+                    break;
+                }
+                j += 1;
+            }
+            i = j;
+        } else {
+            i += 1;
+        }
+    }
+    false
+}
+
 pub fn validate_export_payload(payload: &ExportPayload) -> Result<(), String> {
     if payload.html.len().saturating_add(payload.css.len()) > MAX_EXPORT_PAYLOAD_BYTES {
         return Err("导出内容过大（超过 80 MB），已取消导出。".to_string());
@@ -69,8 +132,7 @@ pub fn validate_export_payload(payload: &ExportPayload) -> Result<(), String> {
     if css_lower.contains("</style") {
         return Err("导出样式包含非法闭合标签，已取消导出。".to_string());
     }
-    let html_lower = payload.html.to_ascii_lowercase();
-    if html_lower.contains("<script") || html_lower.contains("<meta") {
+    if contains_forbidden_html_tag(&payload.html) {
         return Err("导出内容包含受禁止的脚本或元标签，已取消导出。".to_string());
     }
     Ok(())
@@ -85,13 +147,19 @@ pub fn build_standalone_html(
 ) -> String {
     let mut extra_print_css = String::new();
     if pdf_landscape || pdf_page_numbers {
-        let size_rule = if pdf_landscape { "size: A4 landscape;" } else { "size: A4 portrait;" };
-        let footer_rule = if pdf_page_numbers {
-            "@bottom-center { content: counter(page) \" / \" counter(pages); font-size: 9pt; color: #666; }"
+        let size_rule = if pdf_landscape {
+            "size: A4 landscape;"
         } else {
-            ""
+            "size: A4 portrait;"
         };
-        extra_print_css = format!("\n@page {{ {} margin: 15mm; {} }}", size_rule, footer_rule);
+        let margin_rule = if pdf_page_numbers {
+            "margin: 15mm 15mm 19mm 15mm;"
+        } else {
+            "margin: 15mm;"
+        };
+        // Page numbers are rendered via CDP Page.printToPDF footerTemplate (matching Electron);
+        // omit @bottom-center here so Chromium 131+ never draws duplicate overlapping page numbers.
+        extra_print_css = format!("\n@page {{ {} {} }}", size_rule, margin_rule);
     }
     format!(
         "<!doctype html>\n<html lang=\"zh-CN\">\n<head>\n<meta charset=\"UTF-8\">\n\
@@ -153,7 +221,7 @@ pub async fn export_rendered_file(
     // and handlers are installed BEFORE ExportPageStore is populated and navigated.
     let mut win_builder = WebviewWindowBuilder::new(app, &label, WebviewUrl::External(blank_url))
         .title("MdDoc Export")
-        .inner_size(980.0, 800.0)
+        .inner_size(EXPORT_VIEWPORT_WIDTH, 900.0)
         .visible(false)
         .skip_taskbar(true)
         .on_navigation(move |u| u == &nav_url || u == &nav_blank);
@@ -175,6 +243,7 @@ pub async fn export_rendered_file(
         &kind_owned,
         &target_buf,
         landscape,
+        page_numbers,
         &expected_url_str,
     )
     .await;
@@ -201,6 +270,89 @@ pub async fn export_rendered_file(
 }
 
 #[cfg(windows)]
+fn parse_layout_content_height(json: &str) -> Option<f64> {
+    serde_json::from_str::<serde_json::Value>(json)
+        .ok()
+        .and_then(|v| {
+            v.get("cssContentSize")
+                .or_else(|| v.get("contentSize"))
+                .and_then(|s| s.get("height"))
+                .and_then(|h| h.as_f64())
+        })
+        .filter(|h| h.is_finite() && *h > 0.0)
+}
+
+#[cfg(windows)]
+async fn wait_for_layout_stabilization(win: &tauri::WebviewWindow) -> Option<f64> {
+    use std::sync::mpsc;
+    use webview2_com::CallDevToolsProtocolMethodCompletedHandler;
+    use windows_core::{HSTRING, PCWSTR};
+
+    tokio::time::sleep(Duration::from_millis(80)).await;
+    let mut prev_height: Option<f64> = None;
+    let mut stable_streak = 0u8;
+
+    for _ in 0..8 {
+        let (mtx, mrx) = mpsc::channel::<Option<f64>>();
+        let dispatched = win
+            .with_webview(move |wv| unsafe {
+                let Ok(core) = wv.controller().CoreWebView2() else {
+                    let _ = mtx.send(None);
+                    return;
+                };
+                let tx_cb = mtx.clone();
+                let handler =
+                    CallDevToolsProtocolMethodCompletedHandler::create(Box::new(move |res, json| {
+                        let h = if res.is_ok() {
+                            parse_layout_content_height(&json)
+                        } else {
+                            None
+                        };
+                        let _ = tx_cb.send(h);
+                        Ok(())
+                    }));
+                let method_h = HSTRING::from("Page.getLayoutMetrics");
+                let params_h = HSTRING::from("{}");
+                if core
+                    .CallDevToolsProtocolMethod(
+                        PCWSTR(method_h.as_ptr()),
+                        PCWSTR(params_h.as_ptr()),
+                        &handler,
+                    )
+                    .is_err()
+                {
+                    let _ = mtx.send(None);
+                }
+            })
+            .is_ok();
+        if !dispatched {
+            break;
+        }
+        let measured = tokio::task::spawn_blocking(move || {
+            mrx.recv_timeout(Duration::from_millis(600)).ok().flatten()
+        })
+        .await
+        .ok()
+        .flatten();
+        if let Some(h) = measured {
+            if let Some(prev) = prev_height {
+                if (h - prev).abs() <= 0.5 {
+                    stable_streak += 1;
+                    if stable_streak >= 1 {
+                        return Some(h);
+                    }
+                } else {
+                    stable_streak = 0;
+                }
+            }
+            prev_height = Some(h);
+        }
+        tokio::time::sleep(Duration::from_millis(75)).await;
+    }
+    prev_height
+}
+
+#[cfg(windows)]
 #[allow(clippy::too_many_arguments)]
 async fn run_webview2_export(
     win: &tauri::WebviewWindow,
@@ -210,6 +362,7 @@ async fn run_webview2_export(
     kind: &str,
     target: &Path,
     landscape: bool,
+    page_numbers: bool,
     expected_url: &str,
 ) -> Result<(), String> {
     use std::sync::mpsc;
@@ -312,8 +465,8 @@ async fn run_webview2_export(
     .await
     .map_err(|e| format!("导出加载任务异常：{}", e))??;
 
-    // Brief settle for embedded base64 fonts/images rasterization
-    tokio::time::sleep(Duration::from_millis(120)).await;
+    // Poll layout metrics until embedded base64 fonts/images settle (bounded ~700ms cap).
+    let settled_height = wait_for_layout_stabilization(win).await;
 
     let (tx, rx) = mpsc::channel::<Result<(), String>>();
     let kind_str = kind.to_string();
@@ -335,102 +488,158 @@ async fn run_webview2_export(
             };
 
             if kind_str == "pdf" {
-                let core7: ICoreWebView2_7 = match core.cast() {
-                    Ok(c) => c,
-                    Err(e) => {
-                        send_err(format!("当前 WebView2 版本不支持 PDF 导出：{}", e));
-                        return;
-                    }
-                };
-                let env: ICoreWebView2Environment6 = match wv.environment().cast() {
-                    Ok(e) => e,
-                    Err(e) => {
-                        send_err(format!("获取 WebView2 打印设置接口失败：{}", e));
-                        return;
-                    }
-                };
-                let settings = match env.CreatePrintSettings() {
-                    Ok(s) => s,
-                    Err(e) => {
-                        send_err(format!("创建打印设置失败：{}", e));
-                        return;
-                    }
-                };
-                let _ = settings.SetOrientation(if landscape {
-                    COREWEBVIEW2_PRINT_ORIENTATION_LANDSCAPE
+                // Primary path: Chromium CDP Page.printToPDF so `pageNumber / totalPages` footer
+                // renders identically to Electron without leaking internal mddoc-export URLs.
+                let footer_tpl = if page_numbers {
+                    "<div style=\"width:100%;font-size:9px;color:#666;text-align:center;font-family:'Segoe UI','Microsoft YaHei',sans-serif;\"><span class=\"pageNumber\"></span> / <span class=\"totalPages\"></span></div>"
                 } else {
-                    COREWEBVIEW2_PRINT_ORIENTATION_PORTRAIT
-                });
-                let _ = settings.SetShouldPrintBackgrounds(true);
-                // Never enable WebView2 default header/footer (which would leak internal mddoc-export URL);
-                // page numbers are rendered safely via CSS @page rules.
-                let _ = settings.SetShouldPrintHeaderAndFooter(false);
-                let _ = settings.SetPageWidth(8.27);
-                let _ = settings.SetPageHeight(11.69);
-                let _ = settings.SetMarginTop(0.55);
-                let _ = settings.SetMarginBottom(0.55);
-                let _ = settings.SetMarginLeft(0.55);
-                let _ = settings.SetMarginRight(0.55);
+                    "<div></div>"
+                };
+                let cdp_params = serde_json::json!({
+                    "landscape": landscape,
+                    "displayHeaderFooter": page_numbers,
+                    "printBackground": true,
+                    "preferCSSPageSize": true,
+                    "paperWidth": 8.27,
+                    "paperHeight": 11.69,
+                    "marginTop": 0.55,
+                    "marginBottom": if page_numbers { 0.72 } else { 0.55 },
+                    "marginLeft": 0.6,
+                    "marginRight": 0.6,
+                    "headerTemplate": "<div></div>",
+                    "footerTemplate": footer_tpl
+                })
+                .to_string();
 
-                let temp_pdf = target_path.with_extension(format!(
-                    "pdf.{}.tmp",
-                    &Uuid::new_v4().simple().to_string()[..8]
+                let core_fallback = core.clone();
+                let env_fallback = wv.environment().clone();
+                let target_for_cdp = target_path.clone();
+                let temp_holder_fb = temp_pdf_holder.clone();
+                let tx_cdp = tx.clone();
+
+                let cdp_pdf_handler = CallDevToolsProtocolMethodCompletedHandler::create(Box::new(
+                    move |cdp_res, cdp_json| {
+                        if cdp_res.is_ok() {
+                            if let Some(b64_str) = serde_json::from_str::<serde_json::Value>(&cdp_json)
+                                .ok()
+                                .and_then(|v| {
+                                    v.get("data").and_then(|d| d.as_str()).map(|s| s.to_string())
+                                })
+                            {
+                                match base64::engine::general_purpose::STANDARD.decode(&b64_str) {
+                                    Ok(pdf_bytes) => {
+                                        let _ = tx_cdp.send(atomic_write(&target_for_cdp, &pdf_bytes, false));
+                                        return Ok(());
+                                    }
+                                    Err(e) => {
+                                        let _ = tx_cdp.send(Err(format!("PDF 数据解码失败：{}", e)));
+                                        return Ok(());
+                                    }
+                                }
+                            }
+                        }
+
+                        // Fallback to ICoreWebView2_7::PrintToPdf if CDP Page.printToPDF is unavailable.
+                        let core7: ICoreWebView2_7 = match core_fallback.cast() {
+                            Ok(c) => c,
+                            Err(e) => {
+                                let _ = tx_cdp.send(Err(format!("当前 WebView2 版本不支持 PDF 导出：{}", e)));
+                                return Ok(());
+                            }
+                        };
+                        let env6: ICoreWebView2Environment6 = match env_fallback.cast() {
+                            Ok(e) => e,
+                            Err(e) => {
+                                let _ = tx_cdp.send(Err(format!("获取 WebView2 打印设置接口失败：{}", e)));
+                                return Ok(());
+                            }
+                        };
+                        let settings = match env6.CreatePrintSettings() {
+                            Ok(s) => s,
+                            Err(e) => {
+                                let _ = tx_cdp.send(Err(format!("创建打印设置失败：{}", e)));
+                                return Ok(());
+                            }
+                        };
+                        let _ = settings.SetOrientation(if landscape {
+                            COREWEBVIEW2_PRINT_ORIENTATION_LANDSCAPE
+                        } else {
+                            COREWEBVIEW2_PRINT_ORIENTATION_PORTRAIT
+                        });
+                        let _ = settings.SetShouldPrintBackgrounds(true);
+                        let _ = settings.SetShouldPrintHeaderAndFooter(false);
+                        let _ = settings.SetPageWidth(8.27);
+                        let _ = settings.SetPageHeight(11.69);
+                        let _ = settings.SetMarginTop(0.55);
+                        let _ = settings.SetMarginBottom(if page_numbers { 0.72 } else { 0.55 });
+                        let _ = settings.SetMarginLeft(0.6);
+                        let _ = settings.SetMarginRight(0.6);
+
+                        let temp_pdf = target_for_cdp.with_extension(format!(
+                            "pdf.{}.tmp",
+                            &Uuid::new_v4().simple().to_string()[..8]
+                        ));
+                        if let Ok(mut g) = temp_holder_fb.lock() {
+                            *g = Some(temp_pdf.clone());
+                        }
+                        let temp_hstr = HSTRING::from(temp_pdf.as_os_str());
+                        let target_final = target_for_cdp.clone();
+                        let temp_clone = temp_pdf.clone();
+                        let tx_done = tx_cdp.clone();
+
+                        let handler = PrintToPdfCompletedHandler::create(Box::new(move |res, ok| {
+                            if res.is_err() || !ok {
+                                let _ = std::fs::remove_file(&temp_clone);
+                                let _ = tx_done.send(Err("PDF 渲染失败，请重试。".to_string()));
+                                return Ok(());
+                            }
+                            let write_res = match std::fs::read(&temp_clone) {
+                                Ok(bytes) => atomic_write(&target_final, &bytes, false),
+                                Err(e) => Err(format!("读取生成的 PDF 失败：{}", e)),
+                            };
+                            let _ = std::fs::remove_file(&temp_clone);
+                            let _ = tx_done.send(write_res);
+                            Ok(())
+                        }));
+
+                        if let Err(e) = core7.PrintToPdf(PCWSTR(temp_hstr.as_ptr()), &settings, &handler) {
+                            let _ = std::fs::remove_file(&temp_pdf);
+                            let _ = tx_cdp.send(Err(format!("启动 PDF 导出失败：{}", e)));
+                        }
+                        Ok(())
+                    },
                 ));
-                if let Ok(mut g) = temp_pdf_holder.lock() {
-                    *g = Some(temp_pdf.clone());
-                }
-                let temp_hstr = HSTRING::from(temp_pdf.as_os_str());
-                let target_final = target_path.clone();
-                let temp_clone = temp_pdf.clone();
-                let tx_done = tx.clone();
 
-                let handler = PrintToPdfCompletedHandler::create(Box::new(move |res, ok| {
-                    if res.is_err() || !ok {
-                        let _ = std::fs::remove_file(&temp_clone);
-                        let _ = tx_done.send(Err("PDF 渲染失败，请重试。".to_string()));
-                        return Ok(());
-                    }
-                    let rename_res = std::fs::rename(&temp_clone, &target_final)
-                        .map_err(|e| format!("保存 PDF 失败：{}", e));
-                    if rename_res.is_err() {
-                        let _ = std::fs::remove_file(&temp_clone);
-                    }
-                    let _ = tx_done.send(rename_res);
-                    Ok(())
-                }));
-
-                if let Err(e) = core7.PrintToPdf(PCWSTR(temp_hstr.as_ptr()), &settings, &handler) {
-                    let _ = std::fs::remove_file(&temp_pdf);
-                    send_err(format!("启动 PDF 导出失败：{}", e));
+                let pdf_method = HSTRING::from("Page.printToPDF");
+                let pdf_params = HSTRING::from(cdp_params);
+                if let Err(e) = core.CallDevToolsProtocolMethod(
+                    PCWSTR(pdf_method.as_ptr()),
+                    PCWSTR(pdf_params.as_ptr()),
+                    &cdp_pdf_handler,
+                ) {
+                    send_err(format!("调用 PDF 导出失败：{}", e));
                 }
             } else if kind_str == "png" {
                 let core_for_shot = core.clone();
                 let target_final = target_path.clone();
                 let tx_done = tx.clone();
+                let fallback_height = settled_height.unwrap_or(1200.0);
                 let metrics_handler =
                     CallDevToolsProtocolMethodCompletedHandler::create(Box::new(move |res, json| {
                         if res.is_err() {
                             let _ = tx_done.send(Err("读取导出页面尺寸失败。".to_string()));
                             return Ok(());
                         }
-                        let raw_height = serde_json::from_str::<serde_json::Value>(&json)
-                            .ok()
-                            .and_then(|v| {
-                                v.get("cssContentSize")
-                                    .or_else(|| v.get("contentSize"))
-                                    .and_then(|s| s.get("height"))
-                                    .and_then(|h| h.as_f64())
-                            })
-                            .unwrap_or(1200.0);
+                        let raw_height = parse_layout_content_height(&json).unwrap_or(fallback_height);
                         if raw_height > MAX_PNG_HEIGHT {
                             let _ = tx_done.send(Err(format!(
-                                "导出长图高度约 {} px，超过 {} px 上限，请改用 PDF 导出。",
+                                "文档过长（约 {} px），PNG 导出限制为 {} 像素。请改用 PDF。",
                                 raw_height.ceil() as u64,
                                 MAX_PNG_HEIGHT as u64
                             )));
                             return Ok(());
                         }
-                        let height = raw_height.max(100.0);
+                        let height = raw_height.ceil().max(200.0);
 
                         let params = serde_json::json!({
                             "format": "png",
@@ -438,7 +647,7 @@ async fn run_webview2_export(
                             "clip": {
                                 "x": 0,
                                 "y": 0,
-                                "width": 980,
+                                "width": EXPORT_VIEWPORT_WIDTH as u32,
                                 "height": height,
                                 "scale": 1
                             }
@@ -529,12 +738,13 @@ mod tests {
         let html = build_standalone_html("<script>x</script>", "body{}", "<p>ok</p>", false, true);
         assert!(html.contains("<title>&lt;script&gt;x&lt;/script&gt;</title>"));
         assert!(html.contains("script-src 'none'"));
-        assert!(html.contains("counter(page)"));
+        assert!(html.contains("15mm 15mm 19mm 15mm"));
+        assert!(!html.contains("@bottom-center"), "must not duplicate CDP footerTemplate page numbers");
         assert!(!html.contains("<title><script>"));
     }
 
     #[test]
-    fn rejects_style_breakout_and_meta_refresh_payload() {
+    fn rejects_style_breakout_and_meta_refresh_while_allowing_quoted_attribute_literals() {
         let bad_css = ExportPayload {
             html: "<p>ok</p>".into(),
             css: "body{}</style><meta http-equiv=\"refresh\" content=\"0;url=https://evil.invalid\">".into(),
@@ -548,5 +758,12 @@ mod tests {
             title: None,
         };
         assert!(validate_export_payload(&bad_html).is_err());
+
+        let safe_attr = ExportPayload {
+            html: "<p><a href=\"https://example.com\" title=\"防范 <script> 与 <meta> 注入\">说明</a></p>".into(),
+            css: "body{}".into(),
+            title: None,
+        };
+        assert!(validate_export_payload(&safe_attr).is_ok());
     }
 }

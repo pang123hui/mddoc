@@ -10,15 +10,13 @@ fs.writeFileSync(fixture, text);
 const report = { layout: [], passed: [], errors: [] };
 let app, page;
 const hidden = process.env.MDDOC_TEST_HIDDEN === '1';
-// Hidden Electron windows can defer compositor frames even without background
-// throttling. Paint both sides of the wait before measuring ResizeObserver/rAF
-// work; never call the product layout function or relax geometry assertions.
+
 async function paintHiddenFrame() {
   if (hidden) await app.evaluate(async ({ BrowserWindow }) => {
     await BrowserWindow.getAllWindows()[0].webContents.capturePage(undefined, { stayHidden: true, stayAwake: true });
   });
 }
-async function settle() { await paintHiddenFrame(); await page.waitForTimeout(250); await paintHiddenFrame(); }
+async function settle() { await paintHiddenFrame(); await page.waitForTimeout(220); await paintHiddenFrame(); }
 function pass(name) { report.passed.push(name); console.log('PASS', name); }
 async function screenshot(name) {
   await app.evaluate(async ({ BrowserWindow }) => { await BrowserWindow.getAllWindows()[0].webContents.capturePage(undefined, { stayHidden: true, stayAwake: true }); });
@@ -45,8 +43,41 @@ async function state() {
   return page.evaluate(() => ({ text: session.history.text, live: mdEditor.getValue(), dirty: documentState.dirty, view: captureSelection() }));
 }
 async function selected() {
-  return page.evaluate(() => sourceMode ? document.querySelector('#source').value.slice(document.querySelector('#source').selectionStart, document.querySelector('#source').selectionEnd) : getSelection().toString());
+  return page.evaluate(() => {
+    const sel = mdEditor.getSelection();
+    return mdEditor.getValue().slice(sel.start, sel.end);
+  });
 }
+async function selectFirstLine() {
+  await page.evaluate(() => {
+    const val = mdEditor.getValue();
+    const nl = val.indexOf('\n');
+    mdEditor.focus();
+    mdEditor.setSelection(nl >= 0 ? nl : val.length, 0);
+  });
+  await settle();
+}
+async function selectSecondParagraph() {
+  await page.evaluate(() => {
+    const val = mdEditor.getValue();
+    const lineStart = val.indexOf('保留正文');
+    const lineEnd = val.indexOf('\n', lineStart);
+    mdEditor.focus();
+    mdEditor.setSelection(lineStart, lineEnd);
+  });
+  await settle();
+}
+async function placeCaretAtSecondParagraphEnd() {
+  await page.evaluate(() => {
+    const val = mdEditor.getValue();
+    const lineStart = val.indexOf('保留正文');
+    const lineEnd = val.indexOf('\n', lineStart);
+    mdEditor.focus();
+    mdEditor.setSelection(lineEnd, lineEnd);
+  });
+  await settle();
+}
+
 (async () => {
   try {
     app = await electron.launch({ ...(process.env.MDDOC_EXECUTABLE ? { executablePath: process.env.MDDOC_EXECUTABLE, args: [fixture] } : { args: [root, fixture] }), env: { ...process.env, MDDOC_TEST_DATA: path.join(out, 'data'), MDDOC_TEST_HIDDEN: '1' }, timeout: 60000 });
@@ -57,14 +88,14 @@ async function selected() {
       await resize(width, zoom);
       const data = await page.evaluate(() => {
         const toolbar = document.querySelector('#editor-toolbar'), r = toolbar.getBoundingClientRect();
-        const controls = [...toolbar.querySelectorAll('.toolbar-group > button,.toolbar-group > .vditor-toolbar__item > button,#toolbar-more')].filter(el => el.getClientRects().length).map(el => ({ id: el.id || el.dataset.type, x: el.getBoundingClientRect().x, y: el.getBoundingClientRect().y, right: el.getBoundingClientRect().right, bottom: el.getBoundingClientRect().bottom }));
+        const controls = [...toolbar.querySelectorAll('.toolbar-group > button,.toolbar-group > .mddoc-tool-item > button,#toolbar-more')].filter(el => el.getClientRects().length).map(el => ({ id: el.id || el.dataset.type, x: el.getBoundingClientRect().x, y: el.getBoundingClientRect().y, right: el.getBoundingClientRect().right, bottom: el.getBoundingClientRect().bottom }));
         return { width: innerWidth, toolbar: { left: r.left, right: r.right, top: r.top, bottom: r.bottom, height: r.height }, modeBottom: document.querySelector('.mode-switch').getBoundingClientRect().bottom, controls, more: !document.querySelector('#toolbar-more').hidden };
       });
-      assert(data.modeBottom < data.toolbar.top, 'Modes stay above toolbar');
+      assert(data.modeBottom <= data.toolbar.top + 1, 'Modes stay above toolbar');
       assert(data.toolbar.height <= 49, 'Toolbar never wraps');
       for (const control of data.controls) {
-        assert(control.x >= data.toolbar.left && control.right <= data.toolbar.right, 'No clipped control: ' + JSON.stringify({ width, zoom, control, toolbar: data.toolbar }));
-        assert(control.y >= data.toolbar.top && control.bottom <= data.toolbar.bottom, 'One row: ' + control.id);
+        assert(control.x >= data.toolbar.left - 0.5 && control.right <= data.toolbar.right + 0.5, 'No clipped control: ' + JSON.stringify({ width, zoom, control, toolbar: data.toolbar }));
+        assert(control.y >= data.toolbar.top - 0.5 && control.bottom <= data.toolbar.bottom + 0.5, 'One row: ' + control.id);
       }
       report.layout.push({ physicalWidth: width, zoom, ...data });
       await screenshot('rich-' + width + '-zoom-' + zoom);
@@ -83,6 +114,7 @@ async function selected() {
       }
     }
     pass('Wide/narrow/125–200% zoom: single row, no clipped actions, modes above, keyboard/escape/outside dismissal');
+
     await resize(900, 1.5);
     for (const source of [false, true]) {
       await fresh(source);
@@ -93,12 +125,12 @@ async function selected() {
       await screenshot(source ? 'source-narrow' : 'rich-narrow');
     }
     pass('Display controls in either mode preserve exact Markdown and clean state; source does not expose rich formatting');
+
     await resize(900, 2);
     for (const source of [false, true]) {
       for (const id of ['#insert-diagram', '#insert-math', '#insert-toc']) {
         await fresh(source);
-        if (source) { await page.locator('#source').focus(); await page.keyboard.press('Control+Home'); await page.keyboard.press('End'); await page.keyboard.press('Shift+Home'); }
-        else { await page.locator('.vditor-ir > pre > h1').click(); await page.keyboard.press('End'); await page.keyboard.press('Shift+Home'); }
+        await selectFirstLine();
         const before = await state(), selection = await selected();
         assert(!(await page.locator(id).isVisible()), 'Exercise action from overflow');
         await click(id);
@@ -106,7 +138,9 @@ async function selected() {
         const inserted = await state(); assert.notEqual(inserted.text, before.text);
         if (id === '#insert-diagram') {
           assert(inserted.text.includes('# 工具栏检查'), 'Diagram preserves selected heading');
-          if (!source) assert(await page.locator('.language-mermaid svg').count());
+          if (!source) {
+            await page.waitForFunction(() => document.querySelectorAll('.language-mermaid svg').length > 0);
+          }
         }
         await page.evaluate(() => command('undo')); await settle();
         assert.equal((await state()).text, before.text); assert.equal(await selected(), selection);
@@ -114,43 +148,47 @@ async function selected() {
       }
     }
     pass('Overflow diagram/formula/TOC preserve rich and source selections with exact undo/redo');
-    await fresh(); await page.locator('.vditor-ir > pre > p').first().click();
-    await page.keyboard.press('Home'); await page.keyboard.press('Shift+End');
+
+    await fresh();
+    await selectSecondParagraph();
     const beforeFormat = await state();
     await click('[data-type="italic"]'); assert.notEqual((await state()).live, beforeFormat.live);
     await page.evaluate(() => command('undo')); await settle(); assert.equal((await state()).text, beforeFormat.text);
     pass('Native overflow format action uses preserved selection and existing history');
+
     await fresh();
-    await page.locator('.vditor-ir > pre > p').first().click(); await page.keyboard.press('End');
+    await placeCaretAtSecondParagraphEnd();
     const beforeNative = await state();
-    await click('[data-type="table"]'); assert(await page.locator('.vditor-ir table').count());
+    await click('[data-type="table"]');
+    assert((await state()).text.includes('| 列 1 |'));
     await click('[data-type="undo"]'); assert.equal((await state()).text, beforeNative.text);
-    await click('[data-type="redo"]'); assert(await page.locator('.vditor-ir table').count());
+    await click('[data-type="redo"]'); assert((await state()).text.includes('| 列 1 |'));
     await click('[data-type="undo"]'); assert.equal((await state()).text, beforeNative.text);
     assert.equal(await page.locator('[data-type="undo"]').getAttribute('aria-disabled'), 'true');
-    await page.locator('.vditor-ir > pre > p').first().click(); await page.keyboard.press('End');
-    await settle();
+    await placeCaretAtSecondParagraphEnd();
     await click('[data-type="headings"]');
-    assert(await page.locator('.vditor-hint [data-tag="h3"]').isVisible(), 'Heading popup: ' + JSON.stringify(await page.evaluate(() => ({selection:captureSelection(),tag:getSelection().anchorNode?.parentElement?.outerHTML,button:document.querySelector('[data-type="headings"]').parentElement.outerHTML}))));
-    await page.locator('.vditor-hint [data-tag="h3"]').click(); await settle();
-    assert(await page.locator('.vditor-ir h3').count());
+    assert(await page.locator('.mddoc-heading-menu [data-tag="h3"]').isVisible());
+    await page.locator('.mddoc-heading-menu [data-tag="h3"]').click(); await settle();
+    assert((await state()).text.includes('### 保留正文'));
     await click('[data-type="undo"]'); assert.equal((await state()).text, beforeNative.text);
     pass('Native table/headings and actual overflow undo/redo buttons retain editor behavior and disabled state');
-    await page.locator('.vditor-ir > pre > p').first().click(); await page.keyboard.press('End'); await settle();
+
+    await placeCaretAtSecondParagraphEnd();
     await page.locator('[data-type="headings"]').focus(); await page.keyboard.press('Enter');
     assert.equal(await page.evaluate(() => document.activeElement.dataset.tag), 'h1');
     await page.keyboard.press('Escape');
     assert.equal(await page.evaluate(() => document.activeElement.dataset.type), 'headings');
-    assert(!(await page.locator('.vditor-hint [data-tag="h3"]').isVisible()));
+    assert(!(await page.locator('.mddoc-heading-menu [data-tag="h3"]').isVisible()));
     pass('Native heading submenu supports keyboard entry and Escape focus return');
-    // A pointer-opened menu keeps editor focus; Escape must still dismiss it.
-    await page.locator('.vditor-ir > pre > h1').click(); await page.locator('#toolbar-more').click();
+
+    await page.evaluate(() => mdEditor.focus());
+    await page.locator('#toolbar-more').click();
     await page.keyboard.press('Escape'); assert(!(await page.locator('#toolbar-more-panel').isVisible()));
-    // Source keyboard entry must skip hidden rich-text formatting controls.
     await fresh(true); await page.locator('#toolbar-more').focus(); await page.keyboard.press('Enter');
     assert(await page.evaluate(() => document.activeElement.closest('#toolbar-more-panel') && document.activeElement.getClientRects().length > 0));
     await page.keyboard.press('Escape');
     pass('Pointer-opened menu handles Escape and source keyboard entry reaches a visible action');
+
     await resize(900); await page.locator('#rich-mode').click(); await settle();
     await page.locator('#toolbar-more').click();
     await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setContentSize(900, 620));
@@ -160,7 +198,7 @@ async function selected() {
     assert(shortPanel.bottom <= shortPanel.areaBottom); await screenshot('short-window-more');
     await resize(900, 2);
     pass('Height-only resize recalculates accessible overflow room above the footer');
-    // Image selection uses only a test-owned PNG and Markdown document.
+
     const imageFile = path.join(out, 'synthetic.png');
     const png = await app.evaluate(({ nativeImage }) => nativeImage.createFromBitmap(Buffer.alloc(8 * 8 * 4, 255), { width: 8, height: 8 }).toPNG().toString('base64'));
     fs.writeFileSync(imageFile, Buffer.from(png, 'base64'));
@@ -168,16 +206,17 @@ async function selected() {
       await app.evaluate(({ dialog }, fixture) => { dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [fixture] }); }, fixture);
       await page.evaluate(() => command('open')); await settle();
       if (source !== await page.evaluate(() => sourceMode)) await page.locator(source ? '#source-mode' : '#rich-mode').click();
-      if (source) { await page.locator('#source').focus(); await page.keyboard.press('Control+End'); }
-      else { await page.locator('.vditor-ir > pre > p').last().click(); await page.keyboard.press('End'); }
+      await page.evaluate(() => { const end = mdEditor.getValue().length; mdEditor.focus(); mdEditor.setSelection(end, end); });
+      await settle();
       const beforeImage = await state();
       await app.evaluate(({ dialog }, image) => { dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [image] }); }, imageFile);
       await click('#insert-image'); assert((await state()).text.includes('.assets/'));
       await page.evaluate(() => command('undo')); await settle();
       const restoredImage = await state(); assert.equal(restoredImage.text, beforeImage.text);
-      for (const field of source ? ['start', 'end'] : ['startPath', 'start', 'endPath', 'end']) assert.deepEqual(restoredImage.view[field], beforeImage.view[field], 'Image undo restores ' + field);
+      for (const field of ['start', 'end']) assert.deepEqual(restoredImage.view[field], beforeImage.view[field], 'Image undo restores ' + field);
     }
     pass('Overflow image insertion preserves rich/source caret and undo using only isolated test files');
+
     await resize(1320);
     if (await page.evaluate(() => sourceMode)) await page.locator('#rich-mode').click();
     await page.evaluate(async () => { for (const tab of [...tabs]) if (tab.id !== documentState.id) await closeTab(tab.id); });

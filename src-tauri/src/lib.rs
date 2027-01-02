@@ -5,8 +5,10 @@ mod export_docx;
 mod export_service;
 mod file_utils;
 mod local_link;
+mod menu;
 mod recovery;
 mod state;
+mod win_dialogs;
 
 use base64::Engine;
 use capacity::{validate_planned_edit, CapacityDoc, MAX_SESSION, MAX_TABS};
@@ -25,6 +27,7 @@ use file_utils::{
 };
 use flate2::read::GzDecoder;
 use local_link::{resolve_local_link, LocalLinkKind};
+use menu::{build_menu, handle_menu_event, toggle_main_fullscreen, DynamicMenuHandles};
 use percent_encoding::{percent_decode_str, utf8_percent_encode, AsciiSet, NON_ALPHANUMERIC};
 use pulldown_cmark::{Event, Options, Parser, Tag};
 use recovery::parse_recovery;
@@ -43,13 +46,17 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 use tauri::http::{header, Method, Response as HttpResponse, StatusCode};
-use tauri::menu::{Menu, MenuItem, PredefinedMenuItem, Submenu};
+use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
 use tauri::{
     AppHandle, DragDropEvent, Emitter, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder,
     WindowEvent,
 };
 use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogKind};
 use uuid::Uuid;
+use win_dialogs::{
+    prompt_external_conflict_native, prompt_unsaved_close_native, ExternalConflictChoice,
+    UnsavedCloseChoice,
+};
 
 // Embed slim Rust-specific offline help assets generated into src-tauri/gen/help by scripts/build.js.
 const HELP_CHANGELOG: &str = include_str!("../gen/help/changelog.txt");
@@ -65,6 +72,17 @@ const PORTABLE_PATH_ENCODE_SET: &AsciiSet = &NON_ALPHANUMERIC
 const MAX_BATCH_IMAGE_BYTES: usize = 64 * 1024 * 1024;
 
 pub struct SharedState(pub Arc<Mutex<AppState>>, pub Arc<Mutex<()>>);
+
+struct BusyGuard(Arc<Mutex<AppState>>);
+impl Drop for BusyGuard {
+    fn drop(&mut self) {
+        if let Ok(mut s) = self.0.lock() {
+            if !s.closing {
+                s.busy = false;
+            }
+        }
+    }
+}
 
 /// Strict caller verification for every custom Tauri command (mirrors Electron sender/mainFrame/URL guard).
 fn ensure_main_window(window: &WebviewWindow) -> Result<(), String> {
@@ -218,9 +236,57 @@ fn resolve_data_dir() -> PathBuf {
     strip_verbatim(&cwd.join("data"))
 }
 
+fn is_internal_webview_host(host: &str) -> bool {
+    let low = host.trim().to_ascii_lowercase();
+    matches!(
+        low.as_str(),
+        "tauri.localhost" | "mddoc-doc.localhost" | "mddoc-export.localhost"
+    ) || low.ends_with(".tauri.localhost")
+        || low.ends_with(".mddoc-doc.localhost")
+        || low.ends_with(".mddoc-export.localhost")
+}
+
+fn parse_external_web_url(raw: &str) -> Option<String> {
+    if raw.is_empty() || raw.len() > 4096 {
+        return None;
+    }
+    let parsed = url::Url::parse(raw).ok()?;
+    if !matches!(parsed.scheme(), "http" | "https")
+        || !parsed.username().is_empty()
+        || parsed.password().is_some()
+    {
+        return None;
+    }
+    let host = parsed.host_str()?;
+    if host.is_empty() || is_internal_webview_host(host) {
+        return None;
+    }
+    Some(parsed.as_str().to_string())
+}
+
+fn validate_encoded_save_limits(
+    encoded_bytes_len: usize,
+    in_memory_text_len: usize,
+    bom: bool,
+    other_session_bytes: usize,
+) -> Result<(), String> {
+    if encoded_bytes_len > MAX_DOCUMENT {
+        return Err("编码后的文档超过 12 MB，未写入文件。".to_string());
+    }
+    let disk_payload_bytes = encoded_bytes_len.saturating_sub(if bom { 3 } else { 0 });
+    let effective_doc_bytes = in_memory_text_len.max(disk_payload_bytes);
+    if other_session_bytes.saturating_add(effective_doc_bytes) > MAX_SESSION {
+        return Err("保存后的文档文本总量超过 48 MB，未写入文件。".to_string());
+    }
+    Ok(())
+}
+
 fn update_window_title(app: &AppHandle, state: &AppState) {
     if let Some(win) = app.get_webview_window("main") {
         let _ = win.set_title(&state.window_title());
+    }
+    if let Some(handles) = app.try_state::<DynamicMenuHandles>() {
+        handles.sync_for_active(state);
     }
 }
 
@@ -555,6 +621,7 @@ async fn mddoc_open(
         }
         s.busy = true;
     }
+    let _busy_guard = BusyGuard(shared.0.clone());
 
     let shared_arc = shared.0.clone();
     let app_clone = app.clone();
@@ -636,6 +703,7 @@ async fn mddoc_save(
         s.busy = true;
         target_id
     };
+    let _busy_guard = BusyGuard(shared.0.clone());
 
     let shared_arc = shared.0.clone();
     let app_clone = app.clone();
@@ -667,472 +735,279 @@ fn verify_snapshot_unchanged(shared: &Arc<Mutex<AppState>>, snapshot: &DocumentR
     Ok(())
 }
 
+fn canonicalize_save_target(raw_target: &Path) -> Result<PathBuf, String> {
+    match fs::symlink_metadata(raw_target) {
+        Ok(sym) => {
+            if sym.file_type().is_symlink() {
+                return Err("目标路径不能是符号链接，已停止写入。".to_string());
+            }
+            Ok(strip_verbatim(
+                &fs::canonicalize(raw_target).map_err(|e| format!("无法解析目标路径：{}", e))?,
+            ))
+        }
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+            let parent = raw_target
+                .parent()
+                .ok_or_else(|| "目标父目录无效。".to_string())?;
+            let real_parent = strip_verbatim(
+                &fs::canonicalize(parent).map_err(|e| format!("目标目录不存在：{}", e))?,
+            );
+            Ok(real_parent.join(
+                raw_target
+                    .file_name()
+                    .ok_or_else(|| "目标文件名无效。".to_string())?,
+            ))
+        }
+        Err(e) => Err(format!("无法访问目标路径：{}", e)),
+    }
+}
+
 fn save_document_inner(
     app: &AppHandle,
     shared: &Arc<Mutex<AppState>>,
     doc_id: &str,
     save_as: bool,
 ) -> Result<Value, String> {
-    let snapshot = {
-        let s = shared.lock().map_err(|_| "状态锁异常".to_string())?;
-        s.find_doc(doc_id)
-            .cloned()
-            .ok_or_else(|| "文档标签已关闭。".to_string())?
-    };
+    let mut current_save_as = save_as;
+    for _attempt in 0..4 {
+        let snapshot = {
+            let s = shared.lock().map_err(|_| "状态锁异常".to_string())?;
+            s.find_doc(doc_id)
+                .cloned()
+                .ok_or_else(|| "文档标签已关闭。".to_string())?
+        };
 
-    let mut target_path = if save_as || snapshot.path.is_none() {
-        let is_raw = is_raw_text(&snapshot.kind);
-        let ext = document_extension(&snapshot.kind);
-        let filters: Vec<&str> = if is_raw {
-            vec![snapshot.kind.as_str()]
+        let raw_target = if current_save_as || snapshot.path.is_none() {
+            let is_raw = is_raw_text(&snapshot.kind);
+            let ext = document_extension(&snapshot.kind);
+            let filters: Vec<&str> = if is_raw {
+                vec![snapshot.kind.as_str()]
+            } else {
+                vec!["md", "markdown", "mdown"]
+            };
+            let title = if is_raw {
+                format!("保存 UTF-8 {}", snapshot.kind.to_ascii_uppercase())
+            } else {
+                "保存 Markdown 文档".to_string()
+            };
+            let default_name = snapshot
+                .path
+                .as_deref()
+                .and_then(|p| Path::new(p).file_name())
+                .and_then(|n| n.to_str())
+                .map(|s| s.to_string())
+                .unwrap_or_else(|| format!("未命名{}", ext));
+
+            let mut builder = app
+                .dialog()
+                .file()
+                .set_title(&title)
+                .set_file_name(&default_name)
+                .add_filter(if is_raw { "原文" } else { "Markdown" }, &filters);
+            if let Some(ref existing) = snapshot.path {
+                if let Some(parent) = Path::new(existing).parent() {
+                    builder = builder.set_directory(parent);
+                }
+            }
+            let Some(chosen) = builder.blocking_save_file() else {
+                return Ok(Value::Null);
+            };
+            let mut pb = chosen.into_path().map_err(|e| format!("路径无效：{}", e))?;
+            let chosen_ext = pb
+                .extension()
+                .and_then(|e| e.to_str())
+                .map(|s| s.to_ascii_lowercase())
+                .unwrap_or_default();
+            if !filters.contains(&chosen_ext.as_str()) {
+                let mut os = pb.into_os_string();
+                os.push(ext);
+                pb = PathBuf::from(os);
+            }
+            pb
         } else {
-            vec!["md", "markdown", "mdown"]
+            PathBuf::from(snapshot.path.as_ref().unwrap())
         };
-        let title = if is_raw {
-            format!("保存 UTF-8 {}", snapshot.kind.to_ascii_uppercase())
-        } else {
-            "保存 Markdown 文档".to_string()
-        };
-        let default_name = snapshot
+
+        // Pre-canonicalize check on direct save: catch original path replaced by a symlink/junction.
+        let direct_same_path = snapshot
             .path
             .as_deref()
-            .and_then(|p| Path::new(p).file_name())
-            .and_then(|n| n.to_str())
-            .map(|s| s.to_string())
-            .unwrap_or_else(|| format!("未命名{}", ext));
-
-        let mut builder = app
-            .dialog()
-            .file()
-            .set_title(&title)
-            .set_file_name(&default_name)
-            .add_filter(if is_raw { "原文" } else { "Markdown" }, &filters);
-        if let Some(ref existing) = snapshot.path {
-            if let Some(parent) = Path::new(existing).parent() {
-                builder = builder.set_directory(parent);
-            }
-        }
-        let Some(chosen) = builder.blocking_save_file() else {
-            return Ok(Value::Null);
-        };
-        let mut pb = chosen.into_path().map_err(|e| format!("路径无效：{}", e))?;
-        let chosen_ext = pb
-            .extension()
-            .and_then(|e| e.to_str())
-            .map(|s| s.to_ascii_lowercase())
-            .unwrap_or_default();
-        if !filters.contains(&chosen_ext.as_str()) {
-            let mut os = pb.into_os_string();
-            os.push(ext);
-            pb = PathBuf::from(os);
-        }
-        pb
-    } else {
-        PathBuf::from(snapshot.path.as_ref().unwrap())
-    };
-
-    let same_as_orig = snapshot
-        .path
-        .as_deref()
-        .map(|p| path_eq_ci(Path::new(p), &target_path))
-        .unwrap_or(false);
-
-    let prechecked = if same_as_orig {
-        Some(disk_state(&target_path)?)
-    } else {
-        None
-    };
-
-    target_path = if target_path.exists() {
-        strip_verbatim(
-            &fs::canonicalize(&target_path).map_err(|e| format!("无法解析目标路径：{}", e))?,
-        )
-    } else {
-        let parent = target_path
-            .parent()
-            .ok_or_else(|| "目标父目录无效。".to_string())?;
-        let real_parent = strip_verbatim(
-            &fs::canonicalize(parent).map_err(|e| format!("目标目录不存在：{}", e))?,
-        );
-        real_parent.join(
-            target_path
-                .file_name()
-                .ok_or_else(|| "目标文件名无效。".to_string())?,
-        )
-    };
-
-    let target_str = target_path.to_string_lossy().to_string();
-    if document_kind(&target_str)? != snapshot.kind {
-        return Err("保存目标的实际文件类型与当前文档不一致。".to_string());
-    }
-
-    // Check conflict with another open tab
-    {
-        let s = shared.lock().map_err(|_| "状态锁异常".to_string())?;
-        let occupied = s.documents.iter().any(|d| {
-            d.id != snapshot.id
-                && d.path
-                    .as_deref()
-                    .map(|p| path_eq_ci(Path::new(p), &target_path))
-                    .unwrap_or(false)
-        });
-        if occupied {
-            return Err("目标文件已在另一个标签打开。请切换到该标签，或选择不同文件名。".to_string());
-        }
-    }
-
-    // Warn when saving Markdown with relative images into a different folder
-    if !is_raw_text(&snapshot.kind) {
-        if let Some(ref orig_path) = snapshot.path {
-            let orig_dir = Path::new(orig_path).parent();
-            let new_dir = target_path.parent();
-            if let (Some(od), Some(nd)) = (orig_dir, new_dir) {
-                if !path_eq_ci(od, nd) && snapshot.text.contains("![") {
-                    let proceed = app
-                        .dialog()
-                        .message("另存到新目录时，已有相对图片链接不会自动搬移。请同时复制图片文件夹，或保存在原目录。")
-                        .title("另存为提示")
-                        .kind(MessageDialogKind::Info)
-                        .buttons(MessageDialogButtons::OkCancelCustom(
-                            "继续另存".to_string(),
-                            "取消".to_string(),
-                        ))
-                        .blocking_show();
-                    if !proceed {
-                        return Ok(Value::Null);
-                    }
-                }
-            }
-        }
-    }
-
-    let bytes = if is_raw_text(&snapshot.kind) {
-        let b = encode_text_document(
-            &snapshot.text,
-            snapshot.read_only,
-            snapshot.dirty,
-            snapshot.bom,
-            &snapshot.eol_policy,
-        )?;
-        if b.len() > MAX_DOCUMENT {
-            return Err("编码后的文档超过 12 MB，未写入文件。".to_string());
-        }
-        let s = shared.lock().map_err(|_| "状态锁异常".to_string())?;
-        let text_size = b.len().saturating_sub(if snapshot.bom { 3 } else { 0 });
-        if s.session_bytes(0, Some(&snapshot.id), text_size) > MAX_SESSION {
-            return Err("保存后的文档文本总量超过 48 MB，未写入文件。".to_string());
-        }
-        b
-    } else {
-        encode_document(&snapshot.text, snapshot.bom, &snapshot.eol)
-    };
-
-    // External conflict guard when overwriting original path
-    if same_as_orig {
-        let observed = match prechecked {
-            Some(v) => v,
-            None => disk_state(&target_path)?,
-        };
-        if observed != snapshot.disk_hash {
-            let missing = observed.is_none();
-            if missing {
-                if let Ok(mut s) = shared.lock() {
-                    if let Some(d) = s.find_doc_mut(doc_id) {
-                        d.preserve_missing = true;
-                    }
-                    s.schedule_recovery();
-                }
-            }
-            let proceed = app
-                .dialog()
-                .message(if missing {
-                    "当前内容仍保留。是否在原路径重新创建文件？"
-                } else {
-                    "磁盘内容已被其他程序修改。覆盖前会保留 .bak 备份，是否继续覆盖？"
-                })
-                .title(if missing {
-                    "原文件已删除或移动"
-                } else {
-                    "文件已被其他程序修改"
-                })
-                .kind(MessageDialogKind::Warning)
-                .buttons(MessageDialogButtons::OkCancelCustom(
-                    if missing { "重新创建" } else { "覆盖" }.to_string(),
-                    "取消".to_string(),
-                ))
-                .blocking_show();
-            if !proceed {
-                return Ok(Value::Null);
-            }
-            if disk_state(&target_path)? != observed {
-                return Err("磁盘文件持续变化，未写入。请稍后重试。".to_string());
-            }
-        }
-    }
-
-    // P0-4 fix: Verify document snapshot was not mutated by concurrent mddoc_change while dialogs were open.
-    verify_snapshot_unchanged(shared, &snapshot)?;
-
-    atomic_write(&target_path, &bytes, true)?;
-
-    let new_hash = sha256_hex(&bytes);
-    let new_fp = fs::metadata(&target_path).ok().map(|m| file_fingerprint(&m));
-
-    let mut s = shared.lock().map_err(|_| "状态锁异常".to_string())?;
-    let save_warning = if s.remember_recent(&target_str).is_err() {
-        Some("文档已保存，但最近文件记录未能写入。可继续编辑；下次保存时将再次尝试。".to_string())
-    } else {
-        None
-    };
-    if let Some(d) = s.find_doc_mut(doc_id) {
-        let unchanged_since_write = d.text == snapshot.text && d.generation == snapshot.generation;
-        d.path = Some(target_str);
-        d.preserve_missing = false;
-        d.generation += 1;
-        let written_text = if is_raw_text(&d.kind) {
-            String::from_utf8_lossy(if d.bom && bytes.len() >= 3 {
-                &bytes[3..]
-            } else {
-                &bytes
-            })
-            .to_string()
+            .map(|p| path_eq_ci(Path::new(p), &raw_target))
+            .unwrap_or(false);
+        let mut prechecked = if direct_same_path {
+            Some(disk_state(&raw_target)?)
         } else {
-            snapshot.text.clone()
+            None
         };
-        if unchanged_since_write {
-            d.text = written_text.clone();
-            d.dirty = false;
-        }
-        if is_raw_text(&d.kind) && !d.read_only && d.eol_policy == "none" {
-            d.eol_policy = detect_eol_policy(&written_text).to_string();
-        }
-        d.original = written_text;
-        d.disk_hash = Some(new_hash);
-        d.disk_fingerprint = new_fp;
-    }
-    s.external_candidates.remove(doc_id);
-    s.schedule_recovery();
-    update_window_title(app, &s);
-    let updated = s
-        .find_doc(doc_id)
-        .cloned()
-        .ok_or_else(|| "文档不存在".to_string())?;
-    let mut safe = s.safe_doc(&updated);
-    safe.save_warning = save_warning;
-    Ok(serde_json::to_value(safe).map_err(|e| e.to_string())?)
-}
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum UnsavedCloseChoice {
-    Save,
-    Discard,
-    Cancel,
-}
+        let target_path = canonicalize_save_target(&raw_target)?;
 
-#[cfg(windows)]
-fn prompt_unsaved_close_native(app: &AppHandle, detail: &str) -> UnsavedCloseChoice {
-    #[repr(C, packed(1))]
-    struct TaskDialogButton {
-        n_button_id: i32,
-        psz_button_text: *const u16,
-    }
-
-    #[repr(C, packed(1))]
-    struct TaskDialogConfig {
-        cb_size: u32,
-        hwnd_parent: isize,
-        h_instance: isize,
-        dw_flags: u32,
-        dw_common_buttons: u32,
-        psz_window_title: *const u16,
-        u1_main_icon: isize,
-        psz_main_instruction: *const u16,
-        psz_content: *const u16,
-        c_buttons: u32,
-        p_buttons: *const TaskDialogButton,
-        n_default_button: i32,
-        c_radio_buttons: u32,
-        p_radio_buttons: *const TaskDialogButton,
-        n_default_radio_button: i32,
-        psz_verification_text: *const u16,
-        psz_expanded_information: *const u16,
-        psz_expanded_control_text: *const u16,
-        psz_collapsed_control_text: *const u16,
-        u2_footer_icon: isize,
-        psz_footer: *const u16,
-        pf_callback: isize,
-        lp_callback_data: isize,
-        cx_width: u32,
-    }
-
-    #[cfg(target_pointer_width = "64")]
-    const _: () = assert!(std::mem::size_of::<TaskDialogButton>() == 12);
-    #[cfg(target_pointer_width = "64")]
-    const _: () = assert!(std::mem::size_of::<TaskDialogConfig>() == 160);
-
-    #[link(name = "kernel32")]
-    extern "system" {
-        fn LoadLibraryW(lp_lib_file_name: *const u16) -> isize;
-        fn FreeLibrary(h_lib_module: isize) -> i32;
-        fn GetProcAddress(h_module: isize, lp_proc_name: *const u8) -> *const ();
-    }
-
-    struct ComctlModule(isize);
-    impl Drop for ComctlModule {
-        fn drop(&mut self) {
-            if self.0 != 0 {
-                unsafe {
-                    let _ = FreeLibrary(self.0);
+        // Re-evaluate same_as_orig AFTER canonicalization so Save As through a symlink/junction
+        // pointing to the current file cannot bypass external-modification conflict protection.
+        let same_as_orig = snapshot
+            .path
+            .as_deref()
+            .map(|orig| {
+                let orig_p = Path::new(orig);
+                if path_eq_ci(orig_p, &target_path) {
+                    return true;
                 }
+                fs::canonicalize(orig_p)
+                    .ok()
+                    .map(|c| path_eq_ci(&strip_verbatim(&c), &target_path))
+                    .unwrap_or(false)
+            })
+            .unwrap_or(false);
+
+        let target_str = target_path.to_string_lossy().to_string();
+        if document_kind(&target_str)? != snapshot.kind {
+            return Err("保存目标的实际文件类型与当前文档不一致。".to_string());
+        }
+
+        // Check conflict with another open tab
+        {
+            let s = shared.lock().map_err(|_| "状态锁异常".to_string())?;
+            let occupied = s.documents.iter().any(|d| {
+                d.id != snapshot.id
+                    && d.path
+                        .as_deref()
+                        .map(|p| path_eq_ci(Path::new(p), &target_path))
+                        .unwrap_or(false)
+            });
+            if occupied {
+                return Err("目标文件已在另一个标签打开。请切换到该标签，或选择不同文件名。".to_string());
             }
         }
-    }
 
-    #[link(name = "user32")]
-    extern "system" {
-        fn MessageBoxW(hwnd: isize, lp_text: *const u16, lp_caption: *const u16, u_type: u32) -> i32;
-    }
-
-    const IDCANCEL: i32 = 2;
-    const IDYES: i32 = 6;
-    const IDNO: i32 = 7;
-    const TDF_ALLOW_DIALOG_CANCELLATION: u32 = 0x0008;
-    const TD_WARNING_ICON: isize = 0xFFFF;
-    const MB_YESNOCANCEL: u32 = 0x0000_0003;
-    const MB_ICONWARNING: u32 = 0x0000_0030;
-    const MB_SETFOREGROUND: u32 = 0x0001_0000;
-
-    fn wide_nul(s: &str) -> Vec<u16> {
-        s.encode_utf16().chain(std::iter::once(0)).collect()
-    }
-
-    let hwnd_parent = app
-        .get_webview_window("main")
-        .and_then(|w| w.hwnd().ok())
-        .map(|h| h.0 as isize)
-        .unwrap_or(0);
-
-    let title_w = wide_nul("关闭未保存文档");
-    let instr_w = wide_nul(&format!("是否保存对“{}”的修改？", detail));
-    let content_w = wide_nul("如果不保存，最近的修改将丢失。");
-    let btn_save_w = wide_nul("保存(&S)");
-    let btn_discard_w = wide_nul("不保存(&N)");
-    let btn_cancel_w = wide_nul("取消");
-
-    let buttons = [
-        TaskDialogButton {
-            n_button_id: IDYES,
-            psz_button_text: btn_save_w.as_ptr(),
-        },
-        TaskDialogButton {
-            n_button_id: IDNO,
-            psz_button_text: btn_discard_w.as_ptr(),
-        },
-        TaskDialogButton {
-            n_button_id: IDCANCEL,
-            psz_button_text: btn_cancel_w.as_ptr(),
-        },
-    ];
-
-    unsafe {
-        let comctl = ComctlModule(LoadLibraryW(wide_nul("comctl32.dll").as_ptr()));
-        if comctl.0 != 0 {
-            let proc = GetProcAddress(comctl.0, b"TaskDialogIndirect\0".as_ptr());
-            if !proc.is_null() {
-                type TaskDialogIndirectFn = unsafe extern "system" fn(
-                    *const TaskDialogConfig,
-                    *mut i32,
-                    *mut i32,
-                    *mut i32,
-                ) -> i32;
-                let func: TaskDialogIndirectFn = std::mem::transmute(proc);
-                let cfg = TaskDialogConfig {
-                    cb_size: std::mem::size_of::<TaskDialogConfig>() as u32,
-                    hwnd_parent,
-                    h_instance: 0,
-                    dw_flags: TDF_ALLOW_DIALOG_CANCELLATION,
-                    dw_common_buttons: 0,
-                    psz_window_title: title_w.as_ptr(),
-                    u1_main_icon: TD_WARNING_ICON,
-                    psz_main_instruction: instr_w.as_ptr(),
-                    psz_content: content_w.as_ptr(),
-                    c_buttons: buttons.len() as u32,
-                    p_buttons: buttons.as_ptr(),
-                    n_default_button: IDYES,
-                    c_radio_buttons: 0,
-                    p_radio_buttons: std::ptr::null(),
-                    n_default_radio_button: 0,
-                    psz_verification_text: std::ptr::null(),
-                    psz_expanded_information: std::ptr::null(),
-                    psz_expanded_control_text: std::ptr::null(),
-                    psz_collapsed_control_text: std::ptr::null(),
-                    u2_footer_icon: 0,
-                    psz_footer: std::ptr::null(),
-                    pf_callback: 0,
-                    lp_callback_data: 0,
-                    cx_width: 0,
-                };
-                let mut pressed: i32 = IDCANCEL;
-                if func(&cfg, &mut pressed, std::ptr::null_mut(), std::ptr::null_mut()) == 0 {
-                    return match pressed {
-                        IDYES => UnsavedCloseChoice::Save,
-                        IDNO => UnsavedCloseChoice::Discard,
-                        _ => UnsavedCloseChoice::Cancel,
-                    };
+        // Warn when saving Markdown with relative images into a different folder
+        if !is_raw_text(&snapshot.kind) {
+            if let Some(ref orig_path) = snapshot.path {
+                let orig_dir = Path::new(orig_path).parent();
+                let new_dir = target_path.parent();
+                if let (Some(od), Some(nd)) = (orig_dir, new_dir) {
+                    if !path_eq_ci(od, nd) && snapshot.text.contains("![") {
+                        prechecked = None;
+                        let proceed = app
+                            .dialog()
+                            .message("另存到新目录时，已有相对图片链接不会自动搬移。请同时复制图片文件夹，或保存在原目录。")
+                            .title("另存为提示")
+                            .kind(MessageDialogKind::Info)
+                            .buttons(MessageDialogButtons::OkCancelCustom(
+                                "继续另存".to_string(),
+                                "取消".to_string(),
+                            ))
+                            .blocking_show();
+                        if !proceed {
+                            return Ok(Value::Null);
+                        }
+                    }
                 }
             }
         }
 
-        let fallback_w = wide_nul(&format!(
-            "文档“{}”有未保存修改。\n\n点击「是」保存并关闭；点击「否」不保存直接关闭；点击「取消」返回继续编辑。",
-            detail
-        ));
-        match MessageBoxW(
-            hwnd_parent,
-            fallback_w.as_ptr(),
-            title_w.as_ptr(),
-            MB_YESNOCANCEL | MB_ICONWARNING | MB_SETFOREGROUND,
-        ) {
-            IDYES => UnsavedCloseChoice::Save,
-            IDNO => UnsavedCloseChoice::Discard,
-            _ => UnsavedCloseChoice::Cancel,
-        }
-    }
-}
+        let bytes = if is_raw_text(&snapshot.kind) {
+            encode_text_document(
+                &snapshot.text,
+                snapshot.read_only,
+                snapshot.dirty,
+                snapshot.bom,
+                &snapshot.eol_policy,
+            )?
+        } else {
+            encode_document(&snapshot.text, snapshot.bom, &snapshot.eol)
+        };
 
-#[cfg(not(windows))]
-fn prompt_unsaved_close_native(app: &AppHandle, detail: &str) -> UnsavedCloseChoice {
-    let want_save = app
-        .dialog()
-        .message(format!(
-            "文档“{}”有未保存修改。\n点击「保存并关闭」将先保存再关闭；点击「继续选择」可选择不保存或取消。",
-            detail
-        ))
-        .title("关闭未保存文档")
-        .kind(MessageDialogKind::Warning)
-        .buttons(MessageDialogButtons::OkCancelCustom(
-            "保存并关闭".to_string(),
-            "继续选择".to_string(),
-        ))
-        .blocking_show();
-    if want_save {
-        return UnsavedCloseChoice::Save;
+        // Enforce 12 MiB encoded file cap and 48 MiB session cap uniformly for BOTH Markdown and raw text.
+        {
+            let s = shared.lock().map_err(|_| "状态锁异常".to_string())?;
+            let other_bytes = s.session_bytes(0, Some(&snapshot.id), 0);
+            validate_encoded_save_limits(bytes.len(), snapshot.text.len(), snapshot.bom, other_bytes)?;
+        }
+
+        // External conflict guard when overwriting original path (3-button native dialog: Overwrite / Save As / Cancel)
+        if same_as_orig {
+            let observed = match prechecked {
+                Some(v) => v,
+                None => disk_state(&target_path)?,
+            };
+            if observed != snapshot.disk_hash {
+                let missing = observed.is_none();
+                if missing {
+                    if let Ok(mut s) = shared.lock() {
+                        if let Some(d) = s.find_doc_mut(doc_id) {
+                            d.preserve_missing = true;
+                        }
+                        s.schedule_recovery();
+                    }
+                }
+                match prompt_external_conflict_native(app, missing) {
+                    ExternalConflictChoice::Cancel => return Ok(Value::Null),
+                    ExternalConflictChoice::SaveAs => {
+                        current_save_as = true;
+                        continue;
+                    }
+                    ExternalConflictChoice::Overwrite => {
+                        if disk_state(&target_path)? != observed {
+                            return Err("磁盘文件持续变化，未写入。请稍后重试。".to_string());
+                        }
+                    }
+                }
+            }
+        }
+
+        // P0-4 fix: Verify document snapshot was not mutated by concurrent mddoc_change while dialogs were open.
+        verify_snapshot_unchanged(shared, &snapshot)?;
+
+        atomic_write(&target_path, &bytes, true)?;
+
+        let new_hash = sha256_hex(&bytes);
+        let new_fp = fs::metadata(&target_path).ok().map(|m| file_fingerprint(&m));
+
+        let mut s = shared.lock().map_err(|_| "状态锁异常".to_string())?;
+        let save_warning = if s.remember_recent(&target_str).is_err() {
+            Some("文档已保存，但最近文件记录未能写入。可继续编辑；下次保存时将再次尝试。".to_string())
+        } else {
+            None
+        };
+        if let Some(d) = s.find_doc_mut(doc_id) {
+            let unchanged_since_write = d.text == snapshot.text && d.generation == snapshot.generation;
+            d.path = Some(target_str);
+            d.preserve_missing = false;
+            d.generation += 1;
+            let written_text = if is_raw_text(&d.kind) {
+                String::from_utf8_lossy(if d.bom && bytes.len() >= 3 {
+                    &bytes[3..]
+                } else {
+                    &bytes
+                })
+                .to_string()
+            } else {
+                snapshot.text.clone()
+            };
+            if unchanged_since_write {
+                d.text = written_text.clone();
+                d.dirty = false;
+            }
+            if is_raw_text(&d.kind) && !d.read_only && d.eol_policy == "none" {
+                d.eol_policy = detect_eol_policy(&written_text).to_string();
+            }
+            d.original = written_text;
+            d.disk_hash = Some(new_hash);
+            d.disk_fingerprint = new_fp;
+        }
+        s.external_candidates.remove(doc_id);
+        s.schedule_recovery();
+        update_window_title(app, &s);
+        let updated = s
+            .find_doc(doc_id)
+            .cloned()
+            .ok_or_else(|| "文档不存在".to_string())?;
+        let mut safe = s.safe_doc(&updated);
+        safe.save_warning = save_warning;
+        return Ok(serde_json::to_value(safe).map_err(|e| e.to_string())?);
     }
-    let discard = app
-        .dialog()
-        .message(format!("确认放弃“{}”的未保存修改并直接关闭？", detail))
-        .title("放弃未保存修改")
-        .kind(MessageDialogKind::Warning)
-        .buttons(MessageDialogButtons::OkCancelCustom(
-            "不保存并关闭".to_string(),
-            "取消".to_string(),
-        ))
-        .blocking_show();
-    if discard {
-        UnsavedCloseChoice::Discard
-    } else {
-        UnsavedCloseChoice::Cancel
-    }
+
+    Err("保存目标路径重试次数超限，请直接执行另存为。".to_string())
 }
 
 fn may_leave_doc(app: &AppHandle, shared: &Arc<Mutex<AppState>>, doc_id: &str) -> Result<bool, String> {
@@ -1152,8 +1027,8 @@ fn may_leave_doc(app: &AppHandle, shared: &Arc<Mutex<AppState>>, doc_id: &str) -
     if !doc.dirty && !doc.preserve_missing {
         return Ok(true);
     }
-    let detail = doc.path.as_deref().unwrap_or("未命名文档");
-    match prompt_unsaved_close_native(app, detail) {
+    let display_name = doc.display_name();
+    match prompt_unsaved_close_native(app, &display_name, doc.path.as_deref()) {
         UnsavedCloseChoice::Save => {
             let saved = save_document_inner(app, shared, doc_id, false)?;
             Ok(!saved.is_null())
@@ -1181,6 +1056,7 @@ async fn mddoc_close_document(
         }
         s.busy = true;
     }
+    let _busy_guard = BusyGuard(shared.0.clone());
 
     let shared_arc = shared.0.clone();
     let app_clone = app.clone();
@@ -1244,6 +1120,7 @@ async fn mddoc_close_other_documents(
             .map(|d| d.id.clone())
             .collect()
     };
+    let _busy_guard = BusyGuard(shared.0.clone());
 
     let shared_arc = shared.0.clone();
     let app_clone = app.clone();
@@ -1314,6 +1191,7 @@ async fn mddoc_close_ready(
         }
         ordered
     };
+    let _busy_guard = BusyGuard(shared.0.clone());
 
     let shared_arc = shared.0.clone();
     let rec_io_lock = shared.1.clone();
@@ -1551,6 +1429,7 @@ async fn mddoc_external_prepare(
         s.busy = true;
         (d, c)
     };
+    let _busy_guard = BusyGuard(shared.0.clone());
 
     let shared_arc = shared.0.clone();
     let app_clone = app.clone();
@@ -1770,7 +1649,7 @@ async fn mddoc_import_dropped_images(
     let (doc, paths) = {
         let mut s = shared.0.lock().map_err(|_| "状态锁异常".to_string())?;
         if s.busy || !s.reservations.is_empty() {
-            return Ok(json!([]));
+            return Ok(json!({ "busy": true }));
         }
         let Some(drop) = s.take_pending_drop(&token) else {
             return Err("拖入图片已失效，请重新拖入。".to_string());
@@ -1792,6 +1671,7 @@ async fn mddoc_import_dropped_images(
         s.busy = true;
         (doc, drop.paths)
     };
+    let _busy_guard = BusyGuard(shared.0.clone());
 
     let res = tokio::task::spawn_blocking(move || -> Result<Value, String> {
         let mut results = Vec::new();
@@ -1870,6 +1750,7 @@ async fn mddoc_import_images(
         s.busy = true;
         d
     };
+    let _busy_guard = BusyGuard(shared.0.clone());
 
     let res = tokio::task::spawn_blocking(move || -> Result<Value, String> {
         let mut total = 0usize;
@@ -1931,6 +1812,7 @@ async fn mddoc_choose_images(
         s.busy = true;
         d
     };
+    let _busy_guard = BusyGuard(shared.0.clone());
 
     let app_clone = app.clone();
     let res = tokio::task::spawn_blocking(move || -> Result<Value, String> {
@@ -1991,6 +1873,7 @@ async fn mddoc_copy_document(
         s.busy = true;
         d
     };
+    let _busy_guard = BusyGuard(shared.0.clone());
 
     let shared_arc = shared.0.clone();
     let app_clone = app.clone();
@@ -2069,27 +1952,22 @@ fn mddoc_help(window: WebviewWindow, kind: String, app: AppHandle) -> Result<Val
 }
 
 #[tauri::command]
+fn mddoc_toggle_fullscreen(window: WebviewWindow, app: AppHandle) -> Result<bool, String> {
+    ensure_main_window(&window)?;
+    toggle_main_fullscreen(&app);
+    Ok(true)
+}
+
+#[tauri::command]
 async fn mddoc_open_link(
     window: WebviewWindow,
     url: String,
     app: AppHandle,
 ) -> Result<bool, String> {
     ensure_main_window(&window)?;
-    if url.len() > 4096 {
+    let Some(href) = parse_external_web_url(&url) else {
         return Ok(false);
-    }
-    let parsed = match url::Url::parse(&url) {
-        Ok(u) => u,
-        Err(_) => return Ok(false),
     };
-    if !matches!(parsed.scheme(), "http" | "https")
-        || parsed.host_str().is_none()
-        || !parsed.username().is_empty()
-        || parsed.password().is_some()
-    {
-        return Ok(false);
-    }
-    let href = parsed.as_str().to_string();
     let app_clone = app.clone();
     tokio::task::spawn_blocking(move || -> Result<bool, String> {
         let confirmed = app_clone
@@ -2144,22 +2022,18 @@ async fn mddoc_open_rendered_link(
         s.busy = true;
         d
     };
+    let _busy_guard = BusyGuard(shared.0.clone());
 
     let shared_arc = shared.0.clone();
     let app_clone = app.clone();
     let res = tokio::task::spawn_blocking(move || -> Result<Value, String> {
         let low = href.to_ascii_lowercase();
         if low.starts_with("http://") || low.starts_with("https://") {
-            let parsed = url::Url::parse(&href).map_err(|_| "链接地址无效，未打开。".to_string())?;
-            if parsed.host_str().is_none()
-                || !parsed.username().is_empty()
-                || parsed.password().is_some()
-            {
-                return Err("链接地址不明确，或含有登录凭据，未打开。".to_string());
-            }
+            let safe_href = parse_external_web_url(&href)
+                .ok_or_else(|| "链接地址不明确、指向内部域或含有登录凭据，未打开。".to_string())?;
             let confirmed = app_clone
                 .dialog()
-                .message(format!("在系统浏览器中打开这个链接？\n\n{}", parsed.as_str()))
+                .message(format!("在系统浏览器中打开这个链接？\n\n{}", safe_href))
                 .title("打开外部链接")
                 .kind(MessageDialogKind::Info)
                 .buttons(MessageDialogButtons::OkCancelCustom(
@@ -2168,7 +2042,7 @@ async fn mddoc_open_rendered_link(
                 ))
                 .blocking_show();
             if confirmed {
-                open::that(parsed.as_str()).map_err(|e| format!("无法打开系统浏览器：{}", e))?;
+                open::that(&safe_href).map_err(|e| format!("无法打开系统浏览器：{}", e))?;
             }
             return Ok(Value::Null);
         }
@@ -2279,6 +2153,7 @@ async fn mddoc_export(
             s.webview_data_dir(),
         )
     };
+    let _busy_guard = BusyGuard(shared.0.clone());
 
     let res = async {
         let default_stem = doc
@@ -2314,8 +2189,48 @@ async fn mddoc_export(
         let Some(chosen) = chosen else {
             return Ok(Value::Null);
         };
-        let target = chosen.into_path().map_err(|e| format!("路径无效：{}", e))?;
-        let title = resolve_export_title(payload.title.as_deref(), doc.path.as_deref());
+        let mut raw_target = chosen.into_path().map_err(|e| format!("路径无效：{}", e))?;
+        let has_matching_ext = raw_target
+            .extension()
+            .and_then(|e| e.to_str())
+            .map(|s| s.eq_ignore_ascii_case(&kind))
+            .unwrap_or(false);
+        if !has_matching_ext {
+            let mut os = raw_target.into_os_string();
+            os.push(".");
+            os.push(&kind);
+            raw_target = PathBuf::from(os);
+        }
+        let target = canonicalize_save_target(&raw_target)?;
+
+        // Re-validate after blocking save dialog: never overwrite an open tab's source file,
+        // and re-read latest document snapshot & PDF preferences.
+        let (latest_doc, latest_landscape, latest_page_numbers) = {
+            let s = shared.0.lock().map_err(|_| "状态锁异常".to_string())?;
+            if s.close_requested || s.closing {
+                return Err("应用正在关闭，已取消导出。".to_string());
+            }
+            let collides = s.documents.iter().any(|d| {
+                d.path
+                    .as_deref()
+                    .map(|p| path_eq_ci(Path::new(p), &target))
+                    .unwrap_or(false)
+            });
+            if collides {
+                return Err("导出目标文件已在标签页中打开，请选择其他文件名。".to_string());
+            }
+            let cur = s
+                .find_doc(&doc.id)
+                .cloned()
+                .ok_or_else(|| "原文档标签已关闭，已取消导出。".to_string())?;
+            (
+                cur,
+                s.prefs.pdf_landscape,
+                s.prefs.pdf_page_numbers,
+            )
+        };
+        let _ = (pdf_landscape, pdf_page_numbers);
+        let title = resolve_export_title(payload.title.as_deref(), latest_doc.path.as_deref());
 
         match kind.as_str() {
             "html" => {
@@ -2328,8 +2243,8 @@ async fn mddoc_export(
             }
             "docx" => {
                 let t = target.clone();
-                let text_c = doc.text.clone();
-                let doc_path_c = doc.path.clone();
+                let text_c = latest_doc.text.clone();
+                let doc_path_c = latest_doc.path.clone();
                 let title_c = title.clone();
                 tokio::task::spawn_blocking(move || {
                     export_docx_file(&t, &text_c, doc_path_c.as_deref(), &title_c)
@@ -2344,8 +2259,8 @@ async fn mddoc_export(
                     &target,
                     &title,
                     &payload,
-                    pdf_landscape,
-                    pdf_page_numbers,
+                    latest_landscape,
+                    latest_page_numbers,
                     Some(webview_dir),
                 )
                 .await?
@@ -2363,143 +2278,8 @@ async fn mddoc_export(
 }
 
 // =========================================================================
-// Native Menu & App Setup
+// App Setup
 // =========================================================================
-
-fn build_menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
-    let export_sub = Submenu::with_items(
-        app,
-        "导出",
-        true,
-        &[
-            &MenuItem::with_id(app, "cmd:export-pdf", "PDF…", true, Some("CmdOrCtrl+P"))?,
-            &MenuItem::with_id(app, "cmd:export-docx", "Word…", true, None::<&str>)?,
-            &MenuItem::with_id(app, "cmd:export-html", "HTML…", true, None::<&str>)?,
-            &MenuItem::with_id(app, "cmd:export-png", "PNG…", true, None::<&str>)?,
-        ],
-    )?;
-
-    let file_menu = Submenu::with_items(
-        app,
-        "文件(&F)",
-        true,
-        &[
-            &MenuItem::with_id(app, "cmd:new", "新建", true, Some("CmdOrCtrl+N"))?,
-            &MenuItem::with_id(app, "cmd:open", "打开…", true, Some("CmdOrCtrl+O"))?,
-            &MenuItem::with_id(app, "cmd:close-tab", "关闭标签", true, Some("CmdOrCtrl+W"))?,
-            &MenuItem::with_id(app, "cmd:close-other-tabs", "关闭其他标签", true, None::<&str>)?,
-            &PredefinedMenuItem::separator(app)?,
-            &MenuItem::with_id(app, "cmd:save", "保存", true, Some("CmdOrCtrl+S"))?,
-            &MenuItem::with_id(app, "cmd:save-as", "另存为…", true, Some("CmdOrCtrl+Shift+S"))?,
-            &MenuItem::with_id(app, "cmd:copy-document", "复制文档和图片…", true, None::<&str>)?,
-            &PredefinedMenuItem::separator(app)?,
-            &export_sub,
-            &PredefinedMenuItem::separator(app)?,
-            &MenuItem::with_id(app, "cmd:quit", "退出", true, Some("Alt+F4"))?,
-        ],
-    )?;
-
-    let edit_menu = Submenu::with_items(
-        app,
-        "编辑(&E)",
-        true,
-        &[
-            &MenuItem::with_id(app, "cmd:undo", "撤销", true, Some("CmdOrCtrl+Z"))?,
-            &MenuItem::with_id(app, "cmd:redo", "重做", true, Some("CmdOrCtrl+Shift+Z"))?,
-            &PredefinedMenuItem::separator(app)?,
-            &PredefinedMenuItem::cut(app, Some("剪切"))?,
-            &PredefinedMenuItem::copy(app, Some("复制"))?,
-            &PredefinedMenuItem::paste(app, Some("粘贴"))?,
-            &PredefinedMenuItem::select_all(app, Some("全选"))?,
-            &PredefinedMenuItem::separator(app)?,
-            &MenuItem::with_id(app, "cmd:find", "查找…", true, Some("CmdOrCtrl+F"))?,
-            &MenuItem::with_id(app, "cmd:replace", "替换…", true, Some("CmdOrCtrl+Alt+F"))?,
-            &MenuItem::with_id(app, "cmd:goto-line", "跳转到行…", true, Some("CmdOrCtrl+G"))?,
-        ],
-    )?;
-
-    let view_menu = Submenu::with_items(
-        app,
-        "视图(&V)",
-        true,
-        &[
-            &MenuItem::with_id(app, "cmd:palette", "命令面板…", true, Some("CmdOrCtrl+Shift+P"))?,
-            &MenuItem::with_id(app, "cmd:jump-heading", "跳转到标题…", true, Some("CmdOrCtrl+Shift+O"))?,
-            &MenuItem::with_id(app, "cmd:switch-document", "快速切换文档…", true, Some("CmdOrCtrl+Alt+O"))?,
-            &MenuItem::with_id(app, "cmd:next-tab", "下一个标签", true, Some("Ctrl+Tab"))?,
-            &MenuItem::with_id(app, "cmd:previous-tab", "上一个标签", true, Some("Ctrl+Shift+Tab"))?,
-            &PredefinedMenuItem::separator(app)?,
-            &MenuItem::with_id(app, "cmd:source", "切换源码 / 即时渲染", true, Some("CmdOrCtrl+/"))?,
-            &MenuItem::with_id(app, "cmd:focus", "专注模式", true, Some("F8"))?,
-            &MenuItem::with_id(app, "cmd:toggle-sidebar", "显示 / 隐藏侧边栏", true, Some("CmdOrCtrl+Alt+B"))?,
-            &MenuItem::with_id(app, "cmd:toggle-header", "折叠 / 展开顶部栏", true, Some("CmdOrCtrl+Alt+H"))?,
-            &MenuItem::with_id(app, "cmd:theme", "切换浅色 / 深色主题", true, None::<&str>)?,
-        ],
-    )?;
-
-    let help_menu = Submenu::with_items(
-        app,
-        "帮助(&H)",
-        true,
-        &[
-            &MenuItem::with_id(app, "cmd:help-changelog", "升级记录", true, None::<&str>)?,
-            &MenuItem::with_id(app, "cmd:help-licenses", "开源许可", true, None::<&str>)?,
-            &PredefinedMenuItem::separator(app)?,
-            &MenuItem::with_id(app, "cmd:help-about", "关于 MdDoc", true, None::<&str>)?,
-        ],
-    )?;
-
-    Menu::with_items(app, &[&file_menu, &edit_menu, &view_menu, &help_menu])
-}
-
-fn handle_menu_event(app: &AppHandle, id: &str, shared: &Arc<Mutex<AppState>>) {
-    if id == "cmd:quit" {
-        if let Some(win) = app.get_webview_window("main") {
-            let _ = win.close();
-        }
-        return;
-    }
-    if let Some(cmd) = id.strip_prefix("cmd:") {
-        let _ = app.emit_to("main", "mddoc:command", cmd);
-        return;
-    }
-    if let Some(rest) = id.strip_prefix("tabctx:") {
-        let mut parts = rest.splitn(2, ':');
-        let (Some(action), Some(doc_id)) = (parts.next(), parts.next()) else {
-            return;
-        };
-        match action {
-            "close" | "close-others" => {
-                let _ = app.emit_to("main", "mddoc:tab-action", json!({ "action": action, "id": doc_id }));
-            }
-            "copy-path" => {
-                if let Ok(s) = shared.lock() {
-                    if let Some(path) = s.find_doc(doc_id).and_then(|d| d.path.as_deref()) {
-                        if let Ok(mut cb) = arboard::Clipboard::new() {
-                            let _ = cb.set_text(path.to_string());
-                        }
-                    }
-                }
-            }
-            "reveal" => {
-                if let Ok(s) = shared.lock() {
-                    if let Some(path) = s.find_doc(doc_id).and_then(|d| d.path.as_deref()) {
-                        #[cfg(windows)]
-                        {
-                            use std::os::windows::process::CommandExt;
-                            if !path.contains(['"', '\0', '\r', '\n']) {
-                                let _ = std::process::Command::new("explorer.exe")
-                                    .raw_arg(format!("/select,\"{}\"", path))
-                                    .spawn();
-                            }
-                        }
-                    }
-                }
-            }
-            _ => {}
-        }
-    }
-}
 
 pub fn run() {
     let data_dir = resolve_data_dir();
@@ -2793,13 +2573,18 @@ pub fn run() {
             }
 
             // P1-1 fix: Deny all WebView2 new-window popups (window.open / target="_blank"),
-            // and disable Edge built-in browser accelerators (Ctrl+R/F5 reload, Ctrl+P print, Ctrl+F browser find)
-            // so MdDoc's own shortcuts work reliably without losing unsaved edits.
+            // disable Edge built-in browser accelerators (Ctrl+R/F5 reload, Ctrl+P print, Ctrl+F browser find),
+            // and reset renderer_ready on WebView2 renderer process crashes so window close never deadlocks.
             #[cfg(windows)]
             {
-                let _ = main_win.with_webview(|wv| unsafe {
+                let shared_for_crash = shared_for_setup.clone();
+                let rec_io_for_crash = rec_io_for_setup.clone();
+                let handle_for_crash = handle.clone();
+                let _ = main_win.with_webview(move |wv| unsafe {
                     use webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2Settings3;
-                    use webview2_com::NewWindowRequestedEventHandler;
+                    use webview2_com::{
+                        NewWindowRequestedEventHandler, ProcessFailedEventHandler,
+                    };
                     use windows_core::Interface;
                     if let Ok(core) = wv.controller().CoreWebView2() {
                         if let Ok(settings) = core.Settings() {
@@ -2815,6 +2600,33 @@ pub fn run() {
                             Ok(())
                         }));
                         let _ = core.add_NewWindowRequested(&handler, &mut tok);
+
+                        let mut pf_tok = 0i64;
+                        let pf_handler = ProcessFailedEventHandler::create(Box::new(move |_, _| {
+                            let should_exit = {
+                                let Ok(mut s) = shared_for_crash.lock() else {
+                                    return Ok(());
+                                };
+                                s.renderer_ready = false;
+                                s.close_requested && !s.busy && !s.closing
+                            };
+                            if should_exit {
+                                let _io_guard = rec_io_for_crash.lock();
+                                if let Ok(mut s) = shared_for_crash.lock() {
+                                    let _ = flush_recovery_now_sync(&mut s);
+                                    s.closing = true;
+                                    if s.window_prefs_due.is_some() {
+                                        let _ = s.save_prefs();
+                                    }
+                                }
+                                if let Some(w) = handle_for_crash.get_webview_window("main") {
+                                    let _ = w.destroy();
+                                }
+                                handle_for_crash.exit(0);
+                            }
+                            Ok(())
+                        }));
+                        let _ = core.add_ProcessFailed(&pf_handler, &mut pf_tok);
                     }
                 });
             }
@@ -2823,7 +2635,20 @@ pub fn run() {
                 let _ = main_win.maximize();
             }
 
-            let menu = build_menu(&handle)?;
+            // Arm window bounds tracking after initial creation/restore/maximize so startup never triggers a no-op write.
+            if let Ok(mut s) = shared_for_setup.lock() {
+                s.arm_window_tracking(if hidden {
+                    Duration::ZERO
+                } else {
+                    Duration::from_millis(350)
+                });
+            }
+
+            let (menu, menu_handles) = build_menu(&handle)?;
+            if let Ok(s) = shared_for_setup.lock() {
+                menu_handles.sync_for_active(&s);
+            }
+            app.manage(menu_handles);
             app.set_menu(menu)?;
 
             let shared_menu = shared_for_menu.clone();
@@ -2855,23 +2680,21 @@ pub fn run() {
                                 y: None,
                                 maximized: true,
                             });
-                            s.prefs.window = Some(WindowPrefs {
+                            let _ = s.update_window_prefs(WindowPrefs {
                                 maximized: true,
                                 ..prev
                             });
-                            s.schedule_window_prefs_save();
                         } else if let (Ok(sz), Ok(pos)) = (win_for_bounds.inner_size(), win_for_bounds.outer_position()) {
                             let lsz = sz.to_logical::<u32>(scale);
                             let lpos = pos.to_logical::<i32>(scale);
                             if lsz.width >= 840 && lsz.height >= 580 {
-                                s.prefs.window = Some(WindowPrefs {
+                                let _ = s.update_window_prefs(WindowPrefs {
                                     width: lsz.width,
                                     height: lsz.height,
                                     x: Some(lpos.x),
                                     y: Some(lpos.y),
                                     maximized: false,
                                 });
-                                s.schedule_window_prefs_save();
                             }
                         }
                     }
@@ -2886,17 +2709,19 @@ pub fn run() {
                         Allow,
                         AllowEarlyShutdown,
                         PreventOnly,
-                        PromptFlush,
+                        PromptFlush(u64),
                     }
                     let action = {
                         let mut s = shared_win.lock().unwrap();
                         if s.closing {
                             CloseAction::Allow
-                        } else if s.busy || !s.reservations.is_empty() {
+                        } else if s.busy || s.close_requested || !s.reservations.is_empty() {
                             CloseAction::PreventOnly
                         } else if s.renderer_ready {
+                            s.close_seq = s.close_seq.wrapping_add(1);
+                            let seq = s.close_seq;
                             s.close_requested = true;
-                            CloseAction::PromptFlush
+                            CloseAction::PromptFlush(seq)
                         } else {
                             CloseAction::AllowEarlyShutdown
                         }
@@ -2916,14 +2741,61 @@ pub fn run() {
                         CloseAction::PreventOnly => {
                             api.prevent_close();
                         }
-                        CloseAction::PromptFlush => {
+                        CloseAction::PromptFlush(expected_seq) => {
                             api.prevent_close();
                             // P0-1 fix: emit exact "close-flush" command expected by renderer.js
                             let _ = handle_win.emit_to("main", "mddoc:command", "close-flush");
+                            // Epoch-bound watchdog: if WebView2 JS thread hangs and never calls mddoc_close_ready
+                            // within 2.5s for THIS specific close_seq (while not busy in a user dialog),
+                            // flush recovery and exit cleanly without racing subsequent close attempts.
+                            let wd_shared = shared_win.clone();
+                            let wd_rec_io = rec_io_win.clone();
+                            let wd_handle = handle_win.clone();
+                            std::thread::spawn(move || {
+                                std::thread::sleep(Duration::from_millis(2500));
+                                let timed_out = wd_shared
+                                    .lock()
+                                    .map(|s| {
+                                        s.close_requested
+                                            && s.close_seq == expected_seq
+                                            && !s.busy
+                                            && !s.closing
+                                    })
+                                    .unwrap_or(false);
+                                if !timed_out {
+                                    return;
+                                }
+                                let _io_guard = wd_rec_io.lock();
+                                let do_exit = if let Ok(mut s) = wd_shared.lock() {
+                                    if s.close_requested
+                                        && s.close_seq == expected_seq
+                                        && !s.busy
+                                        && !s.closing
+                                    {
+                                        let _ = flush_recovery_now_sync(&mut s);
+                                        s.closing = true;
+                                        if s.window_prefs_due.is_some() {
+                                            let _ = s.save_prefs();
+                                        }
+                                        true
+                                    } else {
+                                        false
+                                    }
+                                } else {
+                                    false
+                                };
+                                if do_exit {
+                                    if let Some(w) = wd_handle.get_webview_window("main") {
+                                        let _ = w.destroy();
+                                    }
+                                    wd_handle.exit(0);
+                                }
+                            });
                         }
                     }
                 }
                 WindowEvent::DragDrop(DragDropEvent::Drop { paths, .. }) => {
+                    let had_paths = !paths.is_empty();
                     let all_paths: Vec<String> = paths
                         .into_iter()
                         .filter_map(|p| p.to_str().map(|s| s.to_string()))
@@ -2952,6 +2824,8 @@ pub fn run() {
                             s.push_pending_drop(bounded)
                         };
                         let _ = handle_win.emit_to("main", "mddoc:image-drop", token);
+                    } else if had_paths {
+                        let _ = handle_win.emit_to("main", "mddoc:command", "drop-unsupported");
                     }
                 }
                 _ => {}
@@ -2983,6 +2857,9 @@ pub fn run() {
                             if still_current
                                 && write_recovery_payload_offlock(&path, payload.as_deref()).is_err()
                             {
+                                if let Ok(mut s) = shared_bg.lock() {
+                                    s.requeue_failed_recovery(epoch);
+                                }
                                 let _ = handle_bg.emit_to("main", "mddoc:command", "recovery-error");
                             }
                         }
@@ -3049,6 +2926,7 @@ pub fn run() {
             mddoc_choose_images,
             mddoc_copy_document,
             mddoc_help,
+            mddoc_toggle_fullscreen,
             mddoc_open_link,
             mddoc_open_rendered_link,
             mddoc_export,
@@ -3095,6 +2973,28 @@ mod lib_tests {
         assert!(
             !names.iter().any(|n| n.starts_with("Chromium / ")),
             "must not embed 500+ unused Electron/Chromium entries in Rust binary"
+        );
+    }
+
+    #[test]
+    fn rejects_internal_pseudo_hosts_in_external_web_urls() {
+        assert!(parse_external_web_url("https://example.com/docs?x=1").is_some());
+        assert!(parse_external_web_url("http://tauri.localhost/guide.md").is_none());
+        assert!(parse_external_web_url("http://mddoc-doc.localhost/123/a.png").is_none());
+        assert!(parse_external_web_url("http://mddoc-export.localhost/abc.html").is_none());
+        assert!(parse_external_web_url("https://user:pass@example.com/").is_none());
+        assert!(parse_external_web_url("javascript:alert(1)").is_none());
+    }
+
+    #[test]
+    fn enforces_12mib_encoded_and_48mib_session_save_limits() {
+        assert!(validate_encoded_save_limits(MAX_DOCUMENT, MAX_DOCUMENT - 3, true, 0).is_ok());
+        assert!(validate_encoded_save_limits(MAX_DOCUMENT + 1, MAX_DOCUMENT - 10, true, 0).is_err());
+        assert!(
+            validate_encoded_save_limits(1024, 1024, false, MAX_SESSION - 1024).is_ok()
+        );
+        assert!(
+            validate_encoded_save_limits(1028, 1024, true, MAX_SESSION - 1024).is_err()
         );
     }
 }

@@ -377,11 +377,22 @@
           hydrateMathInDom(stage, workDoc, tokenPrefix, mathExtracted.items, renderedMath);
         }
 
-        // Render [TOC] paragraphs into heading list
-        const headingEls = [...stage.querySelectorAll('h1,h2,h3,h4,h5,h6')];
+        // Render [TOC] paragraphs into heading list (exclude headings inside blockquotes/callouts,
+        // and strip hidden KaTeX MathML nodes when reading heading plain text so math never duplicates).
+        const headingEls = [...stage.querySelectorAll('h1,h2,h3,h4,h5,h6')].filter(
+          h => !h.closest('blockquote, .mddoc-callout')
+        );
         headingEls.forEach((h, i) => {
           if (!h.id) h.id = 'mddoc-h-' + (i + 1);
         });
+        const cleanHeadingLabel = h => {
+          if (h.querySelector?.('.katex-mathml, script, style')) {
+            const clone = h.cloneNode(true);
+            for (const extra of clone.querySelectorAll('.katex-mathml, script, style')) extra.remove();
+            return (clone.textContent || '').trim();
+          }
+          return (h.textContent || '').trim();
+        };
         for (const p of [...stage.querySelectorAll('p')]) {
           if (/^\[TOC\]$/i.test((p.textContent || '').trim())) {
             const toc = workDoc.createElement('nav');
@@ -393,7 +404,7 @@
               li.style.paddingLeft = Math.max(0, lvl - 1) * 14 + 'px';
               const a = workDoc.createElement('a');
               a.href = '#' + h.id;
-              a.textContent = (h.textContent || '').trim();
+              a.textContent = cleanHeadingLabel(h);
               li.append(a);
               ul.append(li);
             }
@@ -402,13 +413,14 @@
           }
         }
 
-        // Convert GFM task list syntax [x] / [ ] at start of list items
-        for (const li of [...stage.querySelectorAll('li')]) {
+        // Convert GFM task list syntax [x] / [ ] strictly in unordered list items (ul > li)
+        for (const li of [...stage.querySelectorAll('ul > li')]) {
           const target = li.firstElementChild?.tagName === 'P' ? li.firstElementChild : li;
           const first = target.firstChild;
           if (first && first.nodeType === 3) {
             const m = first.nodeValue.match(/^\[([ xX])\]\s+/);
             if (m) {
+              li.classList.add('mddoc-task-item');
               first.nodeValue = (m[1].toLowerCase() === 'x' ? '☑ ' : '☐ ') + first.nodeValue.slice(m[0].length);
             }
           }

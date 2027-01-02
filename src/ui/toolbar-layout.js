@@ -73,6 +73,7 @@ window.MdDocToolbar = {
         for (let lvl = 1; lvl <= 6; lvl++) {
           const opt = document.createElement('button');
           opt.type = 'button';
+          opt.dataset.tag = 'h' + lvl;
           opt.setAttribute('role', 'menuitem');
           opt.textContent = `H${lvl} · ${lvl} 级标题`;
           opt.addEventListener('click', () => {

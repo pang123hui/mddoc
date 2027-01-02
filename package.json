@@ -1,6 +1,6 @@
 {
   "name": "mddoc",
-  "version": "0.5.1",
+  "version": "0.5.2",
   "description": "Offline portable Markdown studio for Windows",
   "main": "src/main.js",
   "author": "pang hui",
@@ -16,6 +16,7 @@
     "pack:rust": "node scripts/pack-rust.js",
     "pack:electron": "node scripts/pack.js --electron",
     "test:rust": "cargo test --manifest-path src-tauri/Cargo.toml --lib --locked",
+    "test:tauri-smoke": "node scripts/tauri-smoke.js",
     "clean:test-output": "node scripts/clean-test-output.js",
     "test:integration": "node scripts/integration.js",
     "test:smoke": "node scripts/smoke.js",

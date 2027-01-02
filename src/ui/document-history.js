@@ -26,7 +26,24 @@
   const maxEntries=options.maxEntries||200,maxBytes=options.maxBytes||8*1024*1024;
   const size=e=>2*(e.removed.length+e.inserted.length)+128;
   function trim(){while(undo.length>maxEntries||(bytes>maxBytes&&undo.length>1)){bytes-=size(undo.shift());trimmed=true;}}
-  function record(next,view,group=false){if(next===value){selection=view||selection;return false;}const delta=change(value,next),now=Date.now(),previous=undo[undo.length-1];
+  function record(next,view,group=false,knownDelta=null){if(next===value){selection=view||selection;return false;}
+   let delta=null;
+   if(knownDelta&&Number.isInteger(knownDelta.start)&&typeof knownDelta.removed==='string'&&typeof knownDelta.inserted==='string'){
+    const s=knownDelta.start,rLen=knownDelta.removed.length,iLen=knownDelta.inserted.length;
+    if(
+     s>=0&&
+     s+rLen<=value.length&&
+     value.length-rLen+iLen===next.length&&
+     value.slice(s,s+rLen)===knownDelta.removed&&
+     next.slice(s,s+iLen)===knownDelta.inserted&&
+     value.slice(0,s)===next.slice(0,s)&&
+     value.slice(s+rLen)===next.slice(s+iLen)
+    ){
+     delta={start:s,removed:detachedSlice(value,s,s+rLen),inserted:detachedSlice(next,s,s+iLen)};
+    }
+   }
+   if(!delta)delta=change(value,next);
+   const now=Date.now(),previous=undo[undo.length-1];
    // Coalesce adjacent insertion only. Replacement/paste/deletion stay explicit transactions.
    if(group&&previous&&now-lastTime<600&&!delta.removed&&!previous.removed&&delta.inserted.length<64&&previous.inserted.length<4096&&delta.start===previous.start+previous.inserted.length){bytes-=size(previous);previous.inserted+=delta.inserted;previous.after=view;bytes+=size(previous);}else{const entry={...delta,before:selection,after:view};undo.push(entry);bytes+=size(entry);}
    for(const entry of redo)bytes-=size(entry);redo=[];value=next;selection=view||selection;lastTime=group?now:0;trim();return true;

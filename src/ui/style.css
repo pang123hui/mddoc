@@ -207,11 +207,23 @@ body.dark .goto-line-submit:hover{background:#4b6442}
 body.dark .goto-line-error{color:#f29b8e}
 
 /* Readable Mermaid diagram containers: keep wide flowcharts legible with horizontal scroll. */
+#editor .cm-md-mermaid-widget .language-mermaid,
+#editor .mddoc-callout .language-mermaid,
 #editor .vditor-reset .vditor-ir__preview .language-mermaid{overflow-x:auto;overflow-y:hidden;padding:12px 8px;margin:16px 0;border-radius:8px;text-align:center}
+#editor .cm-md-mermaid-widget .language-mermaid svg,
+#editor .mddoc-callout .language-mermaid svg,
 #editor .vditor-reset .vditor-ir__preview .language-mermaid svg{display:inline-block;vertical-align:middle;height:auto}
+#editor .cm-md-mermaid-widget .language-mermaid::-webkit-scrollbar,
+#editor .mddoc-callout .language-mermaid::-webkit-scrollbar,
 #editor .vditor-reset .vditor-ir__preview .language-mermaid::-webkit-scrollbar{height:6px}
+#editor .cm-md-mermaid-widget .language-mermaid::-webkit-scrollbar-thumb,
+#editor .mddoc-callout .language-mermaid::-webkit-scrollbar-thumb,
 #editor .vditor-reset .vditor-ir__preview .language-mermaid::-webkit-scrollbar-thumb{background:rgba(120,130,120,.32);border-radius:999px}
+#editor .cm-md-mermaid-widget .language-mermaid::-webkit-scrollbar-track,
+#editor .mddoc-callout .language-mermaid::-webkit-scrollbar-track,
 #editor .vditor-reset .vditor-ir__preview .language-mermaid::-webkit-scrollbar-track{background:transparent}
+body.dark #editor .cm-md-mermaid-widget .language-mermaid::-webkit-scrollbar-thumb,
+body.dark #editor .mddoc-callout .language-mermaid::-webkit-scrollbar-thumb,
 body.dark #editor .vditor-reset .vditor-ir__preview .language-mermaid::-webkit-scrollbar-thumb{background:rgba(180,195,180,.28)}
 #mermaid-zoom-btn{position:fixed;z-index:990;padding:4px 10px;border:1px solid var(--line);border-radius:6px;background:rgba(255,254,250,.92);color:var(--ink);font-size:12px;line-height:1.4;box-shadow:0 2px 8px rgba(36,55,43,.12);backdrop-filter:blur(4px)}
 #mermaid-zoom-btn:hover{background:var(--accent-soft);color:var(--accent);border-color:var(--accent)}

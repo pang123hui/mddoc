@@ -1,9 +1,16 @@
-# MdDoc 0.5.1
+# MdDoc 0.5.2
 
 > [简体中文](../../README.md) | **English** | [繁體中文](README.zh-TW.md) | [日本語](README.ja.md) | [한국어](README.ko.md)
 
-**A calm, offline, zero-install single-file portable Markdown & engineering document studio for Windows x64** (powered by **Rust / Tauri 2** and **CodeMirror 6** — `6.8 MiB` single EXE, `3.66 MiB` portable ZIP, zero external DLLs).
-Single-pane Instant Rendering, Markdown Source View, and multi-tab editing work seamlessly together—all documents and images stay local with zero telemetry, cloud storage, or remote CDNs.
+**A calm, offline, zero-install single-file portable Markdown & engineering document studio for Windows x64** (powered by **Rust / Tauri 2** and **CodeMirror 6** — `~6.8 MiB` single EXE, `~3.7 MiB` portable ZIP, zero external DLLs).
+Single-pane Instant Rendering, Markdown Source View, lossless raw code editing, and offline multi-format export work seamlessly together—all documents, images, and WebView2 profile data stay local with zero telemetry, cloud storage, or remote CDNs.
+
+| Milestone | `0.3.50` (Electron + Vditor) | `0.4.0` (Electron + CM6) | **`0.5.2` (Rust / Tauri 2 + CM6)** |
+| :--- | ---: | ---: | ---: |
+| **Portable Distribution** | ZIP ~146 MiB / Unpacked ~350 MiB | ZIP 137.88 MiB | **ZIP ~3.7 MiB / Single EXE ~6.8 MiB (40×–51× smaller)** |
+| **`100 KiB` Edit + Flush** | 396.3 ms | 2.7 ms | **4.1 ms (96.7× faster)** |
+| **`1 MiB` Edit + Flush** | 3,836.1 ms (fallback to Source) | 5.8 ms | **11.8 ms (325× faster, direct Live Preview)** |
+| **`1 MiB` Editor DOM Nodes** | 188,184 | 979 | **247 (−99.87%)** |
 
 ![MdDoc Light Workspace: Instant Rendering, Outline, Callout Blocks and Compact Tables](../assets/screenshots/editor-light.png)
 
@@ -19,7 +26,7 @@ Single-pane Instant Rendering, Markdown Source View, and multi-tab editing work 
 ### 2. Dark Theme, Engineering Diagrams & Math
 ![MdDoc Dark Theme: Offline Mermaid Flowchart, KaTeX Math, Code Highlighting and Change Gutter](../assets/screenshots/editor-dark.png)
 
-- **100% offline rendering**: Bundles KaTeX (`.woff2` fonts only) and lazy-loads Mermaid on demand—ordinary documents start fast without eager diagram bundle initialization.
+- **100% offline rendering & vector zoom**: Bundles KaTeX (`.woff2` fonts embedded) and lazy-loads Mermaid 13 on demand (warm-paper light & dark-green themes, with a **25%–300% vector zoom viewer** on hover for both top-level and `:::callout` diagrams)—ordinary documents start fast without eager diagram bundle initialization.
 - **Flicker-reduced theme startup**: Window creation matches light/dark background color directly before first paint.
 
 ### 3. Source Mode & Capacity-Guarded Find / Replace
@@ -31,7 +38,7 @@ Single-pane Instant Rendering, Markdown Source View, and multi-tab editing work 
 ### 4. Lossless Raw Text & Code Editing: `.txt` / `.c` / `.h` / `.json`
 ![MdDoc C Raw Text Mode with Read-Only Syntax Highlight Preview](../assets/screenshots/code-preview.png)
 
-- **Byte-faithful raw channel**: Opens `.txt`, `.c`, `.h`, and `.json` as strict UTF-8 without Markdown re-serialization; mixed line endings or standalone CR open safely as read-only.
+- **Byte-faithful raw channel & viewport syntax colors**: Opens `.txt`, `.c`, `.h`, and `.json` as strict UTF-8 without Markdown re-serialization, with lightweight viewport-only syntax highlighting for `.c` / `.h` / `.json`; mixed line endings or standalone CR open safely as read-only.
 - **On-demand syntax preview & JSON check**: `.c` / `.h` / `.json` provide a disposable read-only syntax-highlight preview (rendered strictly as text nodes, never executed); `.json` runs non-blocking syntax checks in a 2-second timeout Worker with one-click error location jump.
 
 ---
@@ -43,9 +50,9 @@ Single-pane Instant Rendering, Markdown Source View, and multi-tab editing work 
 | **Writing & Layout** | CodeMirror 6 single-pane Instant Rendering & Source View, `[TOC]`, content-weighted compact tables shared with export, `:::callout` directives (with embedded Mermaid & math), 1 MiB+ direct Instant Rendering |
 | **Multi-Tab & Recovery** | Up to 20 tabs in a single shared editor (12 MiB per document, 48 MiB open total); middle-click to close tabs, mouse-wheel horizontal tab scrolling, "Close Other Tabs", tab context menu (close / copy path / show in Explorer), drag-and-drop open, Windows second-instance window reuse, async debounced crash draft recovery with close-time flush |
 | **Images & File Watch** | Save-first local image paste/drop archived as PNG in `<doc>.assets` (24 MiB max per image); "Copy Document and Images..." portable bundle; parent-folder watch for clean auto-reload or conflict prompt |
-| **Offline Export** | **HTML** (dynamic escaped `<title>`, inlines local images & needed fonts), **PDF** (optional landscape & page numbers), **PNG** (16,000 px height cap), and editable **Word (`.docx`)** (task-list checkboxes & East Asian default font); *Note: Word export keeps math and Mermaid as source text* |
+| **Offline Export** | **HTML** (dynamic escaped `<title>`, inlines local images & needed fonts), **PDF** (optional landscape & page numbers), **PNG** (16,000 px height cap), and editable **Word (`.docx`)** (`:::callout` blocks, proportional table columns, task checkboxes, safe external links & East Asian default font); *Note: Word export keeps math and Mermaid as source text* |
 | **Privacy & Security** | Sandboxed renderer with context isolation and Node disabled; strict Mermaid mode, DOMPurify sanitization, symlink/traversal rejection on local links & images, confirmation prompt before external HTTP(S) links |
-| **Footprint & Runtime** | `0.5.x` runs on a single-file **Rust + Tauri 2** portable EXE (~6.8 MiB, ZIP ~3.66 MiB, zero sibling DLLs, portable `data/webview2` profile using Windows Edge WebView2 Runtime) while retaining CodeMirror 6 viewport virtualization and millisecond 1 MiB editing (see [PERFORMANCE.md](../../PERFORMANCE.md)) |
+| **Footprint & Runtime** | `0.5.x` runs on a single-file **Rust + Tauri 2** portable EXE (~6.8 MiB, ZIP ~3.7 MiB, zero sibling DLLs, portable `data/webview2` profile using Windows Edge WebView2 Runtime; total WebView2 process-tree private memory remains in the ~341 MiB multi-process class—see [PERFORMANCE.md](../../PERFORMANCE.md)) |
 
 > Scope Note: MdDoc targets Windows x64 offline portability and data safety; it does not aim for full Typora feature parity.
 
@@ -54,7 +61,7 @@ Single-pane Instant Rendering, Markdown Source View, and multi-tab editing work 
 ## Getting Started
 
 ### Option 1: Run the Portable Release (No Node.js Required)
-1. Extract `MdDoc-0.5.1-Windows-x64.zip` into a writable local directory (requires Windows Edge WebView2 Runtime).
+1. Extract `MdDoc-0.5.2-Windows-x64.zip` into a writable local directory (requires Windows Edge WebView2 Runtime; for environments without WebView2, build the self-contained fallback via `npm run pack:electron`).
 2. Double-click `MdDoc.exe` (`MdDoc.exe` is a standalone single-file executable with zero external DLLs).
 3. Settings, WebView2 profile (`data/webview2`), recent paths, and unsaved recovery drafts live in the unencrypted sibling `data/` directory—back it up before upgrading. Binaries are unsigned; verify source if Windows SmartScreen prompts.
 
@@ -87,7 +94,7 @@ npm run pack
 | `Ctrl + O` | Open local file | `Ctrl + Alt + F` | Replace (Source mode) |
 | `Ctrl + S` | Save | `Ctrl + Shift + P` | Command Palette |
 | `Ctrl + Shift + S` | Save As | `Ctrl + /` | Toggle Rich / Source mode |
-| `Ctrl + P` | Export PDF | `F8` | Focus mode |
+| `Ctrl + P` | Export PDF | `F8` / `F11` | Focus mode / Fullscreen |
 | `Ctrl + Tab` / `Shift+Tab` | Next / Previous tab | `Ctrl + Alt + O` | Switch open tab |
 | `Ctrl + W` | Close current tab | `Ctrl + Click` (link) | Open workspace-relative MD/HTML or external URL |
 | `Ctrl + Alt + B` | Show / hide sidebar | `Ctrl + Alt + H` | Collapse / expand header bar |
